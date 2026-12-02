@@ -1,8 +1,7 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useCampaign } from '../context/CampaignContext';
 import { AUSTRALIA_STATE_SHAPES, projectLatLng } from '../data/australiaMapPaths';
 import { AUSTRALIAN_STATES } from '../data/australianLocations';
-import type { LocalityAggregate } from '../types/campaign';
 
 interface AustraliaMapProps {
   compact?: boolean;
@@ -11,7 +10,19 @@ interface AustraliaMapProps {
 
 export function AustraliaMap({ compact = false, showStateSummary = false }: AustraliaMapProps) {
   const { store, aggregates, stats, recentlyIlluminatedId } = useCampaign();
-  const [selected, setSelected] = useState<LocalityAggregate | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = aggregates.find((a) => a.localityId === selectedId) ?? null;
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selected]);
 
   return (
     <div style={styles.wrapper}>
@@ -35,7 +46,7 @@ export function AustraliaMap({ compact = false, showStateSummary = false }: Aust
       <div style={styles.mapFrame}>
         <svg
           viewBox="0 0 800 680"
-          role="img"
+          role="group"
           aria-label={`Interactive map of Australia showing ${stats.totalDeeds} self-reported good deeds across ${stats.communitiesIlluminated} communities and ${stats.statesParticipating} states and territories.`}
           style={{
             width: '100%',
@@ -99,13 +110,13 @@ export function AustraliaMap({ compact = false, showStateSummary = false }: Aust
                   tabIndex={0}
                   role="button"
                   aria-label={`${agg.suburb}, ${agg.state} (${agg.postcode}): ${agg.count} self-reported good deeds`}
-                  onMouseEnter={() => setSelected(agg)}
-                  onFocus={() => setSelected(agg)}
-                  onClick={() => setSelected(agg)}
+                  onMouseEnter={() => setSelectedId(agg.localityId)}
+                  onFocus={() => setSelectedId(agg.localityId)}
+                  onClick={() => setSelectedId(agg.localityId)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      setSelected(agg);
+                      setSelectedId(agg.localityId);
                     }
                   }}
                 >
@@ -168,7 +179,7 @@ export function AustraliaMap({ compact = false, showStateSummary = false }: Aust
             </div>
             <button
               type="button"
-              onClick={() => setSelected(null)}
+              onClick={() => setSelectedId(null)}
               aria-label="Close locality details"
               style={styles.tooltipClose}
             >

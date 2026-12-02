@@ -139,7 +139,8 @@ export function searchLocations(query: string, stateFilter?: AustralianState | '
       (loc) =>
         loc.suburb.toLowerCase().includes(q) ||
         loc.postcode.startsWith(q) ||
-        `${loc.suburb.toLowerCase()} ${loc.postcode}`.includes(q)
+        `${loc.suburb.toLowerCase()} ${loc.postcode}`.includes(q) ||
+        `${loc.suburb.toLowerCase()}, ${loc.state.toLowerCase()} ${loc.postcode}`.includes(q)
     )
     .slice(0, 12);
 }
@@ -154,11 +155,13 @@ export function resolveLocation(
   }
 
   const normalized = raw.toLowerCase();
-  // Match exact "Suburb, STATE POSTCODE" or "Suburb (POSTCODE)"
+  // Match exact "Suburb, STATE POSTCODE", "Suburb (POSTCODE)", or "Suburb POSTCODE"
   const exactPool = AUSTRALIAN_LOCATIONS.filter((loc) => {
+    if (state && loc.state !== state) return false;
     const label1 = `${loc.suburb.toLowerCase()}, ${loc.state.toLowerCase()} ${loc.postcode}`;
     const label2 = `${loc.suburb.toLowerCase()} ${loc.postcode}`;
-    return label1 === normalized || label2 === normalized;
+    const label3 = `${loc.suburb.toLowerCase()} (${loc.postcode})`;
+    return label1 === normalized || label2 === normalized || label3 === normalized;
   });
   if (exactPool.length === 1) {
     return { ok: true, location: exactPool[0] };

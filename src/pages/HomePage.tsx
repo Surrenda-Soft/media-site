@@ -22,6 +22,7 @@ import {
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
+import { isSafeHttpUrl } from '../services/campaignRepository';
 
 const CHOICE_PAIRS = [
   { darkness: 'Hatred', light: 'Love' },
@@ -79,6 +80,21 @@ export function HomePage() {
   const { store } = useCampaign();
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  const publishedStatements = store.statements
+    .filter((st) => st.status === 'published')
+    .sort((a, b) => a.displayOrder - b.displayOrder);
+  const publishedOrganisations = store.organisations
+    .filter((org) => org.status === 'published')
+    .sort((a, b) => a.displayOrder - b.displayOrder);
+  const configuredSocialLinks = (
+    [
+      { label: 'Facebook', url: store.settings.socialLinks.facebook },
+      { label: 'Instagram', url: store.settings.socialLinks.instagram },
+      { label: 'LinkedIn', url: store.settings.socialLinks.linkedin },
+      { label: 'YouTube', url: store.settings.socialLinks.youtube },
+    ] as const
+  ).filter((item) => isSafeHttpUrl(item.url));
 
   const handleShareCampaign = async () => {
     const shareText =
@@ -214,7 +230,7 @@ export function HomePage() {
             <span className="eyebrow">Campaign Film</span>
             <h2>The Good Deed Day Story</h2>
             <div style={styles.videoFrame}>
-              {store.settings.storyVideoUrl ? (
+              {isSafeHttpUrl(store.settings.storyVideoUrl) ? (
                 <iframe
                   src={store.settings.storyVideoUrl}
                   title="The Good Deed Day Story"
@@ -412,10 +428,23 @@ export function HomePage() {
             </p>
           </div>
 
-          {store.statements.length > 0 ? (
+          {publishedStatements.length > 0 ? (
             <div className="grid-3">
-              {store.statements.map((st) => (
+              {publishedStatements.map((st) => (
                 <article key={st.id} className="card">
+                  {st.photoUrl && isSafeHttpUrl(st.photoUrl) && (
+                    <img
+                      src={st.photoUrl}
+                      alt={st.fullName}
+                      style={{
+                        width: 64,
+                        height: 64,
+                        borderRadius: '50%',
+                        objectFit: 'cover',
+                        marginBottom: '0.75rem',
+                      }}
+                    />
+                  )}
                   <h3>{st.fullName}</h3>
                   <p style={{ fontSize: '0.9rem', color: 'var(--slate-teal)' }}>
                     {st.position} · {st.organisation}
@@ -464,11 +493,28 @@ export function HomePage() {
             <h2>United for the Good of Our Nation</h2>
           </div>
 
-          {store.organisations.length > 0 ? (
+          {publishedOrganisations.length > 0 ? (
             <div className="grid-4">
-              {store.organisations.map((org) => (
-                <div key={org.id} className="card" style={{ textAlign: 'center' }}>
-                  <strong>{org.name}</strong>
+              {publishedOrganisations.map((org) => (
+                <div
+                  key={org.id}
+                  className="card"
+                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', textAlign: 'center' }}
+                >
+                  {org.logoUrl && isSafeHttpUrl(org.logoUrl) && (
+                    <img
+                      src={org.logoUrl}
+                      alt={`${org.name} logo`}
+                      style={{ maxHeight: 48, width: 'auto', objectFit: 'contain' }}
+                    />
+                  )}
+                  {org.website && isSafeHttpUrl(org.website) ? (
+                    <a href={org.website} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700 }}>
+                      {org.name}
+                    </a>
+                  ) : (
+                    <strong>{org.name}</strong>
+                  )}
                 </div>
               ))}
             </div>
@@ -504,11 +550,13 @@ export function HomePage() {
       <section className="section section-white">
         <div className="container-narrow">
           <div className="card-ivory" style={styles.launchCard}>
-            <span className="badge badge-provisional">
-              Provisional — Subject to Confirmation
-            </span>
+            {store.settings.launchIsProvisional ? (
+              <span className="badge badge-provisional">Provisional — Subject to Confirmation</span>
+            ) : (
+              <span className="badge badge-provisional">Confirmed Launch Details</span>
+            )}
             <span className="eyebrow" style={{ display: 'block', marginTop: '1rem' }}>
-              Proposed National Media Launch
+              {store.settings.launchIsProvisional ? 'Proposed National Media Launch' : 'National Media Launch'}
             </span>
             <h2>Standing Together at Bondi</h2>
             <p style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--deep-teal)' }}>
@@ -519,8 +567,10 @@ export function HomePage() {
               {store.settings.launchLocationLabel}
             </p>
             <p style={{ maxWidth: 620, margin: '0.75rem auto 1.5rem' }}>
-              Faith and community leaders standing together in remembrance, goodness and unity. All launch
-              arrangements remain provisional until confirmed by the organisers.
+              Faith and community leaders standing together in remembrance, goodness and unity.
+              {store.settings.launchIsProvisional
+                ? ' All launch arrangements remain provisional until confirmed by the organisers.'
+                : ''}
             </p>
             <div style={styles.heroActions}>
               <a
@@ -654,6 +704,21 @@ export function HomePage() {
               Official campaign news, photography, and community stories across Facebook, Instagram, LinkedIn, and
               YouTube.
             </p>
+            {configuredSocialLinks.length > 0 && (
+              <div style={{ ...styles.heroActions, marginTop: '1.25rem' }}>
+                {configuredSocialLinks.map((item) => (
+                  <a
+                    key={item.label}
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-secondary btn-sm"
+                  >
+                    {item.label}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}

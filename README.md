@@ -33,7 +33,7 @@ npm run lint
 ## Prototype vs. Production (Firebase Stage 05)
 
 - **Prototype Mode (current):** Uses an isolated `localStorage` repository (`src/services/campaignRepository.ts`) with clearly badged illustrative demonstration data. You can switch to **Clean Slate (0)** or reset data at any time on `/light-up-australia` or `/admin`.
-- **Production Mode (Firebase):** See [`docs/Architecture.md`](docs/Architecture.md) for the Google Firebase Hosting, Cloud Firestore (9 collections), Cloud Functions v2, Firebase Auth, Cloud Storage, and App Check integration plan.
+- **Production Mode (Firebase):** See [`docs/Architecture.md`](docs/Architecture.md) for the Google Firebase Hosting, Cloud Firestore (10 collections), Cloud Functions v2, Firebase Auth, Cloud Storage, and App Check integration plan.
 
 ## Geographic Dataset
 

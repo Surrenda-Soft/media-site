@@ -50,7 +50,7 @@ export function ResourcesPage() {
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
 
   const visibleResources = store.resources.filter(
-    (r) => selectedCategory === 'All' || r.category === selectedCategory
+    (r) => r.status === 'published' && (selectedCategory === 'All' || r.category === selectedCategory)
   );
 
   const handleDownload = (res: CampaignResource) => {
@@ -123,9 +123,11 @@ export function ResourcesPage() {
           {visibleResources.length === 0 ? (
             <div className="card-ivory" style={{ marginTop: '2rem', textAlign: 'center', padding: '2.5rem' }}>
               <VideoIcon size={36} color="#073E48" style={{ margin: '0 auto 0.75rem' }} />
-              <h3>Videos Coming Soon</h3>
+              <h3>
+                {selectedCategory === 'Videos' ? 'Videos Coming Soon' : `No ${selectedCategory} Published Yet`}
+              </h3>
               <p style={{ margin: 0 }}>
-                Official campaign and approved supporter videos will be published here once supplied.
+                Official campaign and approved supporter resources will be published here once supplied.
               </p>
             </div>
           ) : (

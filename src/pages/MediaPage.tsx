@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import {
   CalendarIcon,
   DownloadIcon,
@@ -11,6 +11,7 @@ import {
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
+import { isSafeHttpUrl } from '../services/campaignRepository';
 import type { MediaRelease } from '../types/campaign';
 
 export function MediaPage() {
@@ -20,8 +21,24 @@ export function MediaPage() {
   const [coverageFilter, setCoverageFilter] = useState<string>('All');
   const [shareNote, setShareNote] = useState<string | null>(null);
 
-  const releases = [...store.mediaReleases].sort((a, b) =>
-    b.publishedAt.localeCompare(a.publishedAt)
+  useEffect(() => {
+    if (!activeRelease) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveRelease(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeRelease]);
+
+  const releases = store.mediaReleases
+    .filter((rel) => rel.status === 'published')
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+
+  const publishedCoverage = store.mediaCoverage.filter((item) => item.status === 'published');
+  const filteredCoverage = publishedCoverage.filter(
+    (item) => coverageFilter === 'All' || item.mediaType === coverageFilter
   );
 
   const handleShareRelease = async (rel: MediaRelease) => {
@@ -96,7 +113,11 @@ export function MediaPage() {
       <section className="section section-ivory">
         <div className="container">
           <div className="card" style={{ padding: '2rem' }}>
-            <span className="badge badge-provisional">Provisional — Subject to Confirmation</span>
+            {store.settings.launchIsProvisional ? (
+              <span className="badge badge-provisional">Provisional — Subject to Confirmation</span>
+            ) : (
+              <span className="badge badge-provisional">Confirmed Launch Details</span>
+            )}
             <h2 style={{ marginTop: '0.85rem' }}>National Media Launch — Standing Together at Bondi</h2>
             <div style={styles.launchMeta}>
               <span style={styles.metaItem}>
@@ -111,7 +132,9 @@ export function MediaPage() {
             <p style={{ marginTop: '1rem', maxWidth: 740 }}>
               Faith and community leaders standing together in remembrance, goodness and unity. Media outlets seeking
               accreditation, interview scheduling, or advance briefing packs are invited to contact the campaign team.
-              All launch arrangements remain provisional until confirmed by the organisers.
+              {store.settings.launchIsProvisional
+                ? ' All launch arrangements remain provisional until confirmed by the organisers.'
+                : ''}
             </p>
             <a
               href="/contact?category=Media+enquiry"
@@ -146,10 +169,14 @@ export function MediaPage() {
             ))}
           </div>
 
-          {store.mediaCoverage.length === 0 ? (
+          {filteredCoverage.length === 0 ? (
             <div className="card-ivory" style={{ marginTop: '1.25rem', textAlign: 'center', padding: '2rem' }}>
               <VideoIcon size={32} color="#073E48" style={{ margin: '0 auto 0.6rem' }} />
-              <h3 style={{ marginBottom: '0.35rem' }}>Awaiting Published Media Coverage</h3>
+              <h3 style={{ marginBottom: '0.35rem' }}>
+                {publishedCoverage.length === 0
+                  ? 'Awaiting Published Media Coverage'
+                  : `No ${coverageFilter} Coverage Published Yet`}
+              </h3>
               <p style={{ margin: 0 }}>
                 Verified television, radio, newspaper, online articles, and video interviews will be listed here as
                 they are published.
@@ -157,17 +184,26 @@ export function MediaPage() {
             </div>
           ) : (
             <div className="grid-3" style={{ marginTop: '1.25rem' }}>
-              {store.mediaCoverage
-                .filter((item) => coverageFilter === 'All' || item.mediaType === coverageFilter)
-                .map((item) => (
-                  <article key={item.id} className="card">
-                    <span className="badge badge-provisional">{item.mediaType}</span>
-                    <h3 style={{ marginTop: '0.65rem' }}>{item.title}</h3>
-                    <p style={{ fontSize: '0.9rem' }}>
-                      {item.organisation} · {item.publishedAt}
-                    </p>
-                  </article>
-                ))}
+              {filteredCoverage.map((item) => (
+                <article key={item.id} className="card">
+                  <span className="badge badge-provisional">{item.mediaType}</span>
+                  <h3 style={{ marginTop: '0.65rem' }}>{item.title}</h3>
+                  <p style={{ fontSize: '0.9rem' }}>
+                    {item.organisation} · {item.publishedAt}
+                  </p>
+                  {isSafeHttpUrl(item.externalUrl) && (
+                    <a
+                      href={item.externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-secondary btn-sm"
+                      style={{ marginTop: '0.5rem' }}
+                    >
+                      View Coverage
+                    </a>
+                  )}
+                </article>
+              ))}
             </div>
           )}
         </div>

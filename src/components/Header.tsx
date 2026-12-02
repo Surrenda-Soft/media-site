@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useRouter } from '../router';
 import { BrandLogo } from './BrandLogo';
 import { CloseIcon, MenuIcon, SparklesIcon } from './Icons';
@@ -13,6 +13,17 @@ const NAV_ITEMS = [
 export function Header() {
   const { route, navigate } = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
 
   const handleNav = (to: string) => {
     setMobileOpen(false);
@@ -96,6 +107,7 @@ export function Header() {
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-expanded={mobileOpen}
+              aria-controls="mobile-nav-drawer"
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               style={styles.menuBtn}
             >
@@ -106,7 +118,7 @@ export function Header() {
 
         {/* Mobile Drawer */}
         {mobileOpen && (
-          <nav aria-label="Mobile navigation" style={styles.mobileDrawer} className="mobile-drawer">
+          <nav id="mobile-nav-drawer" aria-label="Mobile navigation" style={styles.mobileDrawer} className="mobile-drawer">
             <div className="container" style={styles.mobileDrawerInner}>
               {NAV_ITEMS.map((item) => {
                 const active = route === item.path;

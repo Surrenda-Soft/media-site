@@ -76,6 +76,20 @@ interface RouterContextValue {
 
 const RouterContext = createContext<RouterContextValue | null>(null);
 
+function scrollForLocation(hash: string) {
+  const cleanHash = hash.replace(/^#/, '');
+  if (cleanHash) {
+    requestAnimationFrame(() => {
+      const el = document.getElementById(cleanHash);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  } else {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+}
+
 export function RouterProvider({ children }: { children: ReactNode }) {
   const [locationState, setLocationState] = useState<{ route: AppRoute; search: string }>(() => ({
     route: normalizePath(window.location.pathname),
@@ -83,11 +97,15 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   }));
 
   useEffect(() => {
+    if (window.location.hash) {
+      scrollForLocation(window.location.hash);
+    }
     const onPopState = () => {
       setLocationState({
         route: normalizePath(window.location.pathname),
         search: window.location.search,
       });
+      scrollForLocation(window.location.hash);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -99,6 +117,14 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     const descTag = document.querySelector('meta[name="description"]');
     if (descTag) {
       descTag.setAttribute('content', meta.description);
+    }
+    const ogTitleTag = document.querySelector('meta[property="og:title"]');
+    if (ogTitleTag) {
+      ogTitleTag.setAttribute('content', meta.title);
+    }
+    const ogDescTag = document.querySelector('meta[property="og:description"]');
+    if (ogDescTag) {
+      ogDescTag.setAttribute('content', meta.description);
     }
   }, [locationState.route]);
 
@@ -113,17 +139,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
       window.history.pushState(null, '', fullUrl);
     }
     setLocationState({ route: nextRoute, search: nextSearch });
-
-    if (hash) {
-      requestAnimationFrame(() => {
-        const el = document.getElementById(hash);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth' });
-        }
-      });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    }
+    scrollForLocation(hash ?? '');
   }, []);
 
   return (

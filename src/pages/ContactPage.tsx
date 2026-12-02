@@ -38,6 +38,7 @@ export function ContactPage() {
   const [statementText, setStatementText] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [consentAccepted, setConsentAccepted] = useState(false);
+  const [honeypot, setHoneypot] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +63,7 @@ export function ContactPage() {
       statementText: isStatement ? statementText : undefined,
       websiteUrl: isOrg ? websiteUrl : undefined,
       consentAccepted,
+      honeypot,
     });
 
     setSubmitting(false);
@@ -107,6 +109,7 @@ export function ContactPage() {
                 <button
                   key={label}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => {
                     setCategory(cardCat);
                     setSubmitted(false);
@@ -145,6 +148,19 @@ export function ContactPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="card" style={styles.form} noValidate>
+              {/* Honeypot anti-bot field */}
+              <div style={{ position: 'absolute', left: '-9999px' }} aria-hidden="true">
+                <label htmlFor="contact-website-hp">Leave blank</label>
+                <input
+                  id="contact-website-hp"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                />
+              </div>
+
               <div style={styles.fieldGroup}>
                 <label htmlFor="contact-category" style={styles.label}>
                   Enquiry category

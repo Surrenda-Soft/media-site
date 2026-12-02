@@ -1,7 +1,8 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   buildDashboardData,
   loadStoreState,
+  resetStoreState,
   saveStoreState,
   submitEnquiryToStore,
   submitGoodDeedToStore,
@@ -40,13 +41,19 @@ const CampaignContext = createContext<CampaignContextValue | null>(null);
 
 export function CampaignProvider({ children }: { children: ReactNode }) {
   const [store, setStore] = useState<PrototypeStoreState>(() => loadStoreState());
+  const storeRef = useRef<PrototypeStoreState>(store);
   const [recentlyIlluminatedId, setRecentlyIlluminatedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    storeRef.current = store;
+  }, [store]);
 
   const { aggregates, stats } = useMemo(() => buildDashboardData(store), [store]);
 
   const submitGoodDeed = async (input: SubmitGoodDeedInput) => {
-    const result = await submitGoodDeedToStore(store, input);
+    const result = await submitGoodDeedToStore(storeRef.current, input);
     if (result.ok) {
+      storeRef.current = result.nextState;
       setStore(result.nextState);
       setRecentlyIlluminatedId(result.submission.localityId);
       return { ok: true as const, submission: result.submission };
@@ -55,8 +62,9 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   };
 
   const submitEnquiry = async (input: SubmitEnquiryInput) => {
-    const result = await submitEnquiryToStore(store, input);
+    const result = await submitEnquiryToStore(storeRef.current, input);
     if (result.ok) {
+      storeRef.current = result.nextState;
       setStore(result.nextState);
       return { ok: true as const, enquiry: result.enquiry };
     }
@@ -64,28 +72,39 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   };
 
   const setDemoMode = (enabled: boolean) => {
-    const next = { ...store, demoMode: enabled };
-    saveStoreState(next);
-    setStore(next);
+    setStore((prev) => {
+      const next = { ...prev, demoMode: enabled };
+      saveStoreState(next);
+      storeRef.current = next;
+      return next;
+    });
   };
 
   const resetPrototypeData = () => {
-    localStorage.removeItem('good-deed-day-prototype-v1');
+    const initial = resetStoreState();
+    storeRef.current = initial;
     setRecentlyIlluminatedId(null);
-    setStore(loadStoreState());
+    setStore(initial);
   };
 
   const updateSettings = (partial: Partial<CampaignSettings>) => {
-    const next: PrototypeStoreState = {
-      ...store,
-      settings: { ...store.settings, ...partial },
-    };
-    saveStoreState(next);
-    setStore(next);
+    setStore((prev) => {
+      const next: PrototypeStoreState = {
+        ...prev,
+        settings: { ...prev.settings, ...partial },
+      };
+      saveStoreState(next);
+      storeRef.current = next;
+      return next;
+    });
   };
 
   const moderateSubmission = (id: string, status: ModerationStatus) => {
-    setStore((prev) => updateSubmissionModeration(prev, id, status));
+    setStore((prev) => {
+      const next = updateSubmissionModeration(prev, id, status);
+      storeRef.current = next;
+      return next;
+    });
   };
 
   return (

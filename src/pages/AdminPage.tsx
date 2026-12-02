@@ -1,9 +1,11 @@
 import type { CSSProperties } from 'react';
 import { SettingsIcon, ShieldIcon } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
+import { AUSTRALIAN_LOCATIONS } from '../data/australianLocations';
+import { isSafeHttpUrl } from '../services/campaignRepository';
 
 export function AdminPage() {
-  const { store, stats, setDemoMode, resetPrototypeData, updateSettings, moderateSubmission } = useCampaign();
+  const { store, aggregates, stats, setDemoMode, resetPrototypeData, updateSettings, moderateSubmission } = useCampaign();
 
   return (
     <div>
@@ -67,17 +69,26 @@ export function AdminPage() {
                   />
                   <span>Show Homepage §13 "Goodness in Action" social section</span>
                 </label>
+                <label style={styles.toggleRow}>
+                  <input
+                    type="checkbox"
+                    checked={store.settings.launchIsProvisional}
+                    onChange={(e) => updateSettings({ launchIsProvisional: e.target.checked })}
+                  />
+                  <span>Mark National Media Launch as Provisional</span>
+                </label>
               </div>
             </div>
           </div>
 
           {/* CMS Collections Overview */}
           <div className="card">
-            <h3>Firestore CMS Collections (9 Collections)</h3>
+            <h3>Firestore CMS Collections (10 Collections)</h3>
             <div className="grid-3" style={{ marginTop: '1rem' }}>
               {[
                 { name: 'GoodDeeds', count: store.userSubmissions.length, note: 'Session submissions' },
-                { name: 'GeographicLocations', count: 82, note: 'AU reference localities' },
+                { name: 'GeographicAggregates', count: aggregates.length, note: 'Active illuminated localities' },
+                { name: 'GeographicLocations', count: AUSTRALIAN_LOCATIONS.length, note: 'AU reference localities' },
                 { name: 'StatementsOfSupport', count: store.statements.length, note: 'Approved endorsements' },
                 { name: 'SupportingOrganisations', count: store.organisations.length, note: 'Approved orgs' },
                 { name: 'MediaReleases', count: store.mediaReleases.length, note: 'Published releases' },
@@ -121,6 +132,7 @@ export function AdminPage() {
                       <span className="badge badge-provisional">{sub.moderationStatus}</span>
                       <button
                         type="button"
+                        disabled={sub.moderationStatus === 'approved'}
                         onClick={() => moderateSubmission(sub.id, 'approved')}
                         className="btn btn-secondary btn-sm"
                       >
@@ -128,6 +140,7 @@ export function AdminPage() {
                       </button>
                       <button
                         type="button"
+                        disabled={sub.moderationStatus === 'hidden'}
                         onClick={() => moderateSubmission(sub.id, 'hidden')}
                         className="btn btn-secondary btn-sm"
                       >
@@ -154,7 +167,25 @@ export function AdminPage() {
                     <div>
                       <strong>{enq.fullName}</strong> ({enq.email}) ·{' '}
                       <span className="badge badge-provisional">{enq.category}</span>
+                      {(enq.organisation || enq.position || enq.phone) && (
+                        <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)', marginTop: '0.25rem' }}>
+                          {[enq.position, enq.organisation, enq.phone].filter(Boolean).join(' · ')}
+                        </div>
+                      )}
                       <p style={{ margin: '0.35rem 0 0', fontSize: '0.92rem' }}>{enq.message}</p>
+                      {enq.statementText && (
+                        <p style={{ margin: '0.35rem 0 0', fontSize: '0.88rem', color: 'var(--deep-teal)' }}>
+                          <strong>Proposed Statement:</strong> &ldquo;{enq.statementText}&rdquo;
+                        </p>
+                      )}
+                      {enq.websiteUrl && isSafeHttpUrl(enq.websiteUrl) && (
+                        <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem' }}>
+                          <strong>Website:</strong>{' '}
+                          <a href={enq.websiteUrl} target="_blank" rel="noopener noreferrer">
+                            {enq.websiteUrl}
+                          </a>
+                        </p>
+                      )}
                     </div>
                   </div>
                 ))}

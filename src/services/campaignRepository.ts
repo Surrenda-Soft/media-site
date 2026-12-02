@@ -1,4 +1,4 @@
-import { AUSTRALIAN_LOCATIONS, resolveLocation, type AustralianState } from '../data/australianLocations';
+import { AUSTRALIAN_LOCATIONS, resolveLocation, type AustralianState } from '../data/australianLocations.ts';
 import type {
   CampaignResource,
   CampaignSettings,
@@ -15,7 +15,18 @@ import type {
   SupportingOrganisation,
 } from '../types/campaign';
 
-const STORAGE_KEY = 'good-deed-day-prototype-v1';
+export const STORAGE_KEY = 'good-deed-day-prototype-v1';
+
+export function isSafeHttpUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
 export const DEFAULT_SETTINGS: CampaignSettings = {
   campaignYear: 2026,
@@ -263,13 +274,39 @@ export function loadStoreState(): PrototypeStoreState {
     return {
       ...base,
       ...parsed,
-      settings: { ...base.settings, ...(parsed.settings ?? {}) },
+      demoMode: typeof parsed.demoMode === 'boolean' ? parsed.demoMode : base.demoMode,
+      lastSubmissionTimestamp:
+        typeof parsed.lastSubmissionTimestamp === 'number' && Number.isFinite(parsed.lastSubmissionTimestamp)
+          ? parsed.lastSubmissionTimestamp
+          : 0,
+      settings: {
+        ...base.settings,
+        ...(parsed.settings ?? {}),
+        socialLinks: {
+          ...base.settings.socialLinks,
+          ...(parsed.settings?.socialLinks ?? {}),
+        },
+      },
       userSubmissions: Array.isArray(parsed.userSubmissions) ? parsed.userSubmissions : [],
       enquiries: Array.isArray(parsed.enquiries) ? parsed.enquiries : [],
+      statements: Array.isArray(parsed.statements) ? parsed.statements : base.statements,
+      organisations: Array.isArray(parsed.organisations) ? parsed.organisations : base.organisations,
+      mediaReleases: Array.isArray(parsed.mediaReleases) ? parsed.mediaReleases : base.mediaReleases,
+      mediaCoverage: Array.isArray(parsed.mediaCoverage) ? parsed.mediaCoverage : base.mediaCoverage,
+      resources: Array.isArray(parsed.resources) ? parsed.resources : base.resources,
     };
   } catch {
     return getInitialStoreState();
   }
+}
+
+export function resetStoreState(): PrototypeStoreState {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage errors in private browsing
+  }
+  return getInitialStoreState();
 }
 
 export function saveStoreState(state: PrototypeStoreState): void {
@@ -435,7 +472,10 @@ export interface SubmitEnquiryInput {
   statementText?: string;
   websiteUrl?: string;
   consentAccepted: boolean;
+  honeypot?: string;
 }
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function submitEnquiryToStore(
   state: PrototypeStoreState,
@@ -443,11 +483,17 @@ export async function submitEnquiryToStore(
 ): Promise<{ ok: true; nextState: PrototypeStoreState; enquiry: ContactEnquiry } | { ok: false; error: string }> {
   await new Promise((resolve) => setTimeout(resolve, 240));
 
+  if (input.honeypot && input.honeypot.trim().length > 0) {
+    return { ok: false, error: 'Automated submission blocked.' };
+  }
   if (!input.fullName.trim()) {
     return { ok: false, error: 'Please enter your full name.' };
   }
-  if (!input.email.trim() || !input.email.includes('@')) {
+  if (!EMAIL_REGEX.test(input.email.trim())) {
     return { ok: false, error: 'Please enter a valid email address.' };
+  }
+  if (input.websiteUrl?.trim() && !isSafeHttpUrl(input.websiteUrl)) {
+    return { ok: false, error: 'Please enter a valid website URL starting with http:// or https://.' };
   }
   if (!input.message.trim()) {
     return { ok: false, error: 'Please enter your message.' };

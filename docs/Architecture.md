@@ -7,7 +7,7 @@ Living high-level architecture for Good Deed Day (`14 December — Be the Light.
 This project uses the existing **React 19 + TypeScript + Vite** frontend (`src/`) paired with the **Google Firebase** backend & hosting stack for production:
 
 - **Firebase Hosting:** Global HTTPS CDN, SPA fallback rewrites, and fast static asset delivery.
-- **Cloud Firestore:** Persistent document database for all 9 campaign collections (`goodDeeds`, `geographicAggregates`, `geographicLocations`, `statementsOfSupport`, `supportingOrganisations`, `mediaReleases`, `mediaCoverage`, `campaignResources`, `contactEnquiries`, `campaignSettings`).
+- **Cloud Firestore:** Persistent document database for all 10 campaign collections (`goodDeeds`, `geographicAggregates`, `geographicLocations`, `statementsOfSupport`, `supportingOrganisations`, `mediaReleases`, `mediaCoverage`, `campaignResources`, `contactEnquiries`, `campaignSettings`).
 - **Cloud Functions for Firebase (v2):** Server-side validation of Good Deed submissions (postcode/locality verification, rate limiting, App Check token verification, transactional increment of `geographicAggregates`), and secure dispatch of Contact Enquiries without exposing secrets in frontend code.
 - **Firebase Authentication:** Email/password + custom claims (`admin`, `editor`) protecting `/admin` and Firestore CMS writes.
 - **Cloud Storage for Firebase:** Stores downloadable SVG/PDF/PNG logos, posters, media releases, and approved photographs.

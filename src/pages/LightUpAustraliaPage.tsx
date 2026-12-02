@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { AustraliaMap } from '../components/AustraliaMap';
 import { CheckCircleIcon, MapPinIcon, ShareIcon, SparklesIcon } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
@@ -19,6 +19,29 @@ export function LightUpAustraliaPage() {
   const [error, setError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<GoodDeedSubmission | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
+  const autocompleteRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showSuggestions) return;
+    const handleOutside = (e: MouseEvent | FocusEvent) => {
+      if (autocompleteRef.current && !autocompleteRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('focusin', handleOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('focusin', handleOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showSuggestions]);
 
   const suggestions = useMemo(
     () => searchLocations(locationInput, selectedState),
@@ -187,11 +210,15 @@ export function LightUpAustraliaPage() {
                   <label htmlFor="deed-location" style={styles.label}>
                     Australian suburb or postcode <span style={styles.req}>*</span>
                   </label>
-                  <div style={{ position: 'relative' }}>
+                  <div ref={autocompleteRef} style={{ position: 'relative' }}>
                     <input
                       id="deed-location"
                       type="text"
                       required
+                      role="combobox"
+                      aria-expanded={showSuggestions && suggestions.length > 0}
+                      aria-autocomplete="list"
+                      aria-controls="location-suggestions"
                       placeholder="e.g. Bondi Beach 2026, Melbourne 3000, Perth 6000"
                       value={locationInput}
                       onFocus={() => setShowSuggestions(true)}
@@ -203,7 +230,12 @@ export function LightUpAustraliaPage() {
                       autoComplete="off"
                     />
                     {showSuggestions && suggestions.length > 0 && (
-                      <ul style={styles.suggestionsList} role="listbox" aria-label="Australian localities">
+                      <ul
+                        id="location-suggestions"
+                        style={styles.suggestionsList}
+                        role="listbox"
+                        aria-label="Australian localities"
+                      >
                         {suggestions.map((loc) => (
                           <li key={loc.id}>
                             <button
@@ -280,9 +312,12 @@ export function LightUpAustraliaPage() {
                     onChange={(e) => setDescription(e.target.value)}
                     style={styles.textarea}
                   />
-                  <span style={styles.helper}>
-                    Privacy safeguard: optional notes are held for moderation and are never automatically published.
-                  </span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'baseline' }}>
+                    <span style={styles.helper}>
+                      Privacy safeguard: optional notes are held for moderation and are never automatically published.
+                    </span>
+                    <span style={{ ...styles.helper, flexShrink: 0 }}>{description.length} / 280</span>
+                  </div>
                 </div>
 
                 {error && (
