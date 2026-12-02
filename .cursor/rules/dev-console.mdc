@@ -1,0 +1,10 @@
+---
+description: Dev Console project rules (served by the dev-console MCP server)
+alwaysApply: true
+---
+This project is managed with SurrendaSoft Dev Console.
+
+- Before planning, writing specs, testing, fixing bugs, migrating databases, releasing, deploying, or handing off, call the `dev-console` MCP tool `get_task_rules` for the current phase and stack, and follow the rules it returns.
+- Use `scaffold_artifact` to create plans, acceptance specs, bug reports, and release fragments, and `validate_artifact` to check them before committing.
+- Call `get_checklist` before marking a phase complete.
+- Also follow `AGENTS.md` and `.dev-console/project-rules.md` in this repository.
