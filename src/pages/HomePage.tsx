@@ -1,0 +1,912 @@
+import { useState, type CSSProperties } from 'react';
+import { AustraliaMap } from '../components/AustraliaMap';
+import {
+  ArrowRightIcon,
+  BuildingIcon,
+  CalendarIcon,
+  DownloadIcon,
+  FileTextIcon,
+  GiftIcon,
+  HandHeartIcon,
+  HandshakeIcon,
+  HeartIcon,
+  ImageIcon,
+  MapPinIcon,
+  MessageHeartIcon,
+  ShareIcon,
+  SparklesIcon,
+  SproutIcon,
+  SunIcon,
+  UsersIcon,
+  VideoIcon,
+} from '../components/Icons';
+import { useCampaign } from '../context/CampaignContext';
+import { useRouter } from '../router';
+
+const CHOICE_PAIRS = [
+  { darkness: 'Hatred', light: 'Love' },
+  { darkness: 'Resentment', light: 'Forgiveness' },
+  { darkness: 'Cruelty', light: 'Kindness' },
+  { darkness: 'Division', light: 'Unity' },
+  { darkness: 'Fear', light: 'Hope' },
+  { darkness: 'Harm', light: 'Goodness' },
+] as const;
+
+const PARTICIPATION_ACTIONS = [
+  { label: 'Say a kind word.', Icon: MessageHeartIcon },
+  { label: 'Help someone.', Icon: HandHeartIcon },
+  { label: 'Show compassion.', Icon: HeartIcon },
+  { label: 'Give generously.', Icon: GiftIcon },
+  { label: 'Forgive someone.', Icon: HandshakeIcon },
+  { label: 'Serve your community.', Icon: UsersIcon },
+] as const;
+
+const SIX_PURPOSES = [
+  {
+    title: 'Remember',
+    body: 'Honour the victims of the Bondi tragedy and stand with their families, loved ones and all those affected.',
+    Icon: HeartIcon,
+  },
+  {
+    title: 'Overcome',
+    body: 'Overcome fear, hatred and division through love, forgiveness and goodness.',
+    Icon: SunIcon,
+  },
+  {
+    title: 'Unite',
+    body: 'Bring together people across all faiths, cultures, ages and backgrounds.',
+    Icon: UsersIcon,
+  },
+  {
+    title: 'Act',
+    body: 'Encourage every Australian to do at least one good deed.',
+    Icon: HandHeartIcon,
+  },
+  {
+    title: 'Transform',
+    body: 'Bring lasting positive change to our hearts, communities, cities and nation.',
+    Icon: SproutIcon,
+  },
+  {
+    title: 'Inspire',
+    body: 'Establish an enduring legacy of goodness, compassion and unity.',
+    Icon: SparklesIcon,
+  },
+] as const;
+
+export function HomePage() {
+  const { navigate } = useRouter();
+  const { store } = useCampaign();
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  const handleShareCampaign = async () => {
+    const shareText =
+      'Join Good Deed Day on 14 December — a National Day of Remembrance, Goodness and Unity. Be the Light. Do Good. #GoodDeedDay #LightUpAustralia';
+    const shareUrl = window.location.origin;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Good Deed Day — 14 December',
+          text: shareText,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // User cancelled or share unsupported — fall through to clipboard
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+      setShareFeedback('Campaign message copied to clipboard.');
+      setTimeout(() => setShareFeedback(null), 3500);
+    } catch {
+      setShareFeedback('Share #GoodDeedDay #BeTheLight #LightUpAustralia');
+      setTimeout(() => setShareFeedback(null), 3500);
+    }
+  };
+
+  return (
+    <div>
+      {/* SECTION 01 — HERO */}
+      <section className="section-ivory" style={styles.heroSection}>
+        <div className="container">
+          <div style={styles.heroImageFrame}>
+            {!heroImgFailed ? (
+              <img
+                src="/images/bondi-sunrise-hero.jpg"
+                alt="Golden sunlight rising over the Australian ocean at Bondi Beach, Sydney"
+                style={styles.heroImage}
+                onError={() => setHeroImgFailed(true)}
+              />
+            ) : (
+              <div style={styles.heroFallback} role="img" aria-label="Golden sunrise over the Australian ocean" />
+            )}
+          </div>
+
+          <div style={styles.heroContent}>
+            <span className="eyebrow">GOOD DEED DAY — 14 DECEMBER</span>
+            <h1 style={styles.heroHeading}>Be the Light. Do Good.</h1>
+            <p style={styles.heroSubheading}>A National Day of Remembrance, Goodness and Unity.</p>
+            <p style={styles.heroLead}>
+              Together, may we transform a day of great tragedy into a day that brings forth great light and good.
+            </p>
+            <p style={styles.heroQuote}>
+              <em>Where good overcomes evil and light overcomes darkness.</em>
+            </p>
+
+            <div style={styles.heroActions}>
+              <a
+                href="/light-up-australia"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/light-up-australia');
+                }}
+                className="btn btn-primary btn-lg"
+              >
+                <SparklesIcon size={18} />
+                Light Up Australia
+              </a>
+              <a
+                href="#discover"
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById('discover')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="btn btn-secondary btn-lg"
+              >
+                Discover Good Deed Day
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 02 — A NATIONAL DAY OF REMEMBRANCE, GOODNESS AND UNITY */}
+      <section id="discover" className="section section-white">
+        <div className="container-narrow" style={{ textAlign: 'center' }}>
+          <span className="eyebrow">Remembrance · Goodness · Unity</span>
+          <h2>A National Day of Remembrance, Goodness and Unity</h2>
+          <div style={styles.proseBlock}>
+            <p>
+              On 14 December, darkness and evil sought to invade our hearts, communities, cities and nation,
+              seeking to sow fear, anger, hatred and division.
+            </p>
+            <p>
+              In remembrance of the victims of the Bondi tragedy, we propose setting apart 14 December as Good Deed
+              Day — a day to reclaim our hearts so that love, goodness and light may reign.
+            </p>
+            <p>
+              Our nation is at a crossroads. We don't have to keep walking down the road of division, hate and
+              darkness. There is another road we can walk.
+            </p>
+            <p>
+              Good Deed Day is an opportunity for people across all faiths, cultures, ages and backgrounds to stand
+              together and bring forth goodness.
+            </p>
+            <p>
+              We honour those whose lives were lost and stand with their families, loved ones, the Jewish community
+              and all those affected.
+            </p>
+          </div>
+          <div style={{ marginTop: '2rem' }}>
+            <a
+              href="/vision"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/vision');
+              }}
+              className="btn btn-secondary"
+            >
+              Read Our National Vision and Statement
+              <ArrowRightIcon size={18} />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 03 — THE GOOD DEED DAY STORY (Hidden until video is available per Spec §7 §03) */}
+      {store.settings.showStoryVideo && (
+        <section className="section section-ivory">
+          <div className="container-narrow" style={{ textAlign: 'center' }}>
+            <span className="eyebrow">Campaign Film</span>
+            <h2>The Good Deed Day Story</h2>
+            <div style={styles.videoFrame}>
+              {store.settings.storyVideoUrl ? (
+                <iframe
+                  src={store.settings.storyVideoUrl}
+                  title="The Good Deed Day Story"
+                  style={styles.videoIframe}
+                  allowFullScreen
+                />
+              ) : (
+                <div style={styles.videoPlaceholder}>
+                  <VideoIcon size={44} color="#F5AE13" />
+                  <p style={{ color: '#FFFFFF', fontWeight: 600, margin: '0.75rem 0 0.25rem' }}>
+                    Official campaign introduction video
+                  </p>
+                  <p style={{ color: 'rgba(255,255,255,0.72)', fontSize: '0.9rem', margin: 0 }}>
+                    Preview enabled in Prototype Admin. Hidden from public until official video is supplied.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* SECTION 04 — THE POWER OF A GOOD DEED */}
+      <section className="section section-ivory">
+        <div className="container">
+          <div className="section-header">
+            <span className="eyebrow">The Power of a Good Deed</span>
+            <h2>Everyone Can Do a Good Deed</h2>
+          </div>
+
+          <div className="grid-3">
+            <div className="card" style={styles.centerCard}>
+              <div style={styles.iconCircle}>
+                <SunIcon size={26} color="#073E48" />
+              </div>
+              <h3>One good deed can change someone's day.</h3>
+            </div>
+            <div className="card" style={styles.centerCard}>
+              <div style={styles.iconCircle}>
+                <HandHeartIcon size={26} color="#073E48" />
+              </div>
+              <h3>One good deed can change someone's life.</h3>
+            </div>
+            <div className="card" style={styles.centerCard}>
+              <div style={styles.iconCircle}>
+                <UsersIcon size={26} color="#073E48" />
+              </div>
+              <h3>Collective good deeds can change a community, a city and a nation.</h3>
+            </div>
+          </div>
+
+          <div className="container-narrow" style={{ textAlign: 'center', marginTop: '2.25rem' }}>
+            <p>
+              Each of us can bring about positive change in our families, schools, workplaces and communities.
+            </p>
+            <p>
+              Goodness speaks every language, crosses cultural and religious boundaries and has the power to break
+              down walls and bring people together.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 05 — THE POWER OF CHOICE */}
+      <section className="section section-sunlight">
+        <div className="container-narrow">
+          <div className="section-header">
+            <span className="eyebrow">The Power of Choice</span>
+            <h2>We Have a Choice</h2>
+            <p className="section-lead">
+              Our nation is at a crossroads. We do not have to perpetuate the darkness. We can choose to perpetuate
+              the light.
+            </p>
+          </div>
+
+          <div style={styles.choiceList}>
+            <div style={styles.choiceHeaderRow}>
+              <span style={styles.choiceColLabelDark}>Darkness</span>
+              <span aria-hidden="true" />
+              <span style={styles.choiceColLabelLight}>Light</span>
+            </div>
+            {CHOICE_PAIRS.map((pair) => (
+              <div key={pair.darkness} style={styles.choiceRow}>
+                <div style={styles.darknessPill}>{pair.darkness}</div>
+                <div style={styles.choiceArrow} aria-hidden="true">
+                  <ArrowRightIcon size={18} />
+                </div>
+                <div style={styles.lightPill}>{pair.light}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ textAlign: 'center', marginTop: '2.25rem' }}>
+            <p>
+              From a spiritual perspective, we recognise the battle between good and evil, light and darkness. While
+              evil seeks to cause us to hate and hurt one another, God calls us to love and forgive one another.
+            </p>
+            <p>
+              We can determine what we allow to grow in our hearts — darkness or light — and what we bring forth
+              into our lives and cities.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 06 — HOW YOU CAN PARTICIPATE */}
+      <section className="section section-white">
+        <div className="container">
+          <div className="section-header">
+            <span className="eyebrow">How You Can Participate</span>
+            <h2>Be Part of the Good</h2>
+            <p className="section-lead">
+              On 14 December, we invite every Australian to do at least one good deed.
+            </p>
+          </div>
+
+          <div className="grid-3">
+            {PARTICIPATION_ACTIONS.map(({ label, Icon }) => (
+              <div key={label} className="card-ivory" style={styles.actionCard}>
+                <div style={styles.iconCircleSmall}>
+                  <Icon size={22} color="#073E48" />
+                </div>
+                <h3 style={{ margin: 0, fontSize: '1.15rem' }}>{label}</h3>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ textAlign: 'center', marginTop: '2rem' }}>
+            <p style={{ fontWeight: 600, color: 'var(--deep-teal)', marginBottom: '0.35rem' }}>
+              Everyone can participate.
+            </p>
+            <p style={{ marginBottom: '1.5rem' }}>
+              Participation is free and does not require registration.
+            </p>
+            <div style={styles.heroActions}>
+              <a
+                href="/light-up-australia"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/light-up-australia');
+                }}
+                className="btn btn-primary"
+              >
+                Log Your Good Deed
+              </a>
+              <button type="button" onClick={handleShareCampaign} className="btn btn-secondary">
+                <ShareIcon size={18} />
+                Share Good Deed Day
+              </button>
+            </div>
+            {shareFeedback && (
+              <p role="status" style={{ marginTop: '0.75rem', fontSize: '0.9rem', color: 'var(--deep-teal)' }}>
+                {shareFeedback}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 07 — LIGHT UP AUSTRALIA */}
+      <section className="section section-midnight">
+        <div className="container">
+          <div className="section-header">
+            <span className="eyebrow eyebrow-gold">Goodness Across Australia</span>
+            <h2>Let the Light Grow Across Australia</h2>
+            <p className="section-lead">Every good deed makes a difference.</p>
+          </div>
+
+          <AustraliaMap compact />
+
+          <div style={{ textAlign: 'center', marginTop: '2.25rem' }}>
+            <a
+              href="/light-up-australia"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/light-up-australia');
+              }}
+              className="btn btn-primary btn-lg"
+            >
+              Log Your Good Deed
+              <ArrowRightIcon size={18} />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 08 — STATEMENTS OF SUPPORT */}
+      <section className="section section-white">
+        <div className="container">
+          <div className="section-header">
+            <span className="eyebrow">Statements of Support</span>
+            <h2>Standing Together as a Nation</h2>
+            <p className="section-lead">
+              Faith and community leaders united in encouraging Australians to be the light and do good.
+            </p>
+          </div>
+
+          {store.statements.length > 0 ? (
+            <div className="grid-3">
+              {store.statements.map((st) => (
+                <article key={st.id} className="card">
+                  <h3>{st.fullName}</h3>
+                  <p style={{ fontSize: '0.9rem', color: 'var(--slate-teal)' }}>
+                    {st.position} · {st.organisation}
+                  </p>
+                  <p>{st.statement}</p>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="grid-2" style={{ maxWidth: 860, margin: '0 auto' }}>
+              {[1, 2].map((slot) => (
+                <div key={slot} className="card" style={styles.placeholderSlot}>
+                  <div style={styles.avatarPlaceholder}>
+                    <UsersIcon size={26} color="#073E48" />
+                  </div>
+                  <span className="badge badge-provisional">Awaiting Approved Statement</span>
+                  <p style={{ marginTop: '0.75rem', fontSize: '0.95rem', marginBottom: 0 }}>
+                    Approved leader statements, photographs, and video messages will appear here once submitted and
+                    verified.
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div style={{ textAlign: 'center', marginTop: '2rem' }}>
+            <a
+              href="/contact?category=Statement+of+Support"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/contact?category=Statement+of+Support');
+              }}
+              className="btn btn-secondary"
+            >
+              Provide a Statement of Support
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 09 — SUPPORTING ORGANISATIONS */}
+      <section className="section section-ivory">
+        <div className="container">
+          <div className="section-header">
+            <span className="eyebrow">Supporting Organisations</span>
+            <h2>United for the Good of Our Nation</h2>
+          </div>
+
+          {store.organisations.length > 0 ? (
+            <div className="grid-4">
+              {store.organisations.map((org) => (
+                <div key={org.id} className="card" style={{ textAlign: 'center' }}>
+                  <strong>{org.name}</strong>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid-3" style={{ maxWidth: 880, margin: '0 auto' }}>
+              {[1, 2, 3].map((slot) => (
+                <div key={slot} className="card" style={styles.orgPlaceholder}>
+                  <BuildingIcon size={24} color="#43575B" />
+                  <span style={{ fontSize: '0.92rem', color: 'var(--slate-teal)' }}>
+                    Confirmed organisation logo slot
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div style={{ textAlign: 'center', marginTop: '2rem' }}>
+            <a
+              href="/contact?category=Supporting+organisation"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/contact?category=Supporting+organisation');
+              }}
+              className="btn btn-secondary"
+            >
+              Become a Supporting Organisation
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 10 — NATIONAL MEDIA LAUNCH */}
+      <section className="section section-white">
+        <div className="container-narrow">
+          <div className="card-ivory" style={styles.launchCard}>
+            <span className="badge badge-provisional">
+              Provisional — Subject to Confirmation
+            </span>
+            <span className="eyebrow" style={{ display: 'block', marginTop: '1rem' }}>
+              Proposed National Media Launch
+            </span>
+            <h2>Standing Together at Bondi</h2>
+            <p style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--deep-teal)' }}>
+              {store.settings.launchDateLabel} · {store.settings.launchTimeLabel}
+            </p>
+            <p style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600 }}>
+              <MapPinIcon size={18} color="#F5AE13" />
+              {store.settings.launchLocationLabel}
+            </p>
+            <p style={{ maxWidth: 620, margin: '0.75rem auto 1.5rem' }}>
+              Faith and community leaders standing together in remembrance, goodness and unity. All launch
+              arrangements remain provisional until confirmed by the organisers.
+            </p>
+            <div style={styles.heroActions}>
+              <a
+                href="/media"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/media');
+                }}
+                className="btn btn-secondary"
+              >
+                <CalendarIcon size={18} />
+                Launch & Media Information
+              </a>
+              <a
+                href="/contact?category=Media+enquiry"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/contact?category=Media+enquiry');
+                }}
+                className="btn btn-primary"
+              >
+                Media Enquiries
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 11 — NATIONAL VISION AND STATEMENT */}
+      <section className="section section-ivory">
+        <div className="container">
+          <div className="section-header">
+            <span className="eyebrow">National Vision and Statement</span>
+            <h2>Our Vision for the Nation</h2>
+          </div>
+
+          <div className="grid-3">
+            {SIX_PURPOSES.map(({ title, body, Icon }) => (
+              <div key={title} className="card">
+                <div style={styles.iconCircleSmall}>
+                  <Icon size={22} color="#073E48" />
+                </div>
+                <h3 style={{ marginTop: '0.85rem' }}>{title}</h3>
+                <p style={{ marginBottom: 0, fontSize: '0.975rem' }}>{body}</p>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ ...styles.heroActions, marginTop: '2.25rem' }}>
+            <a
+              href="/vision"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/vision');
+              }}
+              className="btn btn-primary"
+            >
+              Read the National Statement
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                navigate('/vision');
+                setTimeout(() => window.print(), 250);
+              }}
+              className="btn btn-secondary"
+            >
+              <DownloadIcon size={18} />
+              Download PDF
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 12 — PROMOTION & RESOURCES */}
+      <section className="section section-white">
+        <div className="container">
+          <div className="section-header">
+            <span className="eyebrow">Promotion & Resources</span>
+            <h2>Help Spread the Good</h2>
+            <p className="section-lead">
+              Make it easy for every Australian, faith community, school, workplace and organisation to promote Good
+              Deed Day.
+            </p>
+          </div>
+
+          <div className="grid-3">
+            {[
+              { title: 'Social Media Graphics', desc: 'Square graphics, banners, captions & hashtags', Icon: ImageIcon },
+              { title: 'Printable Posters', desc: 'A4 & A3 posters and noticeboard sheets', Icon: FileTextIcon },
+              { title: 'Good Deed Day Logos', desc: 'Full-colour, white, horizontal & square vector logos', Icon: SunIcon },
+              { title: 'Campaign Information', desc: 'National Vision, stakeholder & faith community guides', Icon: FileTextIcon },
+              { title: 'Promotional Videos', desc: 'Campaign video and supporter video library', Icon: VideoIcon },
+              { title: 'Schools & Workplaces', desc: 'Practical participation ideas for teams and classrooms', Icon: UsersIcon },
+            ].map(({ title, desc, Icon }) => (
+              <div key={title} className="card-ivory" style={styles.actionCard}>
+                <div style={styles.iconCircleSmall}>
+                  <Icon size={22} color="#073E48" />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '1.08rem', marginBottom: '0.2rem' }}>{title}</h3>
+                  <p style={{ fontSize: '0.92rem', margin: 0 }}>{desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ textAlign: 'center', marginTop: '2.25rem' }}>
+            <a
+              href="/resources"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/resources');
+              }}
+              className="btn btn-primary"
+            >
+              Explore Campaign Resources
+              <ArrowRightIcon size={18} />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 13 — SOCIAL MEDIA (Hidden until official accounts are configured per Spec §7 §13) */}
+      {store.settings.showSocialSection && (
+        <section className="section section-ivory">
+          <div className="container-narrow" style={{ textAlign: 'center' }}>
+            <span className="eyebrow">Social Media</span>
+            <h2>Goodness in Action</h2>
+            <p>
+              Official campaign news, photography, and community stories across Facebook, Instagram, LinkedIn, and
+              YouTube.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {/* SECTION 14 — OUR MESSAGE TO THE NATION */}
+      <section className="section section-sunlight">
+        <div className="container-narrow" style={{ textAlign: 'center' }}>
+          <span className="eyebrow">Our Message to the Nation</span>
+          <h2>May 14 December Be a Fresh Start for Our Nation</h2>
+
+          <div style={styles.finalMessage}>
+            <p>We do not have to perpetuate the darkness. We can perpetuate the light.</p>
+            <p>May we do a good deed. May we say a kind word.</p>
+            <p>May we forgive one another.</p>
+            <p>May we let go of hatred and let love grow.</p>
+            <p>
+              May we bring forth goodness and let its light shine ever brighter in our hearts, communities, cities
+              and nation.
+            </p>
+            <p>May 14 December be a fresh start for our nation.</p>
+            <p style={{ fontWeight: 700, color: 'var(--deep-teal)', fontSize: '1.2rem', marginTop: '1.25rem' }}>
+              For good overcomes evil, and light overcomes darkness.
+            </p>
+            <p style={{ fontWeight: 700, color: 'var(--deep-teal)', fontSize: '1.3rem' }}>
+              Be the Light. Do Good.
+            </p>
+            <p>May God bless you, and may God bless our nation.</p>
+          </div>
+
+          <div style={{ marginTop: '2rem' }}>
+            <a
+              href="/light-up-australia"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/light-up-australia');
+              }}
+              className="btn btn-primary btn-lg"
+            >
+              <SparklesIcon size={18} />
+              Light Up Australia
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+const styles: Record<string, CSSProperties> = {
+  heroSection: {
+    paddingTop: '1.75rem',
+    paddingBottom: '4rem',
+  },
+  heroImageFrame: {
+    borderRadius: 'var(--radius-lg)',
+    overflow: 'hidden',
+    boxShadow: 'var(--shadow-lg)',
+    marginBottom: '2.25rem',
+    maxHeight: 460,
+    backgroundColor: '#073E48',
+  },
+  heroImage: {
+    width: '100%',
+    height: '100%',
+    maxHeight: 460,
+    objectFit: 'cover',
+    objectPosition: 'center',
+  },
+  heroFallback: {
+    width: '100%',
+    height: 360,
+    background: 'linear-gradient(135deg, #073E48 0%, #1F6F78 45%, #F5AE13 85%, #FFF0C6 100%)',
+  },
+  heroContent: {
+    textAlign: 'center',
+    maxWidth: 820,
+    margin: '0 auto',
+  },
+  heroHeading: {
+    fontSize: 'clamp(2.375rem, 5vw, 4rem)',
+    fontWeight: 800,
+    color: 'var(--deep-teal)',
+    marginBottom: '0.6rem',
+  },
+  heroSubheading: {
+    fontFamily: 'var(--font-heading)',
+    fontSize: 'clamp(1.2rem, 2.4vw, 1.5rem)',
+    fontWeight: 600,
+    color: 'var(--deep-teal)',
+    marginBottom: '0.75rem',
+  },
+  heroLead: {
+    fontSize: '1.125rem',
+    maxWidth: 680,
+    margin: '0 auto 0.75rem',
+  },
+  heroQuote: {
+    color: 'var(--deep-teal)',
+    fontSize: '1.05rem',
+    marginBottom: '1.75rem',
+  },
+  heroActions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: '0.85rem',
+  },
+  proseBlock: {
+    textAlign: 'center',
+    fontSize: '1.08rem',
+    lineHeight: 1.75,
+  },
+  videoFrame: {
+    marginTop: '1.5rem',
+    borderRadius: 'var(--radius-lg)',
+    overflow: 'hidden',
+    backgroundColor: 'var(--deep-teal)',
+    aspectRatio: '16 / 9',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: 'var(--shadow-md)',
+  },
+  videoIframe: {
+    width: '100%',
+    height: '100%',
+    border: 'none',
+  },
+  videoPlaceholder: {
+    padding: '2rem',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+  },
+  centerCard: {
+    textAlign: 'center',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    padding: '2rem 1.5rem',
+  },
+  iconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: '50%',
+    backgroundColor: 'var(--soft-sunlight)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: '1.1rem',
+  },
+  iconCircleSmall: {
+    width: 44,
+    height: 44,
+    borderRadius: '50%',
+    backgroundColor: 'var(--soft-sunlight)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  choiceList: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.75rem',
+  },
+  choiceHeaderRow: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 32px 1fr',
+    gap: '0.75rem',
+    padding: '0 0.5rem',
+    fontFamily: 'var(--font-heading)',
+    fontSize: '0.82rem',
+    fontWeight: 700,
+    letterSpacing: '0.08em',
+    textTransform: 'uppercase',
+  },
+  choiceColLabelDark: {
+    textAlign: 'center',
+    color: 'var(--slate-teal)',
+  },
+  choiceColLabelLight: {
+    textAlign: 'center',
+    color: 'var(--deep-teal)',
+  },
+  choiceRow: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 32px 1fr',
+    alignItems: 'center',
+    gap: '0.75rem',
+  },
+  darknessPill: {
+    backgroundColor: 'var(--pure-white)',
+    border: '1px solid var(--border-subtle)',
+    borderRadius: 'var(--radius-md)',
+    padding: '0.85rem 1rem',
+    textAlign: 'center',
+    fontWeight: 600,
+    color: 'var(--slate-teal)',
+  },
+  choiceArrow: {
+    display: 'flex',
+    justifyContent: 'center',
+    color: 'var(--deep-teal)',
+  },
+  lightPill: {
+    backgroundColor: 'var(--golden-sunshine)',
+    borderRadius: 'var(--radius-md)',
+    padding: '0.85rem 1rem',
+    textAlign: 'center',
+    fontFamily: 'var(--font-heading)',
+    fontWeight: 700,
+    color: 'var(--deep-teal)',
+    boxShadow: 'var(--shadow-sm)',
+  },
+  actionCard: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '1rem',
+    padding: '1.25rem',
+  },
+  placeholderSlot: {
+    textAlign: 'center',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    padding: '2rem 1.5rem',
+  },
+  avatarPlaceholder: {
+    width: 60,
+    height: 60,
+    borderRadius: '50%',
+    backgroundColor: 'var(--warm-ivory)',
+    border: '1px solid var(--border-subtle)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: '0.85rem',
+  },
+  orgPlaceholder: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '0.65rem',
+    minHeight: 84,
+    borderStyle: 'dashed',
+  },
+  launchCard: {
+    textAlign: 'center',
+    padding: '2.5rem 1.75rem',
+  },
+  finalMessage: {
+    fontSize: '1.125rem',
+    lineHeight: 1.75,
+  },
+};

@@ -1,78 +1,40 @@
-# React + TypeScript + Vite
+# Good Deed Day — Australia (14 December)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Be the Light. Do Good.**  
+*Where good overcomes evil and light overcomes darkness.*
 
-Currently, two official plugins are available:
+A complete, responsive runnable prototype for **Good Deed Day**, a proposed Australian national day of remembrance, goodness, and unity, architected for deployment on the **Google Firebase** stack.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Quick Start
 
-## React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Open `http://localhost:5173` in your browser.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Build & Lint
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm run build
+npm run lint
 ```
+
+## Implemented Pages & Features
+
+- **Home (`/`)** — All 14 campaign sections in order, including the Bondi sunrise hero, Power of Choice comparison, Light Up Australia live preview, provisional launch details, and National Vision.
+- **Media Centre (`/media`)** — Date-ordered official media releases with full-text modal, provisional Bondi launch details, coverage filters, and media enquiry links.
+- **Promotion & Resources (`/resources`)** — 7-category resource library with downloadable SVG logos, campaign text packs, and one-click copyable hashtags.
+- **Light Up Australia (`/light-up-australia`)** — Midnight teal coordinate-projected SVG map of Australia (including Tasmania), golden points of light scaled by participation count, Demo Mode vs Clean Slate toggle, accessible state/territory summary, and Good Deed logging form with suburb/postcode autocomplete.
+- **Contact (`/contact`)** — 7 enquiry categories, conditional fields for Statements of Support and Supporting Organisations, and privacy consent.
+- **Supporting Pages** — National Vision & Statement (`/vision` with Print/PDF), Privacy Policy (`/privacy`), Terms of Use (`/terms`), and Prototype CMS/Moderation Admin (`/admin`).
+
+## Prototype vs. Production (Firebase Stage 05)
+
+- **Prototype Mode (current):** Uses an isolated `localStorage` repository (`src/services/campaignRepository.ts`) with clearly badged illustrative demonstration data. You can switch to **Clean Slate (0)** or reset data at any time on `/light-up-australia` or `/admin`.
+- **Production Mode (Firebase):** See [`docs/Architecture.md`](docs/Architecture.md) for the Google Firebase Hosting, Cloud Firestore (9 collections), Cloud Functions v2, Firebase Auth, Cloud Storage, and App Check integration plan.
+
+## Geographic Dataset
+
+The prototype includes a curated reference dataset of 82 Australian localities across all 8 states and territories (`src/data/australianLocations.ts`) mapped via `projectLatLng` (`src/data/australiaMapPaths.ts`). For production, import the full licensed ABS / Australia Post postcode dataset into `geographicLocations` in Firestore.

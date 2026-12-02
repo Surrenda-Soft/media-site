@@ -1,0 +1,494 @@
+import { AUSTRALIAN_LOCATIONS, resolveLocation, type AustralianState } from '../data/australianLocations';
+import type {
+  CampaignResource,
+  CampaignSettings,
+  ContactEnquiry,
+  EnquiryCategory,
+  GoodDeedCategory,
+  GoodDeedSubmission,
+  LocalityAggregate,
+  MediaCoverageItem,
+  MediaRelease,
+  ModerationStatus,
+  NationalStats,
+  StatementOfSupport,
+  SupportingOrganisation,
+} from '../types/campaign';
+
+const STORAGE_KEY = 'good-deed-day-prototype-v1';
+
+export const DEFAULT_SETTINGS: CampaignSettings = {
+  campaignYear: 2026,
+  campaignDateLabel: '14 December',
+  launchDateLabel: 'Monday, 14 December 2026',
+  launchTimeLabel: '8 am',
+  launchLocationLabel: 'Bondi Beach, Sydney',
+  launchIsProvisional: true,
+  showStoryVideo: false, // Hidden until official campaign video is supplied (Spec §7 §03)
+  storyVideoUrl: '',
+  showSocialSection: false, // Hidden until official social accounts are configured (Spec §7 §13)
+  socialLinks: {
+    facebook: '',
+    instagram: '',
+    linkedin: '',
+    youtube: '',
+  },
+  initiatingAttribution: 'Good Deed Day Australia Initiative (Attribution pending confirmation)',
+};
+
+/**
+ * Isolated prototype demonstration dataset.
+ * Never published to production; can be toggled off or reset at any time in Light Up Australia or /admin.
+ */
+const DEMO_SEED_COUNTS: ReadonlyArray<{ localityId: string; count: number }> = [
+  { localityId: 'nsw-2026-bondi', count: 48 },
+  { localityId: 'nsw-2000-sydney', count: 64 },
+  { localityId: 'nsw-2150-parramatta', count: 29 },
+  { localityId: 'nsw-2300-newcastle', count: 21 },
+  { localityId: 'nsw-2500-wollongong', count: 16 },
+  { localityId: 'nsw-2481-byron-bay', count: 12 },
+  { localityId: 'nsw-2650-wagga', count: 9 },
+  { localityId: 'vic-3000-melbourne', count: 57 },
+  { localityId: 'vic-3182-st-kilda', count: 24 },
+  { localityId: 'vic-3220-geelong', count: 18 },
+  { localityId: 'vic-3350-ballarat', count: 11 },
+  { localityId: 'qld-4000-brisbane', count: 42 },
+  { localityId: 'qld-4217-surfers-paradise', count: 22 },
+  { localityId: 'qld-4810-townsville', count: 14 },
+  { localityId: 'qld-4870-cairns', count: 13 },
+  { localityId: 'wa-6000-perth', count: 36 },
+  { localityId: 'wa-6160-fremantle', count: 15 },
+  { localityId: 'wa-6725-broome', count: 7 },
+  { localityId: 'sa-5000-adelaide', count: 27 },
+  { localityId: 'sa-5290-mount-gambier', count: 6 },
+  { localityId: 'tas-7000-hobart', count: 19 },
+  { localityId: 'tas-7250-launceston', count: 11 },
+  { localityId: 'act-2600-canberra', count: 23 },
+  { localityId: 'nt-0800-darwin', count: 12 },
+  { localityId: 'nt-0870-alice-springs', count: 8 },
+];
+
+export const INITIAL_MEDIA_RELEASES: readonly MediaRelease[] = [
+  {
+    id: 'mr-001',
+    title: 'Good Deed Day Proposed for 14 December Across Australia',
+    slug: 'good-deed-day-proposed-14-december',
+    summary:
+      'A national grassroots invitation for Australians of all faiths, cultures, and backgrounds to transform 14 December into a day of remembrance, goodness, and unity.',
+    fullContent:
+      'In remembrance of the victims of the Bondi tragedy, community organisers are proposing 14 December as Good Deed Day — a National Day of Remembrance, Goodness and Unity.\n\nUnder the banner "Be the Light. Do Good.", every Australian is invited to perform at least one intentional act of kindness, compassion, generosity, or service.\n\nParticipation is completely free and requires no membership, registration, or login. Every completed good deed can be logged on the Light Up Australia dashboard, illuminating communities across every state and territory.\n\nMedia and community leaders wishing to provide a statement of support or attend the proposed launch in Sydney are invited to connect via the Contact page.',
+    publishedAt: '2026-11-15',
+    status: 'published',
+  },
+  {
+    id: 'mr-002',
+    title: 'Provisional National Media Launch Announced for Bondi Beach',
+    slug: 'provisional-national-media-launch-bondi',
+    summary:
+      'Faith and community leaders are invited to stand together at Bondi Beach on Monday, 14 December 2026 at 8 am (provisional, subject to confirmation).',
+    fullContent:
+      'Plans are underway for a proposed national media launch at Bondi Beach, Sydney on Monday, 14 December 2026 at 8:00 am.\n\nAll launch arrangements remain provisional until confirmed by the organisers. Media outlets seeking accreditation, interviews, or advance briefing materials can submit an enquiry through the Media Centre or Contact page.',
+    publishedAt: '2026-11-28',
+    status: 'published',
+  },
+];
+
+export const INITIAL_RESOURCES: readonly CampaignResource[] = [
+  {
+    id: 'res-logo-horiz',
+    title: 'Good Deed Day — Horizontal Logo (SVG)',
+    category: 'Official Logos',
+    description: 'Approved horizontal full-colour vector logo for websites, headers, and digital documents.',
+    fileFormat: 'SVG',
+    downloadUrl: '/assets/logos/good-deed-day-horizontal.svg',
+    downloadFilename: 'good-deed-day-horizontal.svg',
+    status: 'published',
+  },
+  {
+    id: 'res-logo-square',
+    title: 'Good Deed Day — Square Social Logo (SVG)',
+    category: 'Official Logos',
+    description: 'Square emblem format suited for social media profiles, tiles, and community newsletters.',
+    fileFormat: 'SVG',
+    downloadUrl: '/assets/logos/good-deed-day-square.svg',
+    downloadFilename: 'good-deed-day-square.svg',
+    status: 'published',
+  },
+  {
+    id: 'res-logo-white',
+    title: 'Good Deed Day — White Reverse Logo (SVG)',
+    category: 'Official Logos',
+    description: 'High-contrast white wordmark on deep teal for dark backgrounds and banners.',
+    fileFormat: 'SVG',
+    downloadUrl: '/assets/logos/good-deed-day-white.svg',
+    downloadFilename: 'good-deed-day-white.svg',
+    status: 'published',
+  },
+  {
+    id: 'res-social-kit',
+    title: 'Social Media Captions & Hashtag Pack',
+    category: 'Social Media Resources',
+    description: 'Ready-to-use Australian social post templates, suggested captions, and official campaign hashtags.',
+    fileFormat: 'TXT',
+    downloadFilename: 'good-deed-day-social-pack.txt',
+    generatedTextContent: `GOOD DEED DAY — 14 DECEMBER
+Be the Light. Do Good.
+Where good overcomes evil and light overcomes darkness.
+
+SUGGESTED CAPTIONS:
+1. On 14 December, we choose light over darkness. Join Good Deed Day across Australia — do one good deed and log it at Light Up Australia. #GoodDeedDay #BeTheLight #DoGood #LightUpAustralia
+
+2. One good deed can change someone's day. One good deed can change someone's life. Collective good deeds can change a city and a nation. #GoodDeedDayAustralia #14December
+
+3. Standing together across all faiths, cultures, ages and backgrounds for a National Day of Remembrance, Goodness and Unity. #GoodDeedDay #BeTheLight`,
+    status: 'published',
+  },
+  {
+    id: 'res-poster-a4',
+    title: 'A4 Community & Workplace Poster Brief',
+    category: 'Printable Resources',
+    description: 'Printable A4 announcement sheet for noticeboards, schools, places of worship, and workplaces.',
+    fileFormat: 'TXT / Print',
+    downloadFilename: 'good-deed-day-a4-poster-text.txt',
+    generatedTextContent: `GOOD DEED DAY — 14 DECEMBER
+A National Day of Remembrance, Goodness and Unity
+
+BE THE LIGHT. DO GOOD.
+Where good overcomes evil and light overcomes darkness.
+
+Everyone can do a good deed:
+- Say a kind word
+- Help someone
+- Show compassion
+- Give generously
+- Forgive someone
+- Serve your community
+
+Participation is free and requires no registration.
+Log your good deed and watch Australia light up.`,
+    status: 'published',
+  },
+  {
+    id: 'res-vision-doc',
+    title: 'National Vision and Statement',
+    category: 'National Campaign Documents',
+    description: 'Complete approved National Vision and Statement explaining the purpose and heart of 14 December.',
+    fileFormat: 'TXT',
+    downloadFilename: 'good-deed-day-national-vision.txt',
+    generatedTextContent: `GOOD DEED DAY — NATIONAL VISION AND STATEMENT
+14 December — A National Day of Remembrance, Goodness and Unity
+
+In remembrance of the victims of the Bondi tragedy, we propose setting apart 14 December as Good Deed Day — a national day of remembrance, goodness and unity.
+
+Across all faiths, cultures, ages and backgrounds, we invite every Australian to do a good deed, bringing forth love, goodness and light in our hearts, communities, cities and nation.
+
+OUR PURPOSE:
+- Remember: Honour the victims of the Bondi tragedy and stand with their families, loved ones and all those affected.
+- Overcome: Overcome fear, hatred and division through love, forgiveness and goodness.
+- Unite: Bring together people across all faiths, cultures, ages and backgrounds.
+- Act: Encourage every Australian to do at least one good deed.
+- Transform: Bring lasting positive change to our hearts, communities, cities and nation.
+- Inspire: Establish an enduring legacy of goodness, compassion and unity.
+
+Be the Light. Do Good.
+Where good overcomes evil and light overcomes darkness.`,
+    status: 'published',
+  },
+  {
+    id: 'res-faith-guide',
+    title: 'Faith Community Announcement Guide',
+    category: 'Faith Community Resources',
+    description: 'Congregational announcement wording and participation ideas for churches, synagogues, mosques, and temples.',
+    fileFormat: 'TXT',
+    downloadFilename: 'good-deed-day-faith-guide.txt',
+    generatedTextContent: `FAITH COMMUNITY ANNOUNCEMENT GUIDE — GOOD DEED DAY (14 DECEMBER)
+
+Congregational Announcement:
+"On 14 December, Australians across every faith and background are invited to take part in Good Deed Day — a National Day of Remembrance, Goodness and Unity. In remembrance of the victims of the Bondi tragedy, we are encouraged to overcome darkness with light by doing at least one intentional good deed in our families, neighbourhoods, and city."`,
+    status: 'published',
+  },
+  {
+    id: 'res-school-guide',
+    title: 'Schools & Workplaces Participation Guide',
+    category: 'Schools & Workplaces',
+    description: 'Practical, inclusive good deed ideas for classrooms, campuses, teams, and local businesses.',
+    fileFormat: 'TXT',
+    downloadFilename: 'good-deed-day-schools-workplaces.txt',
+    generatedTextContent: `SCHOOLS & WORKPLACES PARTICIPATION GUIDE — GOOD DEED DAY
+
+Simple ideas for 14 December:
+1. Write notes of encouragement or gratitude to colleagues, teachers, or neighbours.
+2. Organise a team morning tea or food drive for a local community charity.
+3. Check in on someone who may be isolated or grieving.
+4. Volunteer an hour of practical service in your local suburb.
+5. Log your group's good deeds together on Light Up Australia.`,
+    status: 'published',
+  },
+];
+
+export interface PrototypeStoreState {
+  demoMode: boolean;
+  userSubmissions: GoodDeedSubmission[];
+  enquiries: ContactEnquiry[];
+  statements: StatementOfSupport[];
+  organisations: SupportingOrganisation[];
+  mediaReleases: MediaRelease[];
+  mediaCoverage: MediaCoverageItem[];
+  resources: CampaignResource[];
+  settings: CampaignSettings;
+  lastSubmissionTimestamp: number;
+}
+
+function getInitialStoreState(): PrototypeStoreState {
+  return {
+    demoMode: true,
+    userSubmissions: [],
+    enquiries: [],
+    statements: [], // Intentionally empty — never fabricate endorsements (Spec §7 §08)
+    organisations: [], // Intentionally empty — never publish unapproved logos (Spec §7 §09)
+    mediaReleases: [...INITIAL_MEDIA_RELEASES],
+    mediaCoverage: [], // Empty until official media coverage links are confirmed
+    resources: [...INITIAL_RESOURCES],
+    settings: { ...DEFAULT_SETTINGS },
+    lastSubmissionTimestamp: 0,
+  };
+}
+
+export function loadStoreState(): PrototypeStoreState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return getInitialStoreState();
+    const parsed = JSON.parse(raw) as Partial<PrototypeStoreState>;
+    const base = getInitialStoreState();
+    return {
+      ...base,
+      ...parsed,
+      settings: { ...base.settings, ...(parsed.settings ?? {}) },
+      userSubmissions: Array.isArray(parsed.userSubmissions) ? parsed.userSubmissions : [],
+      enquiries: Array.isArray(parsed.enquiries) ? parsed.enquiries : [],
+    };
+  } catch {
+    return getInitialStoreState();
+  }
+}
+
+export function saveStoreState(state: PrototypeStoreState): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota errors in private browsing
+  }
+}
+
+export function buildDashboardData(state: PrototypeStoreState): {
+  aggregates: LocalityAggregate[];
+  stats: NationalStats;
+} {
+  const map = new Map<string, LocalityAggregate>();
+
+  if (state.demoMode) {
+    for (const seed of DEMO_SEED_COUNTS) {
+      const loc = AUSTRALIAN_LOCATIONS.find((l) => l.id === seed.localityId);
+      if (!loc) continue;
+      map.set(loc.id, {
+        localityId: loc.id,
+        suburb: loc.suburb,
+        postcode: loc.postcode,
+        state: loc.state,
+        lat: loc.lat,
+        lng: loc.lng,
+        count: seed.count,
+        lastUpdated: '2026-12-01T00:00:00.000Z',
+        isDemo: true,
+      });
+    }
+  }
+
+  for (const sub of state.userSubmissions) {
+    if (sub.moderationStatus === 'hidden') continue;
+    const existing = map.get(sub.localityId);
+    if (existing) {
+      map.set(sub.localityId, {
+        ...existing,
+        count: existing.count + 1,
+        lastUpdated: sub.createdAt,
+        isDemo: existing.isDemo && sub.isDemo,
+      });
+    } else {
+      map.set(sub.localityId, {
+        localityId: sub.localityId,
+        suburb: sub.suburb,
+        postcode: sub.postcode,
+        state: sub.state,
+        lat: sub.lat,
+        lng: sub.lng,
+        count: 1,
+        lastUpdated: sub.createdAt,
+        isDemo: false,
+      });
+    }
+  }
+
+  const aggregates = Array.from(map.values()).sort((a, b) => b.count - a.count);
+
+  const stateBreakdown: Record<AustralianState, number> = {
+    NSW: 0,
+    VIC: 0,
+    QLD: 0,
+    WA: 0,
+    SA: 0,
+    TAS: 0,
+    ACT: 0,
+    NT: 0,
+  };
+
+  let totalDeeds = 0;
+  for (const agg of aggregates) {
+    totalDeeds += agg.count;
+    stateBreakdown[agg.state] += agg.count;
+  }
+
+  const statesParticipating = (Object.keys(stateBreakdown) as AustralianState[]).filter(
+    (s) => stateBreakdown[s] > 0
+  ).length;
+
+  return {
+    aggregates,
+    stats: {
+      totalDeeds,
+      communitiesIlluminated: aggregates.length,
+      statesParticipating,
+      stateBreakdown,
+    },
+  };
+}
+
+export interface SubmitGoodDeedInput {
+  locationInput: string;
+  state?: AustralianState | '';
+  category: GoodDeedCategory;
+  description?: string;
+  honeypot?: string;
+}
+
+export async function submitGoodDeedToStore(
+  state: PrototypeStoreState,
+  input: SubmitGoodDeedInput
+): Promise<
+  | { ok: true; nextState: PrototypeStoreState; submission: GoodDeedSubmission }
+  | { ok: false; error: string }
+> {
+  // Simulate brief async backend validation latency
+  await new Promise((resolve) => setTimeout(resolve, 260));
+
+  if (input.honeypot && input.honeypot.trim().length > 0) {
+    return { ok: false, error: 'Automated submission blocked.' };
+  }
+
+  const now = Date.now();
+  if (now - state.lastSubmissionTimestamp < 1500) {
+    return { ok: false, error: 'Please wait a moment before logging another good deed.' };
+  }
+
+  const resolved = resolveLocation(input.locationInput, input.state);
+  if (!resolved.ok) {
+    return { ok: false, error: resolved.reason };
+  }
+
+  const cleanDescription = input.description?.trim().slice(0, 280);
+
+  const submission: GoodDeedSubmission = {
+    id: `gd-${now}-${Math.random().toString(36).slice(2, 7)}`,
+    campaignYear: state.settings.campaignYear,
+    createdAt: new Date(now).toISOString(),
+    postcode: resolved.location.postcode,
+    localityId: resolved.location.id,
+    suburb: resolved.location.suburb,
+    state: resolved.location.state,
+    lat: resolved.location.lat,
+    lng: resolved.location.lng,
+    category: input.category,
+    description: cleanDescription || undefined,
+    status: 'recorded',
+    moderationStatus: cleanDescription ? 'pending' : 'approved',
+    isDemo: false,
+  };
+
+  const nextState: PrototypeStoreState = {
+    ...state,
+    userSubmissions: [submission, ...state.userSubmissions],
+    lastSubmissionTimestamp: now,
+  };
+  saveStoreState(nextState);
+
+  return { ok: true, nextState, submission };
+}
+
+export interface SubmitEnquiryInput {
+  fullName: string;
+  organisation?: string;
+  position?: string;
+  email: string;
+  phone?: string;
+  category: EnquiryCategory;
+  message: string;
+  statementText?: string;
+  websiteUrl?: string;
+  consentAccepted: boolean;
+}
+
+export async function submitEnquiryToStore(
+  state: PrototypeStoreState,
+  input: SubmitEnquiryInput
+): Promise<{ ok: true; nextState: PrototypeStoreState; enquiry: ContactEnquiry } | { ok: false; error: string }> {
+  await new Promise((resolve) => setTimeout(resolve, 240));
+
+  if (!input.fullName.trim()) {
+    return { ok: false, error: 'Please enter your full name.' };
+  }
+  if (!input.email.trim() || !input.email.includes('@')) {
+    return { ok: false, error: 'Please enter a valid email address.' };
+  }
+  if (!input.message.trim()) {
+    return { ok: false, error: 'Please enter your message.' };
+  }
+  if (!input.consentAccepted) {
+    return { ok: false, error: 'Please accept the privacy policy consent notice to continue.' };
+  }
+
+  const enquiry: ContactEnquiry = {
+    id: `enq-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: new Date().toISOString(),
+    fullName: input.fullName.trim(),
+    organisation: input.organisation?.trim() || undefined,
+    position: input.position?.trim() || undefined,
+    email: input.email.trim(),
+    phone: input.phone?.trim() || undefined,
+    category: input.category,
+    message: input.message.trim(),
+    statementText: input.statementText?.trim() || undefined,
+    websiteUrl: input.websiteUrl?.trim() || undefined,
+    consentAccepted: true,
+  };
+
+  const nextState: PrototypeStoreState = {
+    ...state,
+    enquiries: [enquiry, ...state.enquiries],
+  };
+  saveStoreState(nextState);
+
+  return { ok: true, nextState, enquiry };
+}
+
+export function updateSubmissionModeration(
+  state: PrototypeStoreState,
+  id: string,
+  moderationStatus: ModerationStatus
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    userSubmissions: state.userSubmissions.map((s) => (s.id === id ? { ...s, moderationStatus } : s)),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}

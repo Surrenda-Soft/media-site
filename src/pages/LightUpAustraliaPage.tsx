@@ -1,0 +1,427 @@
+import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { AustraliaMap } from '../components/AustraliaMap';
+import { CheckCircleIcon, MapPinIcon, ShareIcon, SparklesIcon } from '../components/Icons';
+import { useCampaign } from '../context/CampaignContext';
+import { AUSTRALIAN_STATES, searchLocations, type AustralianLocation, type AustralianState } from '../data/australianLocations';
+import { GOOD_DEED_CATEGORIES, type GoodDeedCategory, type GoodDeedSubmission } from '../types/campaign';
+
+export function LightUpAustraliaPage() {
+  const { store, submitGoodDeed, setDemoMode, resetPrototypeData } = useCampaign();
+
+  const [locationInput, setLocationInput] = useState('');
+  const [selectedState, setSelectedState] = useState<AustralianState | ''>('');
+  const [category, setCategory] = useState<GoodDeedCategory>('Kindness');
+  const [description, setDescription] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState<GoodDeedSubmission | null>(null);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+
+  const suggestions = useMemo(
+    () => searchLocations(locationInput, selectedState),
+    [locationInput, selectedState]
+  );
+
+  const pickSuggestion = (loc: AustralianLocation) => {
+    setLocationInput(`${loc.suburb} ${loc.postcode}`);
+    setSelectedState(loc.state);
+    setShowSuggestions(false);
+    setError(null);
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+
+    const res = await submitGoodDeed({
+      locationInput,
+      state: selectedState,
+      category,
+      description,
+      honeypot,
+    });
+
+    setSubmitting(false);
+
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+
+    setConfirmed(res.submission);
+    setLocationInput('');
+    setSelectedState('');
+    setDescription('');
+  };
+
+  const handleShareDeed = async () => {
+    const text = `I just logged a good deed for Good Deed Day (14 December) and added a point of light in ${confirmed?.suburb ?? 'Australia'}! Be the Light. Do Good. #GoodDeedDay #LightUpAustralia`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Light Up Australia — Good Deed Day', text, url: window.location.href });
+        return;
+      } catch {
+        // Fall through
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text} ${window.location.origin}/light-up-australia`);
+      setShareNote('Share message copied to clipboard.');
+      setTimeout(() => setShareNote(null), 3500);
+    } catch {
+      setShareNote('Share #GoodDeedDay #LightUpAustralia');
+    }
+  };
+
+  return (
+    <div>
+      {/* Flagship Midnight Teal Dashboard */}
+      <section className="section section-midnight" style={{ paddingTop: '3rem', paddingBottom: '4rem' }}>
+        <div className="container">
+          <div className="section-header" style={{ marginBottom: '2rem' }}>
+            <span className="eyebrow eyebrow-gold">Goodness Across Australia</span>
+            <h1 style={{ color: '#FFFFFF' }}>Light Up Australia</h1>
+            <p className="section-lead">
+              Let the Light Grow Across Australia. Every good deed makes a difference.
+            </p>
+          </div>
+
+          {/* Prototype Data Control Bar */}
+          <div style={styles.demoBar}>
+            <div style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.88)' }}>
+              <strong>Prototype Mode:</strong>{' '}
+              {store.demoMode
+                ? 'Showing illustrative demonstration data + your logged deeds.'
+                : 'Clean Slate — showing only genuine deeds logged in this session.'}
+            </div>
+            <div style={styles.demoBarActions}>
+              <button
+                type="button"
+                onClick={() => setDemoMode(!store.demoMode)}
+                className="btn btn-ghost-light btn-sm"
+              >
+                {store.demoMode ? 'Switch to Clean Slate (0)' : 'Show Demo Seed Data'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetPrototypeData();
+                  setConfirmed(null);
+                }}
+                className="btn btn-ghost-light btn-sm"
+              >
+                Reset Prototype
+              </button>
+            </div>
+          </div>
+
+          <AustraliaMap showStateSummary />
+        </div>
+      </section>
+
+      {/* Good Deed Logging Form */}
+      <section className="section section-white" id="log-deed">
+        <div className="container-narrow">
+          {confirmed ? (
+            <div className="card-ivory" style={styles.confirmCard} role="status" aria-live="polite">
+              <CheckCircleIcon size={44} color="#073E48" />
+              <h2 style={{ marginTop: '0.75rem' }}>Thank you for being the light!</h2>
+              <p style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--deep-teal)' }}>
+                Your good deed has been logged for {confirmed.suburb}, {confirmed.state} ({confirmed.postcode}).
+              </p>
+              <p>
+                Together, we can let the light of goodness shine ever brighter across Australia.
+              </p>
+              <p style={{ fontWeight: 700, color: 'var(--deep-teal)' }}>
+                One good deed. One point of light.
+              </p>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.85rem', marginTop: '1.5rem' }}>
+                <button type="button" onClick={handleShareDeed} className="btn btn-secondary">
+                  <ShareIcon size={18} />
+                  Share Good Deed Day
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmed(null)}
+                  className="btn btn-primary"
+                >
+                  <SparklesIcon size={18} />
+                  Log Another Good Deed
+                </button>
+              </div>
+              {shareNote && (
+                <p style={{ marginTop: '0.75rem', fontSize: '0.9rem', color: 'var(--deep-teal)' }}>{shareNote}</p>
+              )}
+            </div>
+          ) : (
+            <div className="card" style={styles.formCard}>
+              <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+                <span className="eyebrow">Participate</span>
+                <h2>Be the Light. Log Your Good Deed.</h2>
+                <p style={{ margin: 0 }}>
+                  Participation is free and requires no membership, login, or personal contact details.
+                </p>
+              </div>
+
+              <form onSubmit={handleSubmit} style={styles.form} noValidate>
+                {/* Honeypot anti-bot field */}
+                <div style={{ position: 'absolute', left: '-9999px' }} aria-hidden="true">
+                  <label htmlFor="gdd-website-hp">Leave blank</label>
+                  <input
+                    id="gdd-website-hp"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </div>
+
+                {/* Suburb or Postcode */}
+                <div style={styles.fieldGroup}>
+                  <label htmlFor="deed-location" style={styles.label}>
+                    Australian suburb or postcode <span style={styles.req}>*</span>
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      id="deed-location"
+                      type="text"
+                      required
+                      placeholder="e.g. Bondi Beach 2026, Melbourne 3000, Perth 6000"
+                      value={locationInput}
+                      onFocus={() => setShowSuggestions(true)}
+                      onChange={(e) => {
+                        setLocationInput(e.target.value);
+                        setShowSuggestions(true);
+                      }}
+                      style={styles.input}
+                      autoComplete="off"
+                    />
+                    {showSuggestions && suggestions.length > 0 && (
+                      <ul style={styles.suggestionsList} role="listbox" aria-label="Australian localities">
+                        {suggestions.map((loc) => (
+                          <li key={loc.id}>
+                            <button
+                              type="button"
+                              onClick={() => pickSuggestion(loc)}
+                              style={styles.suggestionBtn}
+                            >
+                              <MapPinIcon size={15} color="#F5AE13" />
+                              <span>
+                                <strong>{loc.suburb}</strong>, {loc.state} {loc.postcode}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  <span style={styles.helper}>
+                    Only approximate suburb/postcode area is displayed on the public map — never street addresses.
+                  </span>
+                </div>
+
+                {/* State or Territory */}
+                <div style={styles.fieldGroup}>
+                  <label htmlFor="deed-state" style={styles.label}>
+                    State or territory (optional unless disambiguating)
+                  </label>
+                  <select
+                    id="deed-state"
+                    value={selectedState}
+                    onChange={(e) => setSelectedState(e.target.value as AustralianState | '')}
+                    style={styles.input}
+                  >
+                    <option value="">Auto-detect from suburb/postcode</option>
+                    {AUSTRALIAN_STATES.map((st) => (
+                      <option key={st.code} value={st.code}>
+                        {st.name} ({st.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Good Deed Category */}
+                <div style={styles.fieldGroup}>
+                  <label htmlFor="deed-category" style={styles.label}>
+                    Type of completed good deed <span style={styles.req}>*</span>
+                  </label>
+                  <select
+                    id="deed-category"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as GoodDeedCategory)}
+                    style={styles.input}
+                    required
+                  >
+                    {GOOD_DEED_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Optional Description */}
+                <div style={styles.fieldGroup}>
+                  <label htmlFor="deed-desc" style={styles.label}>
+                    Tell us about your good deed (optional)
+                  </label>
+                  <textarea
+                    id="deed-desc"
+                    rows={3}
+                    maxLength={280}
+                    placeholder="Optional short note. Please do not include names, phone numbers, or identifying personal information."
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    style={styles.textarea}
+                  />
+                  <span style={styles.helper}>
+                    Privacy safeguard: optional notes are held for moderation and are never automatically published.
+                  </span>
+                </div>
+
+                {error && (
+                  <div role="alert" style={styles.errorBox}>
+                    {error}
+                  </div>
+                )}
+
+                <button type="submit" disabled={submitting} className="btn btn-primary btn-lg" style={{ width: '100%' }}>
+                  {submitting ? 'Logging Your Good Deed...' : 'Log My Good Deed & Light Up Australia'}
+                </button>
+
+                <p style={{ textAlign: 'center', fontSize: '0.9rem', margin: 0 }}>
+                  No membership or login required.
+                </p>
+              </form>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Soft Sunlight Footer Banner */}
+      <section className="section-sunlight" style={{ padding: '2.75rem 0', textAlign: 'center' }}>
+        <div className="container-narrow">
+          <h2 style={{ marginBottom: '0.35rem' }}>One Good Deed. One Point of Light.</h2>
+          <p style={{ margin: 0, fontSize: '1.1rem' }}>
+            Collective good deeds can change a city and a nation.
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+const styles: Record<string, CSSProperties> = {
+  demoBar: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '0.75rem',
+    padding: '0.85rem 1.1rem',
+    borderRadius: 'var(--radius-md)',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    border: '1px solid rgba(255, 255, 255, 0.14)',
+    marginBottom: '1.5rem',
+  },
+  demoBarActions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '0.5rem',
+  },
+  formCard: {
+    padding: '2rem',
+  },
+  confirmCard: {
+    textAlign: 'center',
+    padding: '2.75rem 1.75rem',
+  },
+  form: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1.25rem',
+  },
+  fieldGroup: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.4rem',
+  },
+  label: {
+    fontFamily: 'var(--font-heading)',
+    fontWeight: 600,
+    fontSize: '0.975rem',
+    color: 'var(--deep-teal)',
+  },
+  req: {
+    color: '#B45309',
+  },
+  input: {
+    width: '100%',
+    padding: '0.8rem 0.95rem',
+    borderRadius: 'var(--radius-sm)',
+    border: '1px solid var(--border-strong)',
+    fontSize: '1rem',
+    fontFamily: 'var(--font-body)',
+    color: 'var(--deep-teal)',
+    backgroundColor: 'var(--pure-white)',
+  },
+  textarea: {
+    width: '100%',
+    padding: '0.8rem 0.95rem',
+    borderRadius: 'var(--radius-sm)',
+    border: '1px solid var(--border-strong)',
+    fontSize: '1rem',
+    fontFamily: 'var(--font-body)',
+    color: 'var(--deep-teal)',
+    backgroundColor: 'var(--pure-white)',
+    resize: 'vertical',
+  },
+  helper: {
+    fontSize: '0.84rem',
+    color: 'var(--slate-teal)',
+  },
+  suggestionsList: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    zIndex: 40,
+    listStyle: 'none',
+    margin: '0.25rem 0 0',
+    padding: '0.35rem',
+    backgroundColor: 'var(--pure-white)',
+    border: '1px solid var(--border-strong)',
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--shadow-md)',
+    maxHeight: 240,
+    overflowY: 'auto',
+  },
+  suggestionBtn: {
+    width: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    padding: '0.55rem 0.7rem',
+    background: 'transparent',
+    border: 'none',
+    borderRadius: '6px',
+    cursor: 'pointer',
+    textAlign: 'left',
+    fontSize: '0.95rem',
+    color: 'var(--deep-teal)',
+  },
+  errorBox: {
+    padding: '0.8rem 1rem',
+    borderRadius: 'var(--radius-sm)',
+    backgroundColor: '#FEF2F2',
+    border: '1px solid #FECACA',
+    color: '#991B1B',
+    fontSize: '0.95rem',
+  },
+};

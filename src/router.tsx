@@ -1,0 +1,143 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+
+export type AppRoute =
+  | '/'
+  | '/media'
+  | '/resources'
+  | '/light-up-australia'
+  | '/contact'
+  | '/vision'
+  | '/privacy'
+  | '/terms'
+  | '/admin';
+
+interface RouteMeta {
+  title: string;
+  description: string;
+}
+
+const ROUTE_META: Record<AppRoute, RouteMeta> = {
+  '/': {
+    title: 'Good Deed Day Australia — 14 December | Be the Light. Do Good.',
+    description:
+      'Join Good Deed Day on 14 December, a proposed national day of remembrance, goodness and unity. Do a good deed and help light up Australia.',
+  },
+  '/media': {
+    title: 'Media Centre | Good Deed Day Australia — 14 December',
+    description:
+      'News, announcements, official media releases, launch details and resources for the national Good Deed Day campaign.',
+  },
+  '/resources': {
+    title: 'Promotion & Resources | Good Deed Day Australia — 14 December',
+    description:
+      'Download and share Good Deed Day logos, social graphics, printable posters and community guides. Free without registration.',
+  },
+  '/light-up-australia': {
+    title: 'Light Up Australia | Good Deed Day — 14 December',
+    description: 'Log your good deed and watch Australia illuminate. Every good deed makes a difference.',
+  },
+  '/contact': {
+    title: 'Connect With Us | Good Deed Day Australia — 14 December',
+    description:
+      'Submit general, faith leader, supporting organisation, media or partnership enquiries to the Good Deed Day campaign.',
+  },
+  '/vision': {
+    title: 'National Vision and Statement | Good Deed Day Australia',
+    description:
+      'Read the complete National Vision and Statement for Good Deed Day — 14 December: Remember, Overcome, Unite, Act, Transform, Inspire.',
+  },
+  '/privacy': {
+    title: 'Privacy Policy | Good Deed Day Australia',
+    description: 'How Good Deed Day handles participation submissions, contact enquiries and privacy.',
+  },
+  '/terms': {
+    title: 'Website Terms of Use | Good Deed Day Australia',
+    description: 'Terms of use for the Good Deed Day national campaign website.',
+  },
+  '/admin': {
+    title: 'Campaign Administration (Prototype) | Good Deed Day Australia',
+    description: 'Prototype administration console for managing Good Deed Day content and moderation.',
+  },
+};
+
+function normalizePath(pathname: string): AppRoute {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean in ROUTE_META) {
+    return clean as AppRoute;
+  }
+  return '/';
+}
+
+interface RouterContextValue {
+  route: AppRoute;
+  search: string;
+  navigate: (to: string) => void;
+}
+
+const RouterContext = createContext<RouterContextValue | null>(null);
+
+export function RouterProvider({ children }: { children: ReactNode }) {
+  const [locationState, setLocationState] = useState<{ route: AppRoute; search: string }>(() => ({
+    route: normalizePath(window.location.pathname),
+    search: window.location.search,
+  }));
+
+  useEffect(() => {
+    const onPopState = () => {
+      setLocationState({
+        route: normalizePath(window.location.pathname),
+        search: window.location.search,
+      });
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    const meta = ROUTE_META[locationState.route];
+    document.title = meta.title;
+    const descTag = document.querySelector('meta[name="description"]');
+    if (descTag) {
+      descTag.setAttribute('content', meta.description);
+    }
+  }, [locationState.route]);
+
+  const navigate = useCallback((to: string) => {
+    const [pathAndQuery, hash] = to.split('#');
+    const [rawPath, rawQuery] = (pathAndQuery || '/').split('?');
+    const nextRoute = normalizePath(rawPath || '/');
+    const nextSearch = rawQuery ? `?${rawQuery}` : '';
+    const fullUrl = `${nextRoute}${nextSearch}${hash ? `#${hash}` : ''}`;
+
+    if (window.location.pathname + window.location.search + window.location.hash !== fullUrl) {
+      window.history.pushState(null, '', fullUrl);
+    }
+    setLocationState({ route: nextRoute, search: nextSearch });
+
+    if (hash) {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(hash);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
+
+  return (
+    <RouterContext.Provider value={{ route: locationState.route, search: locationState.search, navigate }}>
+      {children}
+    </RouterContext.Provider>
+  );
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useRouter(): RouterContextValue {
+  const ctx = useContext(RouterContext);
+  if (!ctx) {
+    throw new Error('useRouter must be used within a RouterProvider');
+  }
+  return ctx;
+}
