@@ -10,6 +10,8 @@ import {
   VideoIcon,
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
+import { isSafeHttpUrl } from '../services/campaignRepository';
+import { isSafeImageSrc } from '../services/mediaUpload';
 import type { CampaignResource } from '../types/campaign';
 
 const CATEGORIES = [
@@ -137,7 +139,7 @@ export function ResourcesPage() {
                 return (
                   <article key={res.id} className="card" style={styles.resCard}>
                     <div style={styles.previewBox}>
-                      {res.downloadUrl && res.fileFormat === 'SVG' ? (
+                      {res.downloadUrl && isSafeImageSrc(res.downloadUrl) && ['SVG', 'PNG', 'JPG', 'WEBP'].includes(res.fileFormat.toUpperCase()) ? (
                         <img
                           src={res.downloadUrl}
                           alt={res.title}
@@ -153,15 +155,28 @@ export function ResourcesPage() {
                     </div>
                     <h3 style={{ marginTop: '0.75rem', fontSize: '1.15rem' }}>{res.title}</h3>
                     <p style={{ fontSize: '0.95rem', flex: 1 }}>{res.description}</p>
-                    <button
-                      type="button"
-                      onClick={() => handleDownload(res)}
-                      className="btn btn-primary btn-sm"
-                      style={{ width: '100%', marginTop: '0.5rem' }}
-                    >
-                      <DownloadIcon size={16} />
-                      Download
-                    </button>
+                    {res.category === 'Videos' && res.downloadUrl && isSafeHttpUrl(res.downloadUrl) ? (
+                      <a
+                        href={res.downloadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-primary btn-sm"
+                        style={{ width: '100%', marginTop: '0.5rem' }}
+                      >
+                        <VideoIcon size={16} />
+                        Watch Video
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleDownload(res)}
+                        className="btn btn-primary btn-sm"
+                        style={{ width: '100%', marginTop: '0.5rem' }}
+                      >
+                        <DownloadIcon size={16} />
+                        Download
+                      </button>
+                    )}
                   </article>
                 );
               })}

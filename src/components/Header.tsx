@@ -1,7 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
 import { BrandLogo } from './BrandLogo';
-import { CloseIcon, MenuIcon, SparklesIcon } from './Icons';
+import { CloseIcon, LockIcon, MenuIcon, SparklesIcon, UnlockIcon } from './Icons';
 
 const NAV_ITEMS = [
   { label: 'Home', path: '/' },
@@ -12,6 +13,7 @@ const NAV_ITEMS = [
 
 export function Header() {
   const { route, navigate } = useRouter();
+  const { adminSession } = useCampaign();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -32,10 +34,22 @@ export function Header() {
 
   return (
     <header style={styles.headerWrap}>
-      {/* Global Announcement Bar */}
+      {/* Global Announcement Bar + Discreet Top-Right Admin Padlock */}
       <div style={styles.announcementBar}>
         <div className="container" style={styles.announcementInner}>
           <span>14 December — A National Day of Remembrance, Goodness and Unity.</span>
+          <button
+            type="button"
+            onClick={() => handleNav('/admin')}
+            aria-label={adminSession ? 'Open Admin Console (Signed in)' : 'Admin sign in'}
+            title={adminSession ? `Admin signed in (${adminSession.email})` : 'Admin sign in'}
+            style={{
+              ...styles.padlockBtn,
+              color: adminSession ? 'var(--golden-sunshine)' : 'rgba(255, 255, 255, 0.52)',
+            }}
+          >
+            {adminSession ? <UnlockIcon size={14} /> : <LockIcon size={14} />}
+          </button>
         </div>
       </div>
 
@@ -187,9 +201,28 @@ const styles: Record<string, CSSProperties> = {
     textAlign: 'center',
   },
   announcementInner: {
+    position: 'relative',
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
+    paddingRight: '2.25rem',
+    paddingLeft: '2.25rem',
+  },
+  padlockBtn: {
+    position: 'absolute',
+    right: '1.25rem',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 28,
+    height: 28,
+    borderRadius: '6px',
+    border: 'none',
+    background: 'transparent',
+    cursor: 'pointer',
+    padding: 0,
   },
   navBar: {
     backgroundColor: 'var(--pure-white)',

@@ -11,6 +11,7 @@ import type {
   MediaRelease,
   ModerationStatus,
   NationalStats,
+  PublicationStatus,
   StatementOfSupport,
   SupportingOrganisation,
 } from '../types/campaign';
@@ -534,6 +535,208 @@ export function updateSubmissionModeration(
   const nextState: PrototypeStoreState = {
     ...state,
     userSubmissions: state.userSubmissions.map((s) => (s.id === id ? { ...s, moderationStatus } : s)),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+function makeCmsId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function addStatementToStore(
+  state: PrototypeStoreState,
+  input: Omit<StatementOfSupport, 'id' | 'displayOrder'>
+): PrototypeStoreState {
+  const nextItem: StatementOfSupport = {
+    ...input,
+    id: makeCmsId('stmt'),
+    displayOrder: state.statements.length + 1,
+  };
+  const nextState: PrototypeStoreState = {
+    ...state,
+    statements: [...state.statements, nextItem],
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function setStatementStatusInStore(
+  state: PrototypeStoreState,
+  id: string,
+  status: PublicationStatus
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    statements: state.statements.map((item) => (item.id === id ? { ...item, status } : item)),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function deleteStatementFromStore(state: PrototypeStoreState, id: string): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    statements: state.statements.filter((item) => item.id !== id),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function addOrganisationToStore(
+  state: PrototypeStoreState,
+  input: Omit<SupportingOrganisation, 'id' | 'displayOrder'>
+): PrototypeStoreState {
+  const nextItem: SupportingOrganisation = {
+    ...input,
+    id: makeCmsId('org'),
+    displayOrder: state.organisations.length + 1,
+  };
+  const nextState: PrototypeStoreState = {
+    ...state,
+    organisations: [...state.organisations, nextItem],
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function setOrganisationStatusInStore(
+  state: PrototypeStoreState,
+  id: string,
+  status: PublicationStatus
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    organisations: state.organisations.map((item) => (item.id === id ? { ...item, status } : item)),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function deleteOrganisationFromStore(state: PrototypeStoreState, id: string): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    organisations: state.organisations.filter((item) => item.id !== id),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function addMediaReleaseToStore(
+  state: PrototypeStoreState,
+  input: Omit<MediaRelease, 'id' | 'slug'>
+): PrototypeStoreState {
+  const slug =
+    input.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || makeCmsId('release');
+  const nextItem: MediaRelease = {
+    ...input,
+    id: makeCmsId('mr'),
+    slug,
+  };
+  const nextState: PrototypeStoreState = {
+    ...state,
+    mediaReleases: [nextItem, ...state.mediaReleases],
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function setMediaReleaseStatusInStore(
+  state: PrototypeStoreState,
+  id: string,
+  status: PublicationStatus
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    mediaReleases: state.mediaReleases.map((item) => (item.id === id ? { ...item, status } : item)),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function deleteMediaReleaseFromStore(state: PrototypeStoreState, id: string): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    mediaReleases: state.mediaReleases.filter((item) => item.id !== id),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function addMediaCoverageToStore(
+  state: PrototypeStoreState,
+  input: Omit<MediaCoverageItem, 'id'>
+): PrototypeStoreState {
+  const nextItem: MediaCoverageItem = {
+    ...input,
+    id: makeCmsId('cov'),
+  };
+  const nextState: PrototypeStoreState = {
+    ...state,
+    mediaCoverage: [nextItem, ...state.mediaCoverage],
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function setMediaCoverageStatusInStore(
+  state: PrototypeStoreState,
+  id: string,
+  status: PublicationStatus
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    mediaCoverage: state.mediaCoverage.map((item) => (item.id === id ? { ...item, status } : item)),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function deleteMediaCoverageFromStore(state: PrototypeStoreState, id: string): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    mediaCoverage: state.mediaCoverage.filter((item) => item.id !== id),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function addResourceToStore(
+  state: PrototypeStoreState,
+  input: Omit<CampaignResource, 'id'>
+): PrototypeStoreState {
+  const nextItem: CampaignResource = {
+    ...input,
+    id: makeCmsId('res'),
+  };
+  const nextState: PrototypeStoreState = {
+    ...state,
+    resources: [nextItem, ...state.resources],
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function setResourceStatusInStore(
+  state: PrototypeStoreState,
+  id: string,
+  status: PublicationStatus
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    resources: state.resources.map((item) => (item.id === id ? { ...item, status } : item)),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function deleteResourceFromStore(state: PrototypeStoreState, id: string): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    resources: state.resources.filter((item) => item.id !== id),
   };
   saveStoreState(nextState);
   return nextState;

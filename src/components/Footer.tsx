@@ -61,7 +61,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 style={styles.colTitle}>Governance & Prototype</h4>
+            <h4 style={styles.colTitle}>Governance</h4>
             <ul style={styles.list}>
               <li>
                 <a href="/privacy" onClick={linkClick('/privacy')} style={styles.link}>
@@ -71,11 +71,6 @@ export function Footer() {
               <li>
                 <a href="/terms" onClick={linkClick('/terms')} style={styles.link}>
                   Website Terms of Use
-                </a>
-              </li>
-              <li>
-                <a href="/admin" onClick={linkClick('/admin')} style={styles.link}>
-                  CMS & Moderation (Prototype)
                 </a>
               </li>
             </ul>

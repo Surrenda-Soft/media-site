@@ -23,6 +23,7 @@ import {
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
 import { isSafeHttpUrl } from '../services/campaignRepository';
+import { isSafeImageSrc, toEmbedVideoUrl } from '../services/mediaUpload';
 
 const CHOICE_PAIRS = [
   { darkness: 'Hatred', light: 'Love' },
@@ -87,6 +88,7 @@ export function HomePage() {
   const publishedOrganisations = store.organisations
     .filter((org) => org.status === 'published')
     .sort((a, b) => a.displayOrder - b.displayOrder);
+  const storyEmbedUrl = toEmbedVideoUrl(store.settings.storyVideoUrl);
   const configuredSocialLinks = (
     [
       { label: 'Facebook', url: store.settings.socialLinks.facebook },
@@ -230,9 +232,9 @@ export function HomePage() {
             <span className="eyebrow">Campaign Film</span>
             <h2>The Good Deed Day Story</h2>
             <div style={styles.videoFrame}>
-              {isSafeHttpUrl(store.settings.storyVideoUrl) ? (
+              {storyEmbedUrl ? (
                 <iframe
-                  src={store.settings.storyVideoUrl}
+                  src={storyEmbedUrl}
                   title="The Good Deed Day Story"
                   style={styles.videoIframe}
                   allowFullScreen
@@ -432,7 +434,7 @@ export function HomePage() {
             <div className="grid-3">
               {publishedStatements.map((st) => (
                 <article key={st.id} className="card">
-                  {st.photoUrl && isSafeHttpUrl(st.photoUrl) && (
+                  {st.photoUrl && isSafeImageSrc(st.photoUrl) && (
                     <img
                       src={st.photoUrl}
                       alt={st.fullName}
@@ -501,7 +503,7 @@ export function HomePage() {
                   className="card"
                   style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', textAlign: 'center' }}
                 >
-                  {org.logoUrl && isSafeHttpUrl(org.logoUrl) && (
+                  {org.logoUrl && isSafeImageSrc(org.logoUrl) && (
                     <img
                       src={org.logoUrl}
                       alt={`${org.name} logo`}

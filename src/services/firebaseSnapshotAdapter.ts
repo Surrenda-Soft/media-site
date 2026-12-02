@@ -1,0 +1,337 @@
+import { AUSTRALIAN_LOCATIONS, type AustralianState } from '../data/australianLocations.ts';
+import type {
+  CampaignResource,
+  CampaignSettings,
+  ContactEnquiry,
+  GoodDeedSubmission,
+  LocalityAggregate,
+  MediaCoverageItem,
+  MediaRelease,
+  NationalStats,
+  StatementOfSupport,
+  SupportingOrganisation,
+} from '../types/campaign.ts';
+
+export const MAP_CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes
+export const SITE_CONTENT_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+
+export interface FirebaseRuntimeConfig {
+  projectId: string;
+  apiKey: string;
+}
+
+export interface MapSnapshotDocument {
+  campaignYear: number;
+  totalDeeds: number;
+  communitiesIlluminated: number;
+  statesParticipating: number;
+  stateBreakdown: Partial<Record<AustralianState, number>>;
+  countsByLocality: Record<string, number>;
+  updatedAt: string;
+}
+
+export interface SiteContentSnapshotDocument {
+  settings: Partial<CampaignSettings>;
+  statements: StatementOfSupport[];
+  organisations: SupportingOrganisation[];
+  mediaReleases: MediaRelease[];
+  mediaCoverage: MediaCoverageItem[];
+  resources: CampaignResource[];
+  updatedAt: string;
+}
+
+export interface FirestoreValue {
+  stringValue?: string;
+  integerValue?: string;
+  doubleValue?: number;
+  booleanValue?: boolean;
+  nullValue?: null;
+  timestampValue?: string;
+  arrayValue?: { values?: FirestoreValue[] };
+  mapValue?: { fields?: Record<string, FirestoreValue> };
+}
+
+interface CachedEnvelope<T> {
+  cachedAt: number;
+  data: T;
+}
+
+export function getFirebaseConfig(
+  env: Record<string, string | undefined> = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {}
+): FirebaseRuntimeConfig | null {
+  const projectId = env.VITE_FIREBASE_PROJECT_ID?.trim();
+  const apiKey = env.VITE_FIREBASE_API_KEY?.trim();
+  if (!projectId || !apiKey) return null;
+  return { projectId, apiKey };
+}
+
+export function encodeFirestoreValue(value: unknown): FirestoreValue {
+  if (value === null || value === undefined) {
+    return { nullValue: null };
+  }
+  if (typeof value === 'boolean') {
+    return { booleanValue: value };
+  }
+  if (typeof value === 'number') {
+    if (Number.isInteger(value)) {
+      return { integerValue: String(value) };
+    }
+    return { doubleValue: value };
+  }
+  if (typeof value === 'string') {
+    return { stringValue: value };
+  }
+  if (Array.isArray(value)) {
+    return { arrayValue: { values: value.map((item) => encodeFirestoreValue(item)) } };
+  }
+  if (typeof value === 'object') {
+    const fields: Record<string, FirestoreValue> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        fields[k] = encodeFirestoreValue(v);
+      }
+    }
+    return { mapValue: { fields } };
+  }
+  return { stringValue: String(value) };
+}
+
+export function decodeFirestoreValue(val: FirestoreValue | undefined): unknown {
+  if (!val) return undefined;
+  if ('nullValue' in val) return null;
+  if ('booleanValue' in val) return val.booleanValue;
+  if ('integerValue' in val) return Number(val.integerValue);
+  if ('doubleValue' in val) return val.doubleValue;
+  if ('stringValue' in val) return val.stringValue;
+  if ('timestampValue' in val) return val.timestampValue;
+  if ('arrayValue' in val) {
+    return (val.arrayValue?.values ?? []).map((item) => decodeFirestoreValue(item));
+  }
+  if ('mapValue' in val) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(val.mapValue?.fields ?? {})) {
+      out[k] = decodeFirestoreValue(v);
+    }
+    return out;
+  }
+  return undefined;
+}
+
+export function decodeFirestoreDocument<T>(doc: { fields?: Record<string, FirestoreValue> }): T {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(doc.fields ?? {})) {
+    out[k] = decodeFirestoreValue(v);
+  }
+  return out as T;
+}
+
+export function getCachedSnapshot<T>(key: string, ttlMs: number, now = Date.now()): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedEnvelope<T>;
+    if (typeof parsed.cachedAt !== 'number' || now - parsed.cachedAt > ttlMs) {
+      return null;
+    }
+    return parsed.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function setCachedSnapshot<T>(key: string, data: T, now = Date.now()): void {
+  try {
+    const envelope: CachedEnvelope<T> = { cachedAt: now, data };
+    localStorage.setItem(key, JSON.stringify(envelope));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+/**
+ * Joins compact `{ localityId: count }` snapshot data with local `AUSTRALIAN_LOCATIONS`
+ * so coordinates, suburb names, and postcodes cost 0 Firestore reads.
+ */
+export function mapSnapshotToDashboard(snapshot: MapSnapshotDocument): {
+  aggregates: LocalityAggregate[];
+  stats: NationalStats;
+} {
+  const locationById = new Map(AUSTRALIAN_LOCATIONS.map((loc) => [loc.id, loc]));
+  const aggregates: LocalityAggregate[] = [];
+  const stateBreakdown: Record<AustralianState, number> = {
+    NSW: 0,
+    VIC: 0,
+    QLD: 0,
+    WA: 0,
+    SA: 0,
+    TAS: 0,
+    ACT: 0,
+    NT: 0,
+  };
+
+  let totalDeeds = 0;
+
+  for (const [localityId, rawCount] of Object.entries(snapshot.countsByLocality ?? {})) {
+    const count = Number(rawCount);
+    if (!Number.isFinite(count) || count <= 0) continue;
+    const loc = locationById.get(localityId);
+    if (!loc) continue;
+
+    aggregates.push({
+      localityId: loc.id,
+      suburb: loc.suburb,
+      postcode: loc.postcode,
+      state: loc.state,
+      lat: loc.lat,
+      lng: loc.lng,
+      count,
+      lastUpdated: snapshot.updatedAt || '',
+      isDemo: false,
+    });
+    totalDeeds += count;
+    stateBreakdown[loc.state] += count;
+  }
+
+  aggregates.sort((a, b) => b.count - a.count);
+
+  const statesParticipating = (Object.keys(stateBreakdown) as AustralianState[]).filter(
+    (st) => stateBreakdown[st] > 0
+  ).length;
+
+  return {
+    aggregates,
+    stats: {
+      totalDeeds,
+      communitiesIlluminated: aggregates.length,
+      statesParticipating,
+      stateBreakdown,
+    },
+  };
+}
+
+function firestoreDocUrl(config: FirebaseRuntimeConfig, path: string): string {
+  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(config.projectId)}/databases/(default)/documents/${path}?key=${encodeURIComponent(config.apiKey)}`;
+}
+
+function buildHeaders(appCheckToken?: string): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (appCheckToken) {
+    headers['X-Firebase-AppCheck'] = appCheckToken;
+  }
+  return headers;
+}
+
+export async function fetchMapSnapshot(
+  config: FirebaseRuntimeConfig,
+  campaignYear: number,
+  options?: { forceRefresh?: boolean; ttlMs?: number; appCheckToken?: string }
+): Promise<MapSnapshotDocument | null> {
+  const cacheKey = `gdd-snapshot-map-${campaignYear}`;
+  const ttlMs = options?.ttlMs ?? MAP_CACHE_TTL_MS;
+  if (!options?.forceRefresh) {
+    const cached = getCachedSnapshot<MapSnapshotDocument>(cacheKey, ttlMs);
+    if (cached) return cached;
+  }
+
+  const res = await fetch(firestoreDocUrl(config, `publicSnapshots/map-${campaignYear}`), {
+    headers: buildHeaders(options?.appCheckToken),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`Failed to fetch map snapshot (${res.status})`);
+  }
+  const raw = (await res.json()) as { fields?: Record<string, FirestoreValue> };
+  const doc = decodeFirestoreDocument<MapSnapshotDocument>(raw);
+  setCachedSnapshot(cacheKey, doc);
+  return doc;
+}
+
+export async function fetchSiteContentSnapshot(
+  config: FirebaseRuntimeConfig,
+  options?: { forceRefresh?: boolean; ttlMs?: number; appCheckToken?: string }
+): Promise<SiteContentSnapshotDocument | null> {
+  const cacheKey = 'gdd-snapshot-site-content';
+  const ttlMs = options?.ttlMs ?? SITE_CONTENT_CACHE_TTL_MS;
+  if (!options?.forceRefresh) {
+    const cached = getCachedSnapshot<SiteContentSnapshotDocument>(cacheKey, ttlMs);
+    if (cached) return cached;
+  }
+
+  const res = await fetch(firestoreDocUrl(config, 'publicSnapshots/site-content'), {
+    headers: buildHeaders(options?.appCheckToken),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`Failed to fetch site content snapshot (${res.status})`);
+  }
+  const raw = (await res.json()) as { fields?: Record<string, FirestoreValue> };
+  const doc = decodeFirestoreDocument<SiteContentSnapshotDocument>(raw);
+  setCachedSnapshot(cacheKey, doc);
+  return doc;
+}
+
+export async function createGoodDeedDocument(
+  config: FirebaseRuntimeConfig,
+  submission: Omit<GoodDeedSubmission, 'id' | 'suburb' | 'lat' | 'lng' | 'isDemo'>,
+  appCheckToken?: string
+): Promise<void> {
+  const fields: Record<string, FirestoreValue> = {};
+  for (const [k, v] of Object.entries(submission)) {
+    if (v !== undefined) {
+      fields[k] = encodeFirestoreValue(v);
+    }
+  }
+  const res = await fetch(firestoreDocUrl(config, 'goodDeeds'), {
+    method: 'POST',
+    headers: buildHeaders(appCheckToken),
+    body: JSON.stringify({ fields }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to submit good deed (${res.status})`);
+  }
+}
+
+export async function createContactEnquiryDocument(
+  config: FirebaseRuntimeConfig,
+  enquiry: Omit<ContactEnquiry, 'id'>,
+  appCheckToken?: string
+): Promise<void> {
+  const fields: Record<string, FirestoreValue> = {};
+  for (const [k, v] of Object.entries(enquiry)) {
+    if (v !== undefined) {
+      fields[k] = encodeFirestoreValue(v);
+    }
+  }
+  const res = await fetch(firestoreDocUrl(config, 'contactEnquiries'), {
+    method: 'POST',
+    headers: buildHeaders(appCheckToken),
+    body: JSON.stringify({ fields }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to submit contact enquiry (${res.status})`);
+  }
+}
+
+export async function publishSiteContentSnapshot(
+  config: FirebaseRuntimeConfig,
+  idToken: string,
+  snapshot: SiteContentSnapshotDocument
+): Promise<void> {
+  const fields: Record<string, FirestoreValue> = {};
+  for (const [k, v] of Object.entries(snapshot)) {
+    if (v !== undefined) {
+      fields[k] = encodeFirestoreValue(v);
+    }
+  }
+  const res = await fetch(firestoreDocUrl(config, 'publicSnapshots/site-content'), {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ fields }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to publish site content snapshot (${res.status})`);
+  }
+}

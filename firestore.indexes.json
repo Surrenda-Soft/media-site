@@ -1,0 +1,19 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "goodDeeds",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "campaignYear",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "ASCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
