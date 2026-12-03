@@ -27,6 +27,16 @@ jobs:
   verify:
     name: Test, Lint, UAT & Build
     runs-on: ubuntu-latest
+    env:
+      VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY || 'AIzaSyCv8HaaaeBxTm_XepOMhe9l8lsyRM-afEo' }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN || 'good-deed-day-au.firebaseapp.com' }}
+      VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID || 'good-deed-day-au' }}
+      VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET || 'good-deed-day-au.firebasestorage.app' }}
+      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID || '613185476358' }}
+      VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID || '1:613185476358:web:ab237286262a0db687f087' }}
+      VITE_FIREBASE_MEASUREMENT_ID: ${{ vars.VITE_FIREBASE_MEASUREMENT_ID || 'G-FTSF36PD4P' }}
+      VITE_CAMPAIGN_YEAR: ${{ vars.VITE_CAMPAIGN_YEAR || '2026' }}
+      VITE_SITE_URL: ${{ vars.VITE_SITE_URL || 'https://good-deed-day-au.web.app' }}
     outputs:
       targets: ${{ steps.detect.outputs.targets }}
     steps:
@@ -64,16 +74,6 @@ jobs:
         run: npm run test:uat
 
       - name: Build production bundle
-        env:
-          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY || 'AIzaSyCv8HaaaeBxTm_XepOMhe9l8lsyRM-afEo' }}
-          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN || 'good-deed-day-au.firebaseapp.com' }}
-          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID || 'good-deed-day-au' }}
-          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET || 'good-deed-day-au.firebasestorage.app' }}
-          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID || '613185476358' }}
-          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID || '1:613185476358:web:ab237286262a0db687f087' }}
-          VITE_FIREBASE_MEASUREMENT_ID: ${{ vars.VITE_FIREBASE_MEASUREMENT_ID || 'G-FTSF36PD4P' }}
-          VITE_CAMPAIGN_YEAR: ${{ vars.VITE_CAMPAIGN_YEAR || '2026' }}
-          VITE_SITE_URL: ${{ vars.VITE_SITE_URL || 'https://good-deed-day-au.web.app' }}
         run: npm run build
 
       - name: Detect changed Firebase deploy targets
