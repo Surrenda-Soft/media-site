@@ -30,3 +30,7 @@ service-account*.json
 # Local gh auth override
 .gh-config
 .firebase/
+
+# Playwright artifacts
+test-results/
+playwright-report/

@@ -16,7 +16,7 @@ import type {
 } from '../types/campaign.ts';
 
 export const MAP_CACHE_TTL_MS = 30 * 1000; // 30 seconds
-export const SITE_CONTENT_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+export const SITE_CONTENT_CACHE_TTL_MS = 60 * 1000; // 60 seconds
 
 export interface FirebaseRuntimeConfig {
   projectId: string;
@@ -346,6 +346,7 @@ export async function publishSiteContentSnapshot(
   if (!res.ok) {
     throw new Error(`Failed to publish site content snapshot (${res.status})`);
   }
+  clearCachedSnapshot('gdd-snapshot-site-content');
 }
 
 function firestoreRunQueryUrl(config: FirebaseRuntimeConfig): string {
