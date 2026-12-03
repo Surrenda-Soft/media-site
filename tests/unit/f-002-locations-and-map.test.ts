@@ -147,7 +147,7 @@ test('buildDashboardData separates Demo Mode vs Clean Slate and excludes hidden 
   assert.equal(subRes.ok, true);
   if (!subRes.ok) return;
 
-  assert.equal(subRes.submission.moderationStatus, 'pending');
+  assert.equal(subRes.submission.moderationStatus, 'approved');
   const afterSubmit = buildDashboardData(subRes.nextState);
   assert.equal(afterSubmit.stats.totalDeeds, 1);
   assert.equal(afterSubmit.stats.communitiesIlluminated, 1);

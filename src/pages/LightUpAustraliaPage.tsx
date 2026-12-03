@@ -210,7 +210,7 @@ export function LightUpAustraliaPage() {
               <div style={styles.mapActionRow}>
                 <button type="button" onClick={openLogModal} className="btn btn-primary btn-lg">
                   <SparklesIcon size={18} />
-                  Light Up Australia
+                  Log My Good Deed &amp; Light Up Australia
                 </button>
               </div>
             }
@@ -406,7 +406,7 @@ export function LightUpAustraliaPage() {
                   />
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'baseline' }}>
                     <span style={styles.helper}>
-                      Privacy safeguard: optional notes are held for moderation and are never automatically published.
+                      Privacy safeguard: optional notes are private for campaign review and are never shown publicly on the map.
                     </span>
                     <span style={{ ...styles.helper, flexShrink: 0 }}>{description.length} / 280</span>
                   </div>

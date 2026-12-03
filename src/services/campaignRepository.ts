@@ -462,7 +462,7 @@ export async function submitGoodDeedToStore(
     category: input.category,
     description: cleanDescription || undefined,
     status: 'recorded',
-    moderationStatus: cleanDescription ? 'pending' : 'approved',
+    moderationStatus: 'approved',
     isDemo: false,
   };
 

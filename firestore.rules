@@ -21,7 +21,7 @@ rules_version = '2';
 //   - category: string (required, allowed deed category enum)
 //   - description: string | null (optional, <= 280 chars)
 //   - status: string (required, must be 'recorded' on create)
-//   - moderationStatus: string (required, 'pending' if non-empty description, else 'approved')
+//   - moderationStatus: string (required, must be 'approved' on create)
 // Access: Public create with strict schema validation; admin/editor read/update/delete.
 //
 // Collection: contactEnquiries
@@ -95,12 +95,10 @@ service cloud.firestore {
     // ===============================================================
 
     function isValidGoodDeedDescriptionAndModeration(data) {
-      return (!('description' in data) || data.description == null)
-        ? (data.moderationStatus == 'approved')
-        : (data.description is string &&
-           data.description.size() <= 280 &&
-           ((data.description.size() > 0 && data.moderationStatus == 'pending') ||
-            (data.description.size() == 0 && data.moderationStatus == 'approved')));
+      return data.moderationStatus == 'approved' &&
+        (!('description' in data) ||
+         data.description == null ||
+         (data.description is string && data.description.size() <= 280));
     }
 
     function isValidGoodDeedCreate(data) {
