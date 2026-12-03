@@ -77,6 +77,9 @@ function decodeVal(v) {
   if ('doubleValue' in v) return v.doubleValue;
   if ('stringValue' in v) return v.stringValue;
   if ('timestampValue' in v) return v.timestampValue;
+  if ('arrayValue' in v) {
+    return (v.arrayValue?.values ?? []).map(decodeVal);
+  }
   if ('mapValue' in v) {
     const out = {};
     for (const [k, child] of Object.entries(v.mapValue?.fields ?? {})) {
@@ -92,6 +95,7 @@ function encodeVal(v) {
   if (typeof v === 'boolean') return { booleanValue: v };
   if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
   if (typeof v === 'string') return { stringValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(encodeVal) } };
   if (typeof v === 'object') {
     const fields = {};
     for (const [k, child] of Object.entries(v)) {
@@ -100,6 +104,18 @@ function encodeVal(v) {
     return { mapValue: { fields } };
   }
   return { stringValue: String(v) };
+}
+
+function suburbFromLocalityId(localityId, postcode) {
+  if (!localityId || typeof localityId !== 'string') {
+    return postcode ? `Postcode ${postcode}` : 'Australia';
+  }
+  const parts = localityId.split('-');
+  const slugParts = parts.length > 2 ? parts.slice(2) : parts;
+  return slugParts
+    .map((word) => (word ? word[0].toUpperCase() + word.slice(1) : ''))
+    .join(' ')
+    .trim();
 }
 
 async function getDoc(baseUrl, token, docPath) {
@@ -176,6 +192,8 @@ async function queryNewDeeds(baseUrl, token, year, sinceIso) {
       for (const [k, v] of Object.entries(r.document.fields)) {
         out[k] = decodeVal(v);
       }
+      const nameParts = String(r.document.name || '').split('/');
+      out.id = nameParts[nameParts.length - 1] || '';
       return out;
     });
 }
@@ -204,6 +222,8 @@ async function main() {
 
   const countsByLocality = { ...(existingSnapshot?.countsByLocality ?? {}) };
   const stateBreakdown = { ...(existingSnapshot?.stateBreakdown ?? {}) };
+  const categoryBreakdown = { ...(existingSnapshot?.categoryBreakdown ?? {}) };
+  let recentDeeds = Array.isArray(existingSnapshot?.recentDeeds) ? [...existingSnapshot.recentDeeds] : [];
   let totalDeeds = Number(existingSnapshot?.totalDeeds ?? 0);
   let latestCreatedAt = sinceIso;
 
@@ -211,6 +231,7 @@ async function main() {
     if (deed.moderationStatus === 'hidden') continue;
     const locId = deed.localityId;
     const st = deed.state;
+    const cat = deed.category || 'Other good deed';
     if (locId) {
       countsByLocality[locId] = Number(countsByLocality[locId] ?? 0) + 1;
       totalDeeds += 1;
@@ -218,6 +239,19 @@ async function main() {
     if (st) {
       stateBreakdown[st] = Number(stateBreakdown[st] ?? 0) + 1;
     }
+    categoryBreakdown[cat] = Number(categoryBreakdown[cat] ?? 0) + 1;
+    recentDeeds = [
+      {
+        id: deed.id || `${locId}-${deed.createdAt}`,
+        localityId: locId,
+        suburb: suburbFromLocalityId(locId, deed.postcode),
+        state: st,
+        postcode: deed.postcode,
+        category: cat,
+        createdAt: deed.createdAt,
+      },
+      ...recentDeeds.filter((item) => item && item.id !== deed.id),
+    ].slice(0, 25);
     if (deed.createdAt && deed.createdAt > latestCreatedAt) {
       latestCreatedAt = deed.createdAt;
     }
@@ -233,7 +267,9 @@ async function main() {
     communitiesIlluminated,
     statesParticipating,
     stateBreakdown,
+    categoryBreakdown,
     countsByLocality,
+    recentDeeds,
     updatedAt: nowIso,
   };
 

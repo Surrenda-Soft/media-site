@@ -6,10 +6,15 @@ import { AUSTRALIAN_STATES } from '../data/australianLocations';
 interface AustraliaMapProps {
   compact?: boolean;
   showStateSummary?: boolean;
+  showRecentDeeds?: boolean;
 }
 
-export function AustraliaMap({ compact = false, showStateSummary = false }: AustraliaMapProps) {
-  const { store, aggregates, stats, recentlyIlluminatedId } = useCampaign();
+export function AustraliaMap({
+  compact = false,
+  showStateSummary = false,
+  showRecentDeeds = false,
+}: AustraliaMapProps) {
+  const { store, aggregates, stats, recentDeeds, isLiveFirebase, recentlyIlluminatedId } = useCampaign();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = aggregates.find((a) => a.localityId === selectedId) ?? null;
 
@@ -26,17 +31,23 @@ export function AustraliaMap({ compact = false, showStateSummary = false }: Aust
 
   return (
     <div style={styles.wrapper}>
-      {/* Data Mode Indicator */}
-      <div style={styles.topRow}>
-        {store.demoMode ? (
-          <span className="badge badge-demo">
-            Prototype Demonstration Data Active (Illustrative Only)
-          </span>
-        ) : (
-          <span className="badge badge-live">
-            Clean Session Mode — Genuine Session Submissions Only
-          </span>
-        )}
+      {/* Data Mode Indicator (prototype only) & Centered Map Hint */}
+      <div
+        style={{
+          ...styles.topRow,
+          justifyContent: isLiveFirebase ? 'center' : 'space-between',
+        }}
+      >
+        {!isLiveFirebase &&
+          (store.demoMode ? (
+            <span className="badge badge-demo">
+              Prototype Demonstration Data Active (Illustrative Only)
+            </span>
+          ) : (
+            <span className="badge badge-live">
+              Clean Session Mode — Genuine Session Submissions Only
+            </span>
+          ))}
         <span style={styles.hintText}>
           Select or hover any point of light to view community participation
         </span>
@@ -232,6 +243,36 @@ export function AustraliaMap({ compact = false, showStateSummary = false }: Aust
         {store.demoMode ? ' (including illustrative prototype demonstration data).' : '.'}
       </p>
 
+      {/* Recent Good Deeds Feed (with Deed Type selected from pulldown) */}
+      {showRecentDeeds && (
+        <div style={styles.summaryBox}>
+          <h3 style={{ color: '#FFF0C6', fontSize: '1.05rem', marginBottom: '0.75rem' }}>
+            Recent Good Deeds Logged Across Australia
+          </h3>
+          {recentDeeds.length === 0 ? (
+            <p style={{ margin: 0, fontSize: '0.92rem', color: 'rgba(255,255,255,0.78)' }}>
+              No good deeds logged yet — be the first to log a good deed below and light up your community.
+            </p>
+          ) : (
+            <div style={styles.deedFeedGrid}>
+              {recentDeeds.slice(0, compact ? 6 : 12).map((deed) => (
+                <div key={deed.id} style={styles.deedFeedCard}>
+                  <span className="badge badge-demo" style={{ width: 'fit-content' }}>
+                    {deed.category}
+                  </span>
+                  <div style={{ fontWeight: 600, color: '#FFFFFF', fontSize: '0.95rem' }}>
+                    {deed.suburb}, {deed.state} {deed.postcode}
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.68)' }}>
+                    {deed.createdAt ? new Date(deed.createdAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Just now'}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Accessible Text Summary by State & Territory (non-competitive) */}
       {showStateSummary && (
         <div style={styles.summaryBox}>
@@ -282,7 +323,8 @@ const styles: Record<string, CSSProperties> = {
   },
   hintText: {
     fontSize: '0.875rem',
-    color: 'rgba(255, 255, 255, 0.72)',
+    color: 'rgba(255, 255, 255, 0.78)',
+    textAlign: 'center',
   },
   mapFrame: {
     position: 'relative',
@@ -385,5 +427,19 @@ const styles: Record<string, CSSProperties> = {
     fontSize: '0.9375rem',
     borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
     paddingBottom: '0.35rem',
+  },
+  deedFeedGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+    gap: '0.75rem',
+  },
+  deedFeedCard: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.35rem',
+    padding: '0.85rem 1rem',
+    borderRadius: 'var(--radius-sm)',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    border: '1px solid rgba(255, 255, 255, 0.1)',
   },
 };

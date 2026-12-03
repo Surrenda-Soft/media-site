@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { afterEach, beforeEach } from 'node:test';
 import {
+  clearCachedSnapshot,
   decodeFirestoreDocument,
   encodeFirestoreValue,
   fetchAdminEnquiries,
@@ -96,12 +97,47 @@ test('encodeFirestoreValue and decodeFirestoreDocument round-trip nested values'
   assert.deepEqual(decoded, input);
 });
 
-test('client TTL cache returns fresh data and expires after TTL', () => {
+test('client TTL cache returns fresh data, expires after TTL, and clears via clearCachedSnapshot', () => {
   const key = 'test-snapshot-key';
   setCachedSnapshot(key, { totalDeeds: 10 }, 1000);
 
   assert.deepEqual(getCachedSnapshot<{ totalDeeds: number }>(key, 5000, 3000), { totalDeeds: 10 });
   assert.equal(getCachedSnapshot<{ totalDeeds: number }>(key, 5000, 7000), null);
+
+  setCachedSnapshot(key, { totalDeeds: 12 }, 8000);
+  clearCachedSnapshot(key);
+  assert.equal(getCachedSnapshot<{ totalDeeds: number }>(key, 5000, 8100), null);
+});
+
+test('decodeFirestoreDocument preserves recentDeeds and categoryBreakdown in MapSnapshotDocument', () => {
+  const raw: MapSnapshotDocument = {
+    campaignYear: 2026,
+    totalDeeds: 1,
+    communitiesIlluminated: 1,
+    statesParticipating: 1,
+    stateBreakdown: { NSW: 1 },
+    categoryBreakdown: { Kindness: 1 },
+    countsByLocality: { 'nsw-2026-bondi': 1 },
+    recentDeeds: [
+      {
+        id: 'gd-1',
+        localityId: 'nsw-2026-bondi',
+        suburb: 'Bondi Beach',
+        state: 'NSW',
+        postcode: '2026',
+        category: 'Kindness',
+        createdAt: '2026-12-03T00:00:00.000Z',
+      },
+    ],
+    updatedAt: '2026-12-03T00:00:00.000Z',
+  };
+  const fields: Record<string, FirestoreValue> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    fields[k] = encodeFirestoreValue(v);
+  }
+  const decoded = decodeFirestoreDocument<MapSnapshotDocument>({ fields });
+  assert.equal(decoded.recentDeeds?.[0]?.category, 'Kindness');
+  assert.equal(decoded.categoryBreakdown?.Kindness, 1);
 });
 
 test('fetchAdminGoodDeeds, updateGoodDeedModerationInFirestore, and fetchAdminEnquiries send Bearer token and decode docs', async () => {

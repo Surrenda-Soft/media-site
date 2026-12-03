@@ -29,6 +29,7 @@ import {
   type SubmitGoodDeedInput,
 } from '../services/campaignRepository';
 import {
+  clearCachedSnapshot,
   createContactEnquiryDocument,
   createGoodDeedDocument,
   fetchAdminEnquiries,
@@ -52,6 +53,7 @@ import type {
   ModerationStatus,
   NationalStats,
   PublicationStatus,
+  PublicDeedFeedItem,
   StatementOfSupport,
   SupportingOrganisation,
 } from '../types/campaign';
@@ -60,6 +62,8 @@ interface CampaignContextValue {
   store: PrototypeStoreState;
   aggregates: LocalityAggregate[];
   stats: NationalStats;
+  recentDeeds: PublicDeedFeedItem[];
+  isLiveFirebase: boolean;
   recentlyIlluminatedId: string | null;
   adminSession: AdminSession | null;
   signIn: (email: string, password: string) => Promise<{ ok: true; session: AdminSession } | { ok: false; error: string }>;
@@ -193,6 +197,8 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     };
   }, [adminSession]);
 
+  const isLiveFirebase = Boolean(getFirebaseConfig());
+
   const { aggregates, stats } = useMemo(() => {
     void locationsVersion;
     if (liveMapSnapshot && !store.demoMode) {
@@ -200,6 +206,24 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     }
     return buildDashboardData(store);
   }, [liveMapSnapshot, store, locationsVersion]);
+
+  const recentDeeds = useMemo<PublicDeedFeedItem[]>(() => {
+    if (liveMapSnapshot && !store.demoMode && Array.isArray(liveMapSnapshot.recentDeeds)) {
+      return liveMapSnapshot.recentDeeds;
+    }
+    return store.userSubmissions
+      .filter((s) => s.moderationStatus !== 'hidden')
+      .slice(0, 25)
+      .map((s) => ({
+        id: s.id,
+        localityId: s.localityId,
+        suburb: s.suburb,
+        state: s.state,
+        postcode: s.postcode,
+        category: s.category,
+        createdAt: s.createdAt,
+      }));
+  }, [liveMapSnapshot, store.demoMode, store.userSubmissions]);
 
   const applyStoreUpdate = (updater: (prev: PrototypeStoreState) => PrototypeStoreState) => {
     setStore((prev) => {
@@ -241,16 +265,36 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
           status: sub.status,
           moderationStatus: sub.moderationStatus,
         });
+        clearCachedSnapshot(`gdd-snapshot-map-${sub.campaignYear}`);
+        const newFeedItem: PublicDeedFeedItem = {
+          id: sub.id,
+          localityId: sub.localityId,
+          suburb: sub.suburb,
+          state: sub.state,
+          postcode: sub.postcode,
+          category: sub.category,
+          createdAt: sub.createdAt,
+        };
         setLiveMapSnapshot((prev) => {
-          if (!prev) return prev;
+          const base: MapSnapshotDocument = prev ?? {
+            campaignYear: sub.campaignYear,
+            totalDeeds: 0,
+            communitiesIlluminated: 0,
+            statesParticipating: 0,
+            stateBreakdown: {},
+            countsByLocality: {},
+            recentDeeds: [],
+            updatedAt: sub.createdAt,
+          };
           const nextCounts = {
-            ...prev.countsByLocality,
-            [sub.localityId]: (prev.countsByLocality[sub.localityId] ?? 0) + 1,
+            ...base.countsByLocality,
+            [sub.localityId]: (base.countsByLocality[sub.localityId] ?? 0) + 1,
           };
           return {
-            ...prev,
+            ...base,
             countsByLocality: nextCounts,
-            totalDeeds: prev.totalDeeds + 1,
+            totalDeeds: base.totalDeeds + 1,
+            recentDeeds: [newFeedItem, ...(base.recentDeeds ?? [])].slice(0, 25),
             updatedAt: sub.createdAt,
           };
         });
@@ -421,6 +465,8 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
         store,
         aggregates,
         stats,
+        recentDeeds,
+        isLiveFirebase,
         recentlyIlluminatedId,
         adminSession,
         signIn,

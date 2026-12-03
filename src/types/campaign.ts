@@ -57,6 +57,16 @@ export interface LocalityAggregate {
   isDemo: boolean;
 }
 
+export interface PublicDeedFeedItem {
+  id: string;
+  localityId: string;
+  suburb: string;
+  state: AustralianState;
+  postcode: string;
+  category: GoodDeedCategory;
+  createdAt: string;
+}
+
 export interface NationalStats {
   totalDeeds: number;
   communitiesIlluminated: number;

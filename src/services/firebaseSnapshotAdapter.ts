@@ -3,12 +3,14 @@ import type {
   CampaignResource,
   CampaignSettings,
   ContactEnquiry,
+  GoodDeedCategory,
   GoodDeedSubmission,
   LocalityAggregate,
   MediaCoverageItem,
   MediaRelease,
   ModerationStatus,
   NationalStats,
+  PublicDeedFeedItem,
   StatementOfSupport,
   SupportingOrganisation,
 } from '../types/campaign.ts';
@@ -27,7 +29,9 @@ export interface MapSnapshotDocument {
   communitiesIlluminated: number;
   statesParticipating: number;
   stateBreakdown: Partial<Record<AustralianState, number>>;
+  categoryBreakdown?: Partial<Record<GoodDeedCategory, number>>;
   countsByLocality: Record<string, number>;
+  recentDeeds?: PublicDeedFeedItem[];
   updatedAt: string;
 }
 
@@ -146,6 +150,14 @@ export function setCachedSnapshot<T>(key: string, data: T, now = Date.now()): vo
     localStorage.setItem(key, JSON.stringify(envelope));
   } catch {
     // Ignore storage quota errors
+  }
+}
+
+export function clearCachedSnapshot(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors
   }
 }
 

@@ -12,7 +12,7 @@ import {
 import { GOOD_DEED_CATEGORIES, type GoodDeedCategory, type GoodDeedSubmission } from '../types/campaign';
 
 export function LightUpAustraliaPage() {
-  const { store, submitGoodDeed, setDemoMode, resetPrototypeData } = useCampaign();
+  const { store, isLiveFirebase, submitGoodDeed, setDemoMode, resetPrototypeData } = useCampaign();
 
   const [locationInput, setLocationInput] = useState('');
   const [selectedState, setSelectedState] = useState<AustralianState | ''>('');
@@ -135,36 +135,38 @@ export function LightUpAustraliaPage() {
             </p>
           </div>
 
-          {/* Prototype Data Control Bar */}
-          <div style={styles.demoBar}>
-            <div style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.88)' }}>
-              <strong>Prototype Mode:</strong>{' '}
-              {store.demoMode
-                ? 'Showing illustrative demonstration data + your logged deeds.'
-                : 'Clean Slate — showing only genuine deeds logged in this session.'}
+          {/* Prototype Data Control Bar (hidden on live Firebase site) */}
+          {!isLiveFirebase && (
+            <div style={styles.demoBar}>
+              <div style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.88)' }}>
+                <strong>Prototype Mode:</strong>{' '}
+                {store.demoMode
+                  ? 'Showing illustrative demonstration data + your logged deeds.'
+                  : 'Clean Slate — showing only genuine deeds logged in this session.'}
+              </div>
+              <div style={styles.demoBarActions}>
+                <button
+                  type="button"
+                  onClick={() => setDemoMode(!store.demoMode)}
+                  className="btn btn-ghost-light btn-sm"
+                >
+                  {store.demoMode ? 'Switch to Clean Slate (0)' : 'Show Demo Seed Data'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetPrototypeData();
+                    setConfirmed(null);
+                  }}
+                  className="btn btn-ghost-light btn-sm"
+                >
+                  Reset Prototype
+                </button>
+              </div>
             </div>
-            <div style={styles.demoBarActions}>
-              <button
-                type="button"
-                onClick={() => setDemoMode(!store.demoMode)}
-                className="btn btn-ghost-light btn-sm"
-              >
-                {store.demoMode ? 'Switch to Clean Slate (0)' : 'Show Demo Seed Data'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  resetPrototypeData();
-                  setConfirmed(null);
-                }}
-                className="btn btn-ghost-light btn-sm"
-              >
-                Reset Prototype
-              </button>
-            </div>
-          </div>
+          )}
 
-          <AustraliaMap showStateSummary />
+          <AustraliaMap showStateSummary showRecentDeeds />
         </div>
       </section>
 

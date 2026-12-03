@@ -481,7 +481,7 @@ export function HomePage() {
             <p className="section-lead">Every good deed makes a difference.</p>
           </div>
 
-          <AustraliaMap compact />
+          <AustraliaMap compact showRecentDeeds />
 
           <div style={{ textAlign: 'center', marginTop: '2.25rem' }}>
             <a
