@@ -13,13 +13,19 @@ import {
   deleteStatementFromStore,
   deleteSubmissionFromStore,
   loadStoreState,
+  saveStoreState,
   setMediaCoverageStatusInStore,
   setMediaReleaseStatusInStore,
   setOrganisationStatusInStore,
   setResourceStatusInStore,
   setStatementStatusInStore,
 } from '../../src/services/campaignRepository.ts';
-import { isSafeImageSrc, toEmbedVideoUrl, validateUploadFile } from '../../src/services/mediaUpload.ts';
+import {
+  getVideoThumbnailUrl,
+  isSafeImageSrc,
+  toEmbedVideoUrl,
+  validateUploadFile,
+} from '../../src/services/mediaUpload.ts';
 
 const memoryStorage = new Map<string, string>();
 
@@ -58,6 +64,27 @@ test('toEmbedVideoUrl converts YouTube and Vimeo links and rejects unsafe URLs',
   );
   assert.equal(toEmbedVideoUrl('javascript:alert(1)'), null);
   assert.equal(toEmbedVideoUrl('https://example.com/video.mp4'), null);
+});
+
+test('getVideoThumbnailUrl derives YouTube and Vimeo thumbnails and rejects unsafe URLs', () => {
+  assert.equal(
+    getVideoThumbnailUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
+    'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg'
+  );
+  assert.equal(
+    getVideoThumbnailUrl('https://youtu.be/dQw4w9WgXcQ'),
+    'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg'
+  );
+  assert.equal(
+    getVideoThumbnailUrl('https://youtube.com/shorts/abc123XYZ'),
+    'https://img.youtube.com/vi/abc123XYZ/hqdefault.jpg'
+  );
+  assert.equal(
+    getVideoThumbnailUrl('https://vimeo.com/123456789'),
+    'https://vumbnail.com/123456789.jpg'
+  );
+  assert.equal(getVideoThumbnailUrl('javascript:alert(1)'), null);
+  assert.equal(getVideoThumbnailUrl('https://example.com/video.mp4'), null);
 });
 
 test('isSafeImageSrc allows safe URLs and image data URIs, rejects unsafe protocols', () => {
@@ -199,4 +226,20 @@ test('deleteSubmissionFromStore removes the target good deed and persists to loc
   const reloaded = loadStoreState();
   assert.equal(reloaded.userSubmissions.length, 1);
   assert.equal(reloaded.userSubmissions[0].id, 'deed-2');
+});
+
+test('showUnderConstructionBanner defaults to true and persists when toggled off', () => {
+  const initial = loadStoreState();
+  assert.equal(initial.settings.showUnderConstructionBanner, true);
+
+  saveStoreState({
+    ...initial,
+    settings: {
+      ...initial.settings,
+      showUnderConstructionBanner: false,
+    },
+  });
+
+  const reloaded = loadStoreState();
+  assert.equal(reloaded.settings.showUnderConstructionBanner, false);
 });

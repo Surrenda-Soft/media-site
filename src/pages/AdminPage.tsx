@@ -351,6 +351,14 @@ export function AdminPage() {
                     <label style={styles.toggleRow}>
                       <input
                         type="checkbox"
+                        checked={store.settings.showUnderConstructionBanner}
+                        onChange={(e) => updateSettings({ showUnderConstructionBanner: e.target.checked })}
+                      />
+                      <span>Show &ldquo;Under Construction&rdquo; banner across top of site</span>
+                    </label>
+                    <label style={styles.toggleRow}>
+                      <input
+                        type="checkbox"
                         checked={store.settings.launchIsProvisional}
                         onChange={(e) => updateSettings({ launchIsProvisional: e.target.checked })}
                       />

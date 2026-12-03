@@ -4,6 +4,7 @@ export type AppRoute =
   | '/'
   | '/media'
   | '/resources'
+  | '/socials'
   | '/light-up-australia'
   | '/contact'
   | '/vision'
@@ -31,6 +32,11 @@ const ROUTE_META: Record<AppRoute, RouteMeta> = {
     title: 'Promotion & Resources | Good Deed Day Australia — 14 December',
     description:
       'Download and share Good Deed Day logos, social graphics, printable posters and community guides. Free without registration.',
+  },
+  '/socials': {
+    title: 'Share Your Good Deed | Good Deed Day Australia — 14 December',
+    description:
+      'Download the official Good Deed Day image for your socials, copy the suggested caption, and inspire others to do a good deed.',
   },
   '/light-up-australia': {
     title: 'Light Up Australia | Good Deed Day — 14 December',

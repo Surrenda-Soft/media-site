@@ -7,12 +7,13 @@ const NAV_ITEMS = [
   { label: 'Home', path: '/' },
   { label: 'Media', path: '/media' },
   { label: 'Resources', path: '/resources' },
+  { label: 'Socials', path: '/socials' },
   { label: 'Contact', path: '/contact' },
 ] as const;
 
 export function Header() {
   const { route, navigate } = useRouter();
-  const { adminSession } = useCampaign();
+  const { store, adminSession } = useCampaign();
   const [mobileOpen, setMobileOpen] = useState(false);
   const isLightUpActive = route === '/light-up-australia';
 
@@ -34,6 +35,11 @@ export function Header() {
 
   return (
     <header style={styles.headerWrap}>
+      {store.settings.showUnderConstructionBanner && (
+        <div style={styles.constructionBar} role="status">
+          Under Construction
+        </div>
+      )}
       {/* Global Announcement Bar + Discreet Top-Right Admin Padlock */}
       <div style={styles.announcementBar}>
         <div className="container" style={styles.announcementInner}>
@@ -209,6 +215,16 @@ const styles: Record<string, CSSProperties> = {
     zIndex: 100,
     backgroundColor: 'var(--pure-white)',
     boxShadow: '0 2px 12px rgba(7, 62, 72, 0.06)',
+  },
+  constructionBar: {
+    backgroundColor: '#B91C1C',
+    color: '#FFFFFF',
+    fontSize: '0.78rem',
+    fontWeight: 700,
+    letterSpacing: '0.08em',
+    textTransform: 'uppercase',
+    padding: '0.32rem 1rem',
+    textAlign: 'center',
   },
   announcementBar: {
     backgroundColor: 'var(--deep-teal)',

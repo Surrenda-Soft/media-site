@@ -16,6 +16,7 @@ import {
   getVisibleMediaReleases,
   isSafeHttpUrl,
 } from '../services/campaignRepository';
+import { getVideoThumbnailUrl } from '../services/mediaUpload';
 import type { MediaRelease } from '../types/campaign';
 
 export function MediaPage() {
@@ -24,6 +25,7 @@ export function MediaPage() {
   const [activeRelease, setActiveRelease] = useState<MediaRelease | null>(null);
   const [coverageFilter, setCoverageFilter] = useState<string>('All');
   const [shareNote, setShareNote] = useState<string | null>(null);
+  const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!activeRelease) return;
@@ -183,26 +185,50 @@ export function MediaPage() {
             </div>
           ) : (
             <div className="grid-3" style={{ marginTop: '1.25rem' }}>
-              {filteredCoverage.map((item) => (
-                <article key={item.id} className="card">
-                  <span className="badge badge-provisional">{item.mediaType}</span>
-                  <h3 style={{ marginTop: '0.65rem' }}>{item.title}</h3>
-                  <p style={{ fontSize: '0.9rem' }}>
-                    {item.organisation} · {item.publishedAt}
-                  </p>
-                  {isSafeHttpUrl(item.externalUrl) && (
-                    <a
-                      href={item.externalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-secondary btn-sm"
-                      style={{ marginTop: '0.5rem' }}
-                    >
-                      View Coverage
-                    </a>
-                  )}
-                </article>
-              ))}
+              {filteredCoverage.map((item) => {
+                const videoThumb =
+                  item.mediaType === 'Video' && !failedThumbs[item.id]
+                    ? getVideoThumbnailUrl(item.externalUrl)
+                    : null;
+                return (
+                  <article key={item.id} className="card">
+                    {videoThumb && (
+                      <div
+                        style={{
+                          aspectRatio: '16 / 9',
+                          borderRadius: 'var(--radius-sm)',
+                          overflow: 'hidden',
+                          marginBottom: '0.85rem',
+                          backgroundColor: 'var(--soft-sunlight)',
+                        }}
+                      >
+                        <img
+                          src={videoThumb}
+                          alt={item.title}
+                          onError={() => setFailedThumbs((prev) => ({ ...prev, [item.id]: true }))}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                        />
+                      </div>
+                    )}
+                    <span className="badge badge-provisional">{item.mediaType}</span>
+                    <h3 style={{ marginTop: '0.65rem' }}>{item.title}</h3>
+                    <p style={{ fontSize: '0.9rem' }}>
+                      {item.organisation} · {item.publishedAt}
+                    </p>
+                    {isSafeHttpUrl(item.externalUrl) && (
+                      <a
+                        href={item.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-secondary btn-sm"
+                        style={{ marginTop: '0.5rem' }}
+                      >
+                        View Coverage
+                      </a>
+                    )}
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>

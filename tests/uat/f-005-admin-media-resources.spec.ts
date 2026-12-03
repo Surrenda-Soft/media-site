@@ -175,6 +175,15 @@ async function attachFirebaseSimulators(page: Page) {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
   });
 
+  // 4. Simulated YouTube Thumbnail route
+  await page.route(/img\.youtube\.com\/vi\/[^/]+\/hqdefault\.jpg/, async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'image/png',
+      body: TINY_PNG_BUFFER,
+    });
+  });
+
   return {
     bucket,
     getSiteContentDoc: () => siteContentDoc,
@@ -351,6 +360,13 @@ test('Admin uploads every resource & media type to simulated bucket and publishe
   await expect(logoPreviewImg).toBeVisible();
   const naturalWidth = await logoPreviewImg.evaluate((img: HTMLImageElement) => img.naturalWidth);
   expect(naturalWidth).toBeGreaterThan(0);
+
+  // Confirm Video resource automatically derived and loaded its thumbnail from the YouTube URL
+  const videoThumbImg = page.getByRole('img', { name: 'UAT Campaign Video' });
+  await expect(videoThumbImg).toBeVisible();
+  await expect(videoThumbImg).toHaveAttribute('src', 'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+  const videoThumbWidth = await videoThumbImg.evaluate((img: HTMLImageElement) => img.naturalWidth);
+  expect(videoThumbWidth).toBeGreaterThan(0);
 
   // Click through each of the 7 resource category filter tabs
   for (const item of FILE_RESOURCE_TYPES) {

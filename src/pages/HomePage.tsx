@@ -135,22 +135,14 @@ export function HomePage() {
           <div style={styles.heroImageFrame}>
             {!heroImgFailed ? (
               <img
-                src="/images/boni-hero.jpg"
-                alt="Golden sunlight rising over the Australian ocean at Bondi Beach, Sydney"
+                src="/images/bondi-hero-with-logo-dropshadow.jpg"
+                alt="Good Deed Day logo over golden sunlight rising at Bondi Beach, Sydney"
                 style={styles.heroImage}
                 onError={() => setHeroImgFailed(true)}
               />
             ) : (
               <div style={styles.heroFallback} role="img" aria-label="Golden sunrise over the Australian ocean" />
             )}
-            <div style={styles.heroScrim} aria-hidden="true" />
-            <div style={styles.heroLogoOverlay}>
-              <img
-                src="/assets/logos/GoodDeedLogo-Transparent-Vertical.png"
-                alt="Good Deed Day — 14 December — Be the Light. Do Good."
-                style={styles.heroLogoImg}
-              />
-            </div>
           </div>
 
           <div style={styles.heroContent}>
@@ -863,37 +855,13 @@ const styles: Record<string, CSSProperties> = {
     overflow: 'hidden',
     boxShadow: 'var(--shadow-lg)',
     marginBottom: '2.25rem',
-    maxHeight: 460,
+    maxHeight: 600,
     backgroundColor: '#073E48',
-  },
-  heroScrim: {
-    position: 'absolute',
-    inset: 0,
-    background:
-      'radial-gradient(ellipse at center, rgba(255, 249, 238, 0.72) 0%, rgba(255, 249, 238, 0.25) 55%, rgba(7, 62, 72, 0.08) 100%)',
-    pointerEvents: 'none',
-  },
-  heroLogoOverlay: {
-    position: 'absolute',
-    inset: 0,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '1.5rem',
-    pointerEvents: 'none',
-  },
-  heroLogoImg: {
-    maxHeight: '66%',
-    maxWidth: '72%',
-    width: 'auto',
-    height: 'auto',
-    objectFit: 'contain',
-    filter: 'drop-shadow(0 4px 18px rgba(255, 249, 238, 0.75))',
   },
   heroImage: {
     width: '100%',
     height: '100%',
-    maxHeight: 460,
+    maxHeight: 600,
     objectFit: 'cover',
     objectPosition: 'center',
   },

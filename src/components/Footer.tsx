@@ -64,6 +64,11 @@ export function Footer() {
                                 </a>
                             </li>
                             <li>
+                                <a href="/socials" onClick={linkClick('/socials')} style={styles.link}>
+                                    Socials
+                                </a>
+                            </li>
+                            <li>
                                 <a href="/contact" onClick={linkClick('/contact')} style={styles.link}>
                                     Contact
                                 </a>

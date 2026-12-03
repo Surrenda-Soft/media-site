@@ -26,7 +26,7 @@ test('official PNG logos exist in public/assets/logos and no SVG logos remain', 
   }
 });
 
-test('onemitzvah-live-preview.png and boni-hero.jpg exist in public/images', () => {
+test('onemitzvah-live-preview.png and bondi-hero-with-logo-dropshadow.jpg exist in public/images', () => {
   assert.ok(fs.existsSync(path.resolve('public/images/onemitzvah-live-preview.png')));
-  assert.ok(fs.existsSync(path.resolve('public/images/boni-hero.jpg')));
+  assert.ok(fs.existsSync(path.resolve('public/images/bondi-hero-with-logo-dropshadow.jpg')));
 });

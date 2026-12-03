@@ -18,6 +18,29 @@
       "tests": [
         "tests/unit/f-005-admin-cms.test.ts"
       ]
+    },
+    {
+      "id": "5.3",
+      "text": "Given an authenticated Admin user, when they add all 7 resource categories, media releases, and all 5 media coverage types (with file uploads to Storage) and publish the live snapshot, then /resources and /media display all published items while drafts stay hidden.",
+      "tests": [
+        "tests/unit/f-005-admin-media-resources.test.ts",
+        "tests/uat/f-005-admin-media-resources.spec.ts"
+      ]
+    },
+    {
+      "id": "5.4",
+      "text": "Given a YouTube or Vimeo video URL on a Video resource or Video coverage item, when rendered on the Resources or Media pages, then a thumbnail image is derived automatically from the video URL with graceful icon fallback on error.",
+      "tests": [
+        "tests/unit/f-005-admin-cms.test.ts",
+        "tests/uat/f-005-admin-media-resources.spec.ts"
+      ]
+    },
+    {
+      "id": "5.5",
+      "text": "Given CampaignSettings.showUnderConstructionBanner (default true), when toggled in Admin Settings and published, then the slim red Under Construction banner at the top of the site shows or hides accordingly.",
+      "tests": [
+        "tests/unit/f-005-admin-cms.test.ts"
+      ]
     }
   ]
 }
@@ -38,3 +61,18 @@ This file is the UAT specification. Linked unit / integ / UAT files prove the AC
 - **Given** the CMS repository helpers
 - **When** an admin adds, toggles published/draft status, or deletes statements, organisations, media releases, coverage, and resources
 - **Then** state updates cleanly and persists
+
+### 5.3
+- **Given** an authenticated Admin user adding all 7 resource categories, media releases, and all 5 media coverage types (with file uploads to Storage)
+- **When** the live snapshot is published
+- **Then** `/resources` and `/media` display all published items while drafts stay hidden
+
+### 5.4
+- **Given** a YouTube or Vimeo video URL on a Video resource or Video coverage item
+- **When** rendered on the Resources or Media pages
+- **Then** a thumbnail image is derived automatically from the video URL with graceful icon fallback on error
+
+### 5.5
+- **Given** `CampaignSettings.showUnderConstructionBanner` (default `true`)
+- **When** toggled in Admin Settings and published
+- **Then** the slim red "Under Construction" banner at the top of the site shows or hides accordingly

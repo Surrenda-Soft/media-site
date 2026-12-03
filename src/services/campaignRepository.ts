@@ -37,6 +37,7 @@ export const DEFAULT_SETTINGS: CampaignSettings = {
   launchTimeLabel: '8 am',
   launchLocationLabel: 'Bondi Beach, Sydney',
   launchIsProvisional: true,
+  showUnderConstructionBanner: true,
   showStoryVideo: false, // Hidden until official campaign video is supplied (Spec §7 §03)
   storyVideoUrl: '',
   showSocialSection: false, // Hidden until official social accounts are configured (Spec §7 §13)

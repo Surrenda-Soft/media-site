@@ -11,7 +11,7 @@ import {
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
 import { getVisibleResources, isSafeHttpUrl } from '../services/campaignRepository';
-import { isSafeImageSrc } from '../services/mediaUpload';
+import { getVideoThumbnailUrl, isSafeImageSrc } from '../services/mediaUpload';
 import type { CampaignResource } from '../types/campaign';
 
 const CATEGORIES = [
@@ -50,6 +50,7 @@ export function ResourcesPage() {
   const { store } = useCampaign();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
+  const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
 
   const visibleResources = getVisibleResources(store.resources, selectedCategory);
 
@@ -134,17 +135,36 @@ export function ResourcesPage() {
             <div className="grid-3" style={{ marginTop: '2rem' }}>
               {visibleResources.map((res) => {
                 const Icon = getCategoryIcon(res.category);
+                const videoThumb =
+                  (res.category === 'Videos' || res.fileFormat.toUpperCase() === 'VIDEO') &&
+                  res.downloadUrl &&
+                  !failedThumbs[res.id]
+                    ? getVideoThumbnailUrl(res.downloadUrl)
+                    : null;
                 return (
                   <article key={res.id} className="card" style={styles.resCard}>
                     <div
                       style={{
                         ...styles.previewBox,
+                        ...(videoThumb ? { padding: 0, overflow: 'hidden', position: 'relative' } : {}),
                         ...(res.downloadUrl?.includes('Transparent-White')
                           ? { backgroundColor: 'var(--deep-teal)' }
                           : {}),
                       }}
                     >
-                      {res.downloadUrl && isSafeImageSrc(res.downloadUrl) && ['SVG', 'PNG', 'JPG', 'WEBP'].includes(res.fileFormat.toUpperCase()) ? (
+                      {videoThumb ? (
+                        <>
+                          <img
+                            src={videoThumb}
+                            alt={res.title}
+                            onError={() => setFailedThumbs((prev) => ({ ...prev, [res.id]: true }))}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                          />
+                          <span style={styles.videoBadge} aria-hidden="true">
+                            <VideoIcon size={16} color="#FFFFFF" />
+                          </span>
+                        </>
+                      ) : res.downloadUrl && isSafeImageSrc(res.downloadUrl) && ['SVG', 'PNG', 'JPG', 'WEBP'].includes(res.fileFormat.toUpperCase()) ? (
                         <img
                           src={res.downloadUrl}
                           alt={res.title}
@@ -229,6 +249,18 @@ const styles: Record<string, CSSProperties> = {
     justifyContent: 'center',
     marginBottom: '1rem',
     padding: '0.75rem',
+  },
+  videoBadge: {
+    position: 'absolute',
+    right: '0.5rem',
+    bottom: '0.5rem',
+    width: 30,
+    height: 30,
+    borderRadius: '999px',
+    backgroundColor: 'rgba(7, 30, 36, 0.78)',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   hashtagStrip: {
     marginTop: '2.5rem',

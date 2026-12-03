@@ -8,6 +8,7 @@ import { PrivacyPage, TermsPage } from './pages/LegalPage';
 import { LightUpAustraliaPage } from './pages/LightUpAustraliaPage';
 import { MediaPage } from './pages/MediaPage';
 import { ResourcesPage } from './pages/ResourcesPage';
+import { SocialsPage } from './pages/SocialsPage';
 import { VisionPage } from './pages/VisionPage';
 import { RouterProvider, useRouter } from './router';
 
@@ -22,6 +23,8 @@ function AppShell() {
         return <MediaPage />;
       case '/resources':
         return <ResourcesPage />;
+      case '/socials':
+        return <SocialsPage />;
       case '/light-up-australia':
         return <LightUpAustraliaPage />;
       case '/contact':

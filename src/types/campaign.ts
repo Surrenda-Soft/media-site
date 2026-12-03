@@ -159,6 +159,7 @@ export interface CampaignSettings {
   launchTimeLabel: string;
   launchLocationLabel: string;
   launchIsProvisional: boolean;
+  showUnderConstructionBanner: boolean;
   showStoryVideo: boolean;
   storyVideoUrl: string;
   showSocialSection: boolean;

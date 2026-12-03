@@ -101,11 +101,11 @@ export async function uploadCmsAsset(
   return { ok: true, url: dataUrl, fileFormat: formatLabel };
 }
 
-/**
- * Converts standard YouTube or Vimeo links into safe HTTPS embed URLs.
- * Returns null for unsupported or unsafe URLs.
- */
-export function toEmbedVideoUrl(rawUrl: string): string | null {
+type VideoRef =
+  | { provider: 'youtube'; id: string }
+  | { provider: 'vimeo'; id: string };
+
+function extractVideoRef(rawUrl: string): VideoRef | null {
   const trimmed = rawUrl.trim();
   if (!trimmed) return null;
   let parsed: URL;
@@ -122,35 +122,61 @@ export function toEmbedVideoUrl(rawUrl: string): string | null {
 
   if (host === 'youtu.be') {
     const id = parsed.pathname.split('/').filter(Boolean)[0];
-    return id ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}` : null;
+    return id ? { provider: 'youtube', id } : null;
   }
 
   if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
     if (parsed.pathname.startsWith('/embed/')) {
       const id = parsed.pathname.split('/')[2];
-      return id ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}` : null;
+      return id ? { provider: 'youtube', id } : null;
     }
     if (parsed.pathname === '/watch') {
       const id = parsed.searchParams.get('v');
-      return id ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}` : null;
+      return id ? { provider: 'youtube', id } : null;
     }
     if (parsed.pathname.startsWith('/shorts/')) {
       const id = parsed.pathname.split('/')[2];
-      return id ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}` : null;
+      return id ? { provider: 'youtube', id } : null;
     }
   }
 
   if (host === 'vimeo.com') {
     const id = parsed.pathname.split('/').filter(Boolean)[0];
-    return id && /^\d+$/.test(id) ? `https://player.vimeo.com/video/${id}` : null;
+    return id && /^\d+$/.test(id) ? { provider: 'vimeo', id } : null;
   }
 
   if (host === 'player.vimeo.com' && parsed.pathname.startsWith('/video/')) {
     const id = parsed.pathname.split('/')[2];
-    return id && /^\d+$/.test(id) ? `https://player.vimeo.com/video/${id}` : null;
+    return id && /^\d+$/.test(id) ? { provider: 'vimeo', id } : null;
   }
 
   return null;
+}
+
+/**
+ * Converts standard YouTube or Vimeo links into safe HTTPS embed URLs.
+ * Returns null for unsupported or unsafe URLs.
+ */
+export function toEmbedVideoUrl(rawUrl: string): string | null {
+  const ref = extractVideoRef(rawUrl);
+  if (!ref) return null;
+  if (ref.provider === 'youtube') {
+    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ref.id)}`;
+  }
+  return `https://player.vimeo.com/video/${ref.id}`;
+}
+
+/**
+ * Derives a preview thumbnail image URL from a YouTube or Vimeo video URL.
+ * Returns null for unsupported or unsafe URLs.
+ */
+export function getVideoThumbnailUrl(rawUrl: string): string | null {
+  const ref = extractVideoRef(rawUrl);
+  if (!ref) return null;
+  if (ref.provider === 'youtube') {
+    return `https://img.youtube.com/vi/${encodeURIComponent(ref.id)}/hqdefault.jpg`;
+  }
+  return `https://vumbnail.com/${ref.id}.jpg`;
 }
 
 export function isSafeImageSrc(url: string): boolean {
