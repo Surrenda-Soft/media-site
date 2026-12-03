@@ -4,15 +4,18 @@ import {
   clearCachedSnapshot,
   decodeFirestoreDocument,
   encodeFirestoreValue,
+  fetchAdminDraftsSnapshot,
   fetchAdminEnquiries,
   fetchAdminGoodDeeds,
   getCachedSnapshot,
   getFirebaseConfig,
   mapSnapshotToDashboard,
+  saveAdminDraftsSnapshot,
   setCachedSnapshot,
   updateGoodDeedModerationInFirestore,
   type FirestoreValue,
   type MapSnapshotDocument,
+  type SiteContentSnapshotDocument,
 } from '../../src/services/firebaseSnapshotAdapter.ts';
 
 const memoryStorage = new Map<string, string>();
@@ -218,4 +221,70 @@ test('fetchAdminGoodDeeds, updateGoodDeedModerationInFirestore, and fetchAdminEn
   assert.equal(enquiries[0].id, 'enq-1');
   assert.equal(enquiries[0].fullName, 'Alex Citizen');
   assert.equal(calls[2].auth, 'Bearer admin-jwt');
+});
+
+test('fetchAdminDraftsSnapshot and saveAdminDraftsSnapshot read/patch campaignSettings/admin-drafts with Bearer token', async () => {
+  const calls: Array<{ url: string; method: string; auth?: string; body?: string }> = [];
+  const cfg = { projectId: 'good-deed-day-au', apiKey: 'test-key' };
+
+  const draftSnapshot: SiteContentSnapshotDocument = {
+    settings: { campaignYear: 2026, showUnderConstructionBanner: false },
+    statements: [
+      {
+        id: 'stmt-1',
+        fullName: 'Dr Jane Smith',
+        position: 'Director',
+        organisation: 'Unity AU',
+        statement: 'Draft statement.',
+        displayOrder: 1,
+        status: 'draft',
+      },
+    ],
+    organisations: [],
+    mediaReleases: [],
+    mediaCoverage: [],
+    resources: [],
+    updatedAt: '2026-12-04T00:00:00.000Z',
+  };
+
+  let savedFields: Record<string, FirestoreValue> | undefined;
+
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    const method = init?.method ?? 'GET';
+    const body = typeof init?.body === 'string' ? init.body : undefined;
+    calls.push({ url, method, auth: headers.Authorization, body });
+
+    if (url.includes('campaignSettings/admin-drafts') && method === 'GET' && !savedFields) {
+      return new Response(JSON.stringify({ error: { code: 404 } }), { status: 404 });
+    }
+
+    if (url.includes('campaignSettings/admin-drafts') && method === 'PATCH') {
+      const parsed = JSON.parse(body ?? '{}') as { fields?: Record<string, FirestoreValue> };
+      savedFields = parsed.fields;
+      return new Response(JSON.stringify({ fields: savedFields }), { status: 200 });
+    }
+
+    if (url.includes('campaignSettings/admin-drafts') && method === 'GET' && savedFields) {
+      return new Response(JSON.stringify({ fields: savedFields }), { status: 200 });
+    }
+
+    return new Response(JSON.stringify({}), { status: 500 });
+  }) as typeof fetch;
+
+  const missing = await fetchAdminDraftsSnapshot(cfg, 'admin-jwt');
+  assert.equal(missing, null);
+  assert.equal(calls[0].auth, 'Bearer admin-jwt');
+
+  await saveAdminDraftsSnapshot(cfg, 'admin-jwt', draftSnapshot);
+  assert.equal(calls[1].method, 'PATCH');
+  assert.ok(calls[1].url.includes('campaignSettings/admin-drafts'));
+  assert.equal(calls[1].auth, 'Bearer admin-jwt');
+
+  const fetched = await fetchAdminDraftsSnapshot(cfg, 'admin-jwt');
+  assert.ok(fetched);
+  assert.equal(fetched.statements.length, 1);
+  assert.equal(fetched.statements[0].status, 'draft');
+  assert.equal(fetched.settings.showUnderConstructionBanner, false);
 });

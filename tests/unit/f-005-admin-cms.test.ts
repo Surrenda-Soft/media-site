@@ -19,6 +19,11 @@ import {
   setOrganisationStatusInStore,
   setResourceStatusInStore,
   setStatementStatusInStore,
+  updateMediaCoverageInStore,
+  updateMediaReleaseInStore,
+  updateOrganisationInStore,
+  updateResourceInStore,
+  updateStatementInStore,
 } from '../../src/services/campaignRepository.ts';
 import {
   getVideoThumbnailUrl,
@@ -242,4 +247,87 @@ test('showUnderConstructionBanner defaults to true and persists when toggled off
 
   const reloaded = loadStoreState();
   assert.equal(reloaded.settings.showUnderConstructionBanner, false);
+});
+
+test('CMS update*InStore helpers update fields, preserve id/displayOrder/slug, and persist to localStorage', () => {
+  let state = loadStoreState();
+
+  state = addStatementToStore(state, {
+    fullName: 'Dr Jane Smith',
+    position: 'Director',
+    organisation: 'Unity AU',
+    statement: 'Original statement.',
+    status: 'draft',
+  });
+  const stmtId = state.statements[0].id;
+  const stmtOrder = state.statements[0].displayOrder;
+  state = updateStatementInStore(state, stmtId, {
+    statement: 'Updated statement.',
+    status: 'published',
+  });
+  assert.equal(state.statements[0].id, stmtId);
+  assert.equal(state.statements[0].displayOrder, stmtOrder);
+  assert.equal(state.statements[0].statement, 'Updated statement.');
+  assert.equal(state.statements[0].status, 'published');
+
+  state = addOrganisationToStore(state, {
+    name: 'Community Care',
+    category: 'Charity',
+    status: 'draft',
+  });
+  const orgId = state.organisations[0].id;
+  const orgOrder = state.organisations[0].displayOrder;
+  state = updateOrganisationInStore(state, orgId, { name: 'Community Care AU', status: 'published' });
+  assert.equal(state.organisations[0].id, orgId);
+  assert.equal(state.organisations[0].displayOrder, orgOrder);
+  assert.equal(state.organisations[0].name, 'Community Care AU');
+
+  state = addMediaReleaseToStore(state, {
+    title: 'Original Release Title',
+    summary: 'Old summary',
+    fullContent: 'Old content',
+    publishedAt: '2026-12-03',
+    status: 'draft',
+  });
+  const mrId = state.mediaReleases[0].id;
+  const mrSlug = state.mediaReleases[0].slug;
+  state = updateMediaReleaseInStore(state, mrId, { title: 'Edited Release Title', status: 'published' });
+  assert.equal(state.mediaReleases[0].id, mrId);
+  assert.equal(state.mediaReleases[0].slug, mrSlug);
+  assert.equal(state.mediaReleases[0].title, 'Edited Release Title');
+
+  state = addMediaCoverageToStore(state, {
+    title: 'Original Coverage',
+    organisation: 'ABC',
+    publishedAt: '2026-12-03',
+    mediaType: 'Television',
+    externalUrl: 'https://abc.net.au/old',
+    status: 'draft',
+  });
+  const covId = state.mediaCoverage[0].id;
+  state = updateMediaCoverageInStore(state, covId, { title: 'Updated Coverage', organisation: 'SBS' });
+  assert.equal(state.mediaCoverage[0].id, covId);
+  assert.equal(state.mediaCoverage[0].title, 'Updated Coverage');
+  assert.equal(state.mediaCoverage[0].organisation, 'SBS');
+
+  state = addResourceToStore(state, {
+    title: 'Original Resource',
+    category: 'Videos',
+    description: 'Old desc',
+    fileFormat: 'Video',
+    downloadUrl: 'https://youtu.be/dQw4w9WgXcQ',
+    status: 'draft',
+  });
+  const resId = state.resources[0].id;
+  state = updateResourceInStore(state, resId, { title: 'Updated Resource', status: 'published' });
+  assert.equal(state.resources[0].id, resId);
+  assert.equal(state.resources[0].title, 'Updated Resource');
+  assert.equal(state.resources[0].status, 'published');
+
+  const reloaded = loadStoreState();
+  assert.equal(reloaded.statements[0].statement, 'Updated statement.');
+  assert.equal(reloaded.organisations[0].name, 'Community Care AU');
+  assert.equal(reloaded.mediaReleases[0].title, 'Edited Release Title');
+  assert.equal(reloaded.mediaCoverage[0].organisation, 'SBS');
+  assert.equal(reloaded.resources[0].title, 'Updated Resource');
 });
