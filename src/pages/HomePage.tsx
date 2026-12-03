@@ -306,42 +306,45 @@ export function HomePage() {
       </section>
 
       {/* SECTION 05 — THE POWER OF CHOICE */}
-      <section className="section section-sunlight">
-        <div className="container-narrow">
-          <div className="section-header">
-            <span className="eyebrow">The Power of Choice</span>
-            <h2>We Have a Choice</h2>
-            <p className="section-lead">
-              Our nation is at a crossroads. We do not have to perpetuate the darkness. We can choose to perpetuate
-              the light.
-            </p>
+      <section className="choice" aria-labelledby="choice-title">
+        <div className="choice__inner">
+          <p className="choice__eyebrow">The Power of Choice</p>
+          <h2 className="choice__title" id="choice-title">
+            We Have a Choice
+          </h2>
+          <p className="choice__lede">
+            Our nation is at a crossroads. We do not have to perpetuate the darkness. We can choose to perpetuate the
+            light.
+          </p>
+
+          <div className="choice__heads" aria-hidden="true">
+            <span className="choice__head choice__head--dark">Darkness</span>
+            <span />
+            <span className="choice__head choice__head--light">Light</span>
           </div>
 
-          <div style={styles.choiceList}>
-            <div style={styles.choiceHeaderRow}>
-              <span style={styles.choiceColLabelDark}>Darkness</span>
-              <span aria-hidden="true" />
-              <span style={styles.choiceColLabelLight}>Light</span>
-            </div>
+          <ul className="choice__list">
             {CHOICE_PAIRS.map((pair) => (
-              <div key={pair.darkness} style={styles.choiceRow}>
-                <div style={styles.darknessPill}>{pair.darkness}</div>
-                <div style={styles.choiceArrow} aria-hidden="true">
-                  <ArrowRightIcon size={18} />
-                </div>
-                <div style={styles.lightPill}>{pair.light}</div>
-              </div>
+              <li key={pair.darkness} className="choice__row">
+                <div className="choice__card choice__card--dark">{pair.darkness}</div>
+                <span className="choice__arrow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                </span>
+                <div className="choice__card choice__card--light">{pair.light}</div>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          <div style={{ textAlign: 'center', marginTop: '2.25rem' }}>
+          <div className="choice__body">
             <p>
               From a spiritual perspective, we recognise the battle between good and evil, light and darkness. While
               evil seeks to cause us to hate and hurt one another, God calls us to love and forgive one another.
             </p>
             <p>
-              We can determine what we allow to grow in our hearts — darkness or light — and what we bring forth
-              into our lives and cities.
+              We can determine what we allow to grow in our hearts — <strong>darkness or light</strong> — and what we
+              bring forth into our lives and cities.
             </p>
           </div>
         </div>
@@ -986,60 +989,6 @@ const styles: Record<string, CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-  },
-  choiceList: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.75rem',
-  },
-  choiceHeaderRow: {
-    display: 'grid',
-    gridTemplateColumns: '1fr 32px 1fr',
-    gap: '0.75rem',
-    padding: '0 0.5rem',
-    fontFamily: 'var(--font-heading)',
-    fontSize: '0.82rem',
-    fontWeight: 700,
-    letterSpacing: '0.08em',
-    textTransform: 'uppercase',
-  },
-  choiceColLabelDark: {
-    textAlign: 'center',
-    color: 'var(--slate-teal)',
-  },
-  choiceColLabelLight: {
-    textAlign: 'center',
-    color: 'var(--deep-teal)',
-  },
-  choiceRow: {
-    display: 'grid',
-    gridTemplateColumns: '1fr 32px 1fr',
-    alignItems: 'center',
-    gap: '0.75rem',
-  },
-  darknessPill: {
-    backgroundColor: 'var(--pure-white)',
-    border: '1px solid var(--border-subtle)',
-    borderRadius: 'var(--radius-md)',
-    padding: '0.85rem 1rem',
-    textAlign: 'center',
-    fontWeight: 600,
-    color: 'var(--slate-teal)',
-  },
-  choiceArrow: {
-    display: 'flex',
-    justifyContent: 'center',
-    color: 'var(--deep-teal)',
-  },
-  lightPill: {
-    backgroundColor: 'var(--golden-sunshine)',
-    borderRadius: 'var(--radius-md)',
-    padding: '0.85rem 1rem',
-    textAlign: 'center',
-    fontFamily: 'var(--font-heading)',
-    fontWeight: 700,
-    color: 'var(--deep-teal)',
-    boxShadow: 'var(--shadow-sm)',
   },
   actionCard: {
     display: 'flex',

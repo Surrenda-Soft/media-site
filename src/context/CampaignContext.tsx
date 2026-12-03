@@ -199,17 +199,31 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
 
   const isLiveFirebase = Boolean(getFirebaseConfig());
 
+  const EMPTY_LIVE_SNAPSHOT: MapSnapshotDocument = useMemo(
+    () => ({
+      campaignYear: store.settings.campaignYear,
+      totalDeeds: 0,
+      communitiesIlluminated: 0,
+      statesParticipating: 0,
+      stateBreakdown: {},
+      countsByLocality: {},
+      recentDeeds: [],
+      updatedAt: '',
+    }),
+    [store.settings.campaignYear]
+  );
+
   const { aggregates, stats } = useMemo(() => {
     void locationsVersion;
-    if (liveMapSnapshot && !store.demoMode) {
-      return mapSnapshotToDashboard(liveMapSnapshot);
+    if (isLiveFirebase) {
+      return mapSnapshotToDashboard(liveMapSnapshot ?? EMPTY_LIVE_SNAPSHOT);
     }
     return buildDashboardData(store);
-  }, [liveMapSnapshot, store, locationsVersion]);
+  }, [isLiveFirebase, liveMapSnapshot, EMPTY_LIVE_SNAPSHOT, store, locationsVersion]);
 
   const recentDeeds = useMemo<PublicDeedFeedItem[]>(() => {
-    if (liveMapSnapshot && !store.demoMode && Array.isArray(liveMapSnapshot.recentDeeds)) {
-      return liveMapSnapshot.recentDeeds;
+    if (isLiveFirebase) {
+      return Array.isArray(liveMapSnapshot?.recentDeeds) ? liveMapSnapshot.recentDeeds : [];
     }
     return store.userSubmissions
       .filter((s) => s.moderationStatus !== 'hidden')
@@ -223,7 +237,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
         category: s.category,
         createdAt: s.createdAt,
       }));
-  }, [liveMapSnapshot, store.demoMode, store.userSubmissions]);
+  }, [isLiveFirebase, liveMapSnapshot, store.userSubmissions]);
 
   const applyStoreUpdate = (updater: (prev: PrototypeStoreState) => PrototypeStoreState) => {
     setStore((prev) => {
@@ -375,12 +389,67 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   };
 
   const moderateSubmission = (id: string, status: ModerationStatus) => {
+    const target = storeRef.current.userSubmissions.find((s) => s.id === id);
     applyStoreUpdate((prev) => updateSubmissionModeration(prev, id, status));
     const fbConfig = getFirebaseConfig();
     if (fbConfig && adminSession?.mode === 'firebase' && adminSession.idToken) {
-      void updateGoodDeedModerationInFirestore(fbConfig, adminSession.idToken, id, status).catch(() => {
-        // Admin queue remains optimistic locally; retry on next refresh
-      });
+      const year = storeRef.current.settings.campaignYear;
+      clearCachedSnapshot(`gdd-snapshot-map-${year}`);
+
+      if (target) {
+        const wasVisible = target.moderationStatus !== 'hidden';
+        const isVisible = status !== 'hidden';
+        if (wasVisible !== isVisible) {
+          setLiveMapSnapshot((prev) => {
+            if (!prev) return prev;
+            const nextCounts = { ...prev.countsByLocality };
+            let nextRecent = Array.isArray(prev.recentDeeds) ? [...prev.recentDeeds] : [];
+            if (isVisible) {
+              nextCounts[target.localityId] = (nextCounts[target.localityId] ?? 0) + 1;
+              const feedItem: PublicDeedFeedItem = {
+                id: target.id,
+                localityId: target.localityId,
+                suburb: target.suburb,
+                state: target.state,
+                postcode: target.postcode,
+                category: target.category,
+                createdAt: target.createdAt,
+              };
+              nextRecent = [feedItem, ...nextRecent.filter((item) => item.id !== target.id)].slice(0, 25);
+            } else {
+              const decremented = Math.max(0, (nextCounts[target.localityId] ?? 0) - 1);
+              if (decremented === 0) {
+                delete nextCounts[target.localityId];
+              } else {
+                nextCounts[target.localityId] = decremented;
+              }
+              nextRecent = nextRecent.filter((item) => item.id !== target.id);
+            }
+            const nextTotal = Object.values(nextCounts).reduce((sum, n) => sum + Number(n || 0), 0);
+            return {
+              ...prev,
+              countsByLocality: nextCounts,
+              totalDeeds: nextTotal,
+              recentDeeds: nextRecent,
+              updatedAt: new Date().toISOString(),
+            };
+          });
+        }
+      }
+
+      void updateGoodDeedModerationInFirestore(fbConfig, adminSession.idToken, id, status)
+        .then(() => {
+          setTimeout(() => {
+            void fetchMapSnapshot(fbConfig, year, { forceRefresh: true })
+              .then((snap) => {
+                if (snap) setLiveMapSnapshot(snap);
+              })
+              .catch(() => {});
+          }, 1500);
+        })
+        .catch(() => {
+          // Admin queue remains optimistic locally; retry on next refresh
+        });
     }
   };
 

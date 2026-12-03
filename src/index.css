@@ -411,3 +411,218 @@ img {
     background: #fff;
   }
 }
+
+/* ==========================================================
+   THE POWER OF CHOICE: refreshed palette (Section 05)
+   ========================================================== */
+.choice {
+  --ink: #0E3B43;
+  --ink-soft: #3F5258;
+  --eyebrow: #B26A00;
+  --bg: #FFFFFF;
+
+  --dark-card: #EDEFF2;
+  --dark-border: #D9DDE3;
+  --dark-text: #55606E;
+  --dark-label: #6B7684;
+
+  --light-1: #FFD25E;
+  --light-2: #F5A623;
+  --light-text: #3A2604;
+  --light-label: #C07A00;
+  --glow: rgba(245, 166, 35, 0.35);
+
+  position: relative;
+  overflow: hidden;
+  padding: 88px 24px 96px;
+  background: var(--bg);
+  font-family: var(--font-body);
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.choice__inner {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.choice__eyebrow {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--eyebrow);
+  text-transform: uppercase;
+  margin: 0 0 14px;
+}
+
+.choice__title {
+  font-family: var(--font-heading);
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0 0 16px;
+  letter-spacing: -0.01em;
+}
+
+.choice__lede {
+  font-size: 17px;
+  line-height: 1.7;
+  max-width: 680px;
+  margin: 0 auto 48px;
+}
+
+.choice__heads,
+.choice__row {
+  display: grid;
+  grid-template-columns: 1fr 56px 1fr;
+  align-items: center;
+}
+
+.choice__heads {
+  margin-bottom: 14px;
+}
+
+.choice__head {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.choice__head--dark {
+  color: var(--dark-label);
+}
+
+.choice__head--light {
+  color: var(--light-label);
+}
+
+.choice__head::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.choice__head--dark::before {
+  background: #9AA3AF;
+}
+
+.choice__head--light::before {
+  background: var(--light-2);
+  box-shadow: 0 0 0 4px rgba(245, 166, 35, 0.2);
+}
+
+.choice__list {
+  display: grid;
+  gap: 14px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.choice__card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 58px;
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: 600;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+}
+
+.choice__card--dark {
+  background: var(--dark-card);
+  border: 1px solid var(--dark-border);
+  color: var(--dark-text);
+}
+
+.choice__card--light {
+  background: linear-gradient(135deg, var(--light-1), var(--light-2));
+  color: var(--light-text);
+  font-weight: 700;
+  box-shadow: 0 6px 18px -6px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.choice__arrow {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: var(--light-2);
+  box-shadow: 0 2px 6px rgba(14, 59, 67, 0.12);
+  transition: transform 0.25s ease, background 0.25s ease, color 0.25s ease;
+}
+
+.choice__arrow svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.choice__row:hover .choice__card--dark {
+  opacity: 0.55;
+  transform: translateX(-4px);
+}
+
+.choice__row:hover .choice__card--light {
+  transform: translateY(-2px) scale(1.015);
+  box-shadow: 0 12px 28px -8px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.choice__row:hover .choice__arrow {
+  background: var(--light-2);
+  color: #FFFFFF;
+  transform: translateX(3px);
+}
+
+.choice__body {
+  margin-top: 52px;
+  font-size: 17px;
+  line-height: 1.75;
+}
+
+.choice__body p {
+  margin: 0 auto 16px;
+  max-width: 760px;
+}
+
+.choice__body strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .choice {
+    padding: 64px 16px 72px;
+  }
+  .choice__heads,
+  .choice__row {
+    grid-template-columns: 1fr 40px 1fr;
+  }
+  .choice__card {
+    height: 52px;
+    font-size: 15px;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice__card,
+  .choice__arrow {
+    transition: none;
+  }
+}

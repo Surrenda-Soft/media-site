@@ -15,7 +15,7 @@ import type {
   SupportingOrganisation,
 } from '../types/campaign.ts';
 
-export const MAP_CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes
+export const MAP_CACHE_TTL_MS = 30 * 1000; // 30 seconds
 export const SITE_CONTENT_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 export interface FirebaseRuntimeConfig {

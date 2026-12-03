@@ -15,6 +15,7 @@ import fs from 'node:fs';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
+const rebuild = args.includes('--rebuild');
 const yearIdx = args.indexOf('--year');
 const campaignYear = yearIdx !== -1 ? Number(args[yearIdx + 1]) : Number(process.env.VITE_CAMPAIGN_YEAR || 2026);
 
@@ -212,19 +213,23 @@ async function main() {
     getDoc(baseUrl, token, snapshotPath),
   ]);
 
-  const sinceIso = meta?.lastProcessedAt || '';
+  const sinceIso = rebuild ? '' : meta?.lastProcessedAt || '';
   const newDeeds = await queryNewDeeds(baseUrl, token, campaignYear, sinceIso);
 
-  if (newDeeds.length === 0 && existingSnapshot) {
+  if (!rebuild && newDeeds.length === 0 && existingSnapshot) {
     console.log(`No new goodDeeds since ${sinceIso || 'beginning'}. Snapshot is up to date.`);
     return;
   }
 
-  const countsByLocality = { ...(existingSnapshot?.countsByLocality ?? {}) };
-  const stateBreakdown = { ...(existingSnapshot?.stateBreakdown ?? {}) };
-  const categoryBreakdown = { ...(existingSnapshot?.categoryBreakdown ?? {}) };
-  let recentDeeds = Array.isArray(existingSnapshot?.recentDeeds) ? [...existingSnapshot.recentDeeds] : [];
-  let totalDeeds = Number(existingSnapshot?.totalDeeds ?? 0);
+  const countsByLocality = rebuild ? {} : { ...(existingSnapshot?.countsByLocality ?? {}) };
+  const stateBreakdown = rebuild ? {} : { ...(existingSnapshot?.stateBreakdown ?? {}) };
+  const categoryBreakdown = rebuild ? {} : { ...(existingSnapshot?.categoryBreakdown ?? {}) };
+  let recentDeeds = rebuild
+    ? []
+    : Array.isArray(existingSnapshot?.recentDeeds)
+      ? [...existingSnapshot.recentDeeds]
+      : [];
+  let totalDeeds = rebuild ? 0 : Number(existingSnapshot?.totalDeeds ?? 0);
   let latestCreatedAt = sinceIso;
 
   for (const deed of newDeeds) {
