@@ -1,35 +1,25 @@
-# Plan — Firebase Blaze Production, Admin CMS, Full AU Postcodes & Live Good Deeds Feed
+# Plan: Firebase Blaze Production, Admin CMS, Full AU Postcodes & Live Good Deeds Feed
 
-**Date:** 2026-12-03  
-**Status:** Complete & Deployed (`good-deed-day-au`)
+- **Status:** Complete
+- **Date:** 2026-12-03
+- **Feature:** `F-004` (`tests/acceptance/F-004-firebase-snapshots-and-rollup.md`)
 
 ## User Story
 
-As a Good Deed Day campaign organiser and public visitor,  
-I want a quota-efficient Google Firebase Blaze backend, a padlock-gated non-dev Admin CMS, full Australian postcode coverage, official branding, and instant persistence + display of logged good deeds with their deed type,  
-So that the national campaign scales safely under traffic spikes while staying easy to manage and inspiring for participants.
+As a Good Deed Day campaign organiser and public visitor, I want a quota-efficient Google Firebase Blaze backend, a padlock-gated non-dev Admin CMS, full Australian postcode coverage, official branding, and instant persistence and display of logged good deeds with their deed type, so that the national campaign scales safely under traffic spikes while staying easy to manage and inspiring for participants.
 
 ## Acceptance Criteria
 
-1. **Quota-Efficient Firebase Blaze Backend:**
-   - Public reads collapsed to 2 cached snapshot documents (`publicSnapshots/map-2026`, `publicSnapshots/site-content`) with client TTL caching in `src/services/firebaseSnapshotAdapter.ts`.
-   - Strict schema/enum/length `firestore.rules` and `storage.rules` deployed on `good-deed-day-au` (`australia-southeast1`).
-   - Automated service-account provisioning scripts (`scripts/bootstrap-gcp-project.ps1`, `scripts/setup-firebase-backend.mjs`) and `.gitignore` credential protection.
-2. **Padlock-Gated Non-Dev Admin CMS (`/admin`):**
-   - Discreet top-right padlock icon in `src/components/Header.tsx` opens `/admin` (public footer link removed).
-   - Firebase Auth (`admin`/`editor` claims) + prototype fallback gate, 6-tab CMS (`Settings & Video`, `Logos & Supporters`, `Media & Press`, `Resources & Videos`, `Good Deeds`, `Enquiries`), Cloud Storage uploads, YouTube/Vimeo embed conversion, and live `goodDeeds`/`contactEnquiries` queues.
-3. **Full Australian Postcodes & Detailed Map Silhouette:**
-   - 18,487 Australian localities generated into `public/data/au-locations.json` (0 Firestore reads, lazy-loaded via `loadFullAustralianLocations()`).
-   - Detailed GeoJSON-projected Australia coastline (`src/data/australiaMapPaths.ts`) with concentric golden points of light (`src/components/AustraliaMap.tsx`).
-4. **Official PNG Logos & One Mitzvah Preview:**
-   - Official PNGs in `public/assets/logos/` used across Header (`GoodDeedLogo-Transparent-Horizontal.png`), Footer (`GoodDeedLogo-Transparent-White.png`), Bondi hero overlay (`GoodDeedLogo-Transparent-Vertical.png`), and `/resources`.
-   - 75%-width clickable `https://onemitzvah.org/` promotional preview section (`public/images/onemitzvah-live-preview.png`) positioned above Light Up Australia.
-5. **Live Good Deeds Persistence, Deed Type Feed & Clean Live Map UI:**
-   - Cloud Function v2 `onGoodDeedCreated` (`functions/index.js`, `australia-southeast1`) atomically rolls up new `goodDeeds` into `publicSnapshots/map-2026` (`totalDeeds`, `countsByLocality`, `stateBreakdown`, `categoryBreakdown`, `recentDeeds`).
-   - Frontend displays **"Recent Good Deeds Logged Across Australia"** with each deed's selected **Deed Type badge** (`category`), suburb/state/postcode, and date, with optimistic local updates and cache invalidation.
-   - Live Firebase site hides `"Clean Session Mode"` / `"Prototype Mode"` badges and centers `"Select or hover any point of light to view community participation"` above the map.
+- **4.1:** Given `publicSnapshots/map-2026` and `publicSnapshots/site-content`, when the frontend loads public data via `src/services/firebaseSnapshotAdapter.ts`, then public reads collapse to 2 TTL-cached snapshot documents and join with static `public/data/au-locations.json` (18,487 Australian localities) with zero extra Firestore reads.
+- **4.2:** Given an authenticated Firebase Admin session (`admin`/`editor` claims via the discreet header padlock to `/admin`), when fetching `goodDeeds` or `contactEnquiries` or publishing CMS content/uploads, then requests send the Bearer token, respect `firestore.rules` and `storage.rules` on `good-deed-day-au` (`australia-southeast1`), and roll up new deeds atomically via Cloud Function v2 `onGoodDeedCreated`.
+- **1.1 / 1.2 / 2.1 (Cross-Feature Foundation):** Official PNG logos in `public/assets/logos/` replace SVG logos, the 75%-width clickable `https://onemitzvah.org/` preview (`public/images/onemitzvah-live-preview.png`) renders above Light Up Australia, `src/data/australiaMapPaths.ts` projects the detailed GeoJSON Australia coastline, and the live feed displays **"Recent Good Deeds Logged Across Australia"** with each deed's **Deed Type badge**.
 
-## Shared JSON Contract (`publicSnapshots/map-2026`)
+## Contract
+
+- **Cloud Function:** `onGoodDeedCreated` in `functions/index.js` (`australia-southeast1`)
+- **Snapshot Adapter & Rules:** `src/services/firebaseSnapshotAdapter.ts`, `firestore.rules`, `storage.rules`
+- **Provisioning & Data:** `scripts/bootstrap-gcp-project.ps1`, `scripts/setup-firebase-backend.mjs`, `public/data/au-locations.json`, `src/data/australiaMapPaths.ts`, `src/components/AustraliaMap.tsx`
+- **Shared JSON Contract (`publicSnapshots/map-2026`):**
 
 ```json
 {
@@ -55,9 +45,9 @@ So that the national campaign scales safely under traffic spikes while staying e
 }
 ```
 
-## Verification
+## Verification Commands
 
-- `npm test`: 20/20 passed (`tests/campaign.test.ts`, `tests/snapshotAdapter.test.ts`, `tests/adminCms.test.ts`).
-- `npm run lint`: Passed (`eslint .`, exit code 0).
-- `npm run build`: Passed (`tsc -b && vite build`, exit code 0).
-- Deployed to `good-deed-day-au`: Hosting (`https://good-deed-day-au.web.app`), Firestore rules/indexes, Storage rules, and Cloud Function v2 `onGoodDeedCreated`.
+- `npm test` — 20/20 passed (`tests/campaign.test.ts`, `tests/snapshotAdapter.test.ts`, `tests/adminCms.test.ts`)
+- `npm run lint` — passed (`eslint .`)
+- `npm run build` — passed (`tsc -b && vite build`)
+- Deployed to `good-deed-day-au`: Hosting (`https://good-deed-day-au.web.app`), Firestore rules/indexes, Storage rules, and Cloud Function v2 `onGoodDeedCreated`

@@ -14,14 +14,15 @@
     },
     {
       "id": "5.2",
-      "text": "Given the CMS repository helpers, when an admin adds, toggles published/draft status, or deletes statements, organisations, media releases, coverage, and resources, then state updates cleanly and persists.",
+      "text": "Given the CMS and deed moderation helpers, when an admin adds, toggles published/draft status, or deletes statements, organisations, media releases, coverage, resources, or good deeds via deleteSubmissionFromStore and onGoodDeedDeleted, then state updates cleanly and persists.",
       "tests": [
-        "tests/unit/f-005-admin-cms.test.ts"
+        "tests/unit/f-005-admin-cms.test.ts",
+        "tests/integ/f-004-snapshot-and-functions.test.ts"
       ]
     },
     {
       "id": "5.3",
-      "text": "Given an authenticated Admin user, when they add all 7 resource categories, media releases, and all 5 media coverage types (with file uploads to Storage) and publish the live snapshot, then /resources and /media display all published items while drafts stay hidden.",
+      "text": "Given an authenticated Admin user, when they add all 7 resource categories, media releases, and all 5 media coverage types (with file uploads to Storage) and click Save & Publish changes, then /resources and /media display all published items while drafts stay hidden.",
       "tests": [
         "tests/unit/f-005-admin-media-resources.test.ts",
         "tests/uat/f-005-admin-media-resources.spec.ts"
@@ -58,13 +59,13 @@ This file is the UAT specification. Linked unit / integ / UAT files prove the AC
 - **Then** safe embed URLs and allowed image/PDF sizes pass while unsafe protocols and oversized files are rejected
 
 ### 5.2
-- **Given** the CMS repository helpers
-- **When** an admin adds, toggles published/draft status, or deletes statements, organisations, media releases, coverage, and resources
+- **Given** the CMS and deed moderation helpers
+- **When** an admin adds, toggles published/draft status, or deletes statements, organisations, media releases, coverage, resources, or good deeds via `deleteSubmissionFromStore` and `onGoodDeedDeleted`
 - **Then** state updates cleanly and persists
 
 ### 5.3
 - **Given** an authenticated Admin user adding all 7 resource categories, media releases, and all 5 media coverage types (with file uploads to Storage)
-- **When** the live snapshot is published
+- **When** **Save & Publish changes** is clicked to publish the live snapshot
 - **Then** `/resources` and `/media` display all published items while drafts stay hidden
 
 ### 5.4

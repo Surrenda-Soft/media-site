@@ -18,6 +18,13 @@
       "tests": [
         "tests/unit/f-001-branding-assets.test.ts"
       ]
+    },
+    {
+      "id": "1.3",
+      "text": "Given the campaign site navigation, footer, and live page copy, when visitors browse any public route, then the active nav item is highlighted, the SurrendaSoft footer attribution links externally, and no prototype placeholder copy remains.",
+      "tests": [
+        "tests/unit/f-001-branding-assets.test.ts"
+      ]
     }
   ]
 }
@@ -38,3 +45,8 @@ This file is the UAT specification. Linked unit / integ / UAT files prove the AC
 - **Given** the homepage imagery assets
 - **When** the Bondi sunrise hero and One Mitzvah promotional preview render above Light Up Australia
 - **Then** both local images exist and link safely without external framing errors
+
+### 1.3
+- **Given** the campaign site navigation, footer, and live page copy
+- **When** visitors browse any public route
+- **Then** the active nav item is highlighted, the SurrendaSoft footer attribution links externally, and no prototype placeholder copy remains

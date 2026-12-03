@@ -5,9 +5,25 @@ Store durable planning notes for product slices here as markdown files.
 | Convention | Example |
 |------------|---------|
 | Filename | `docs/plans/YYYYMMDD-HHMM-<kebab-slug>.md` |
-| Contents | **Complete** plan MD (user story + numbered ACs + design); status; out of scope |
+| Contents | Header (`Status`, `Date`, `Feature`), `## User Story` (Connextra), `## Acceptance Criteria` (`N.1`, `N.2`, ...), `## Contract`, `## Verification Commands` |
 | Rules | [docs/FEATURE-PLANNING.md](../FEATURE-PLANNING.md) |
 
-**All future plans** use the stamped filename above. Write the complete plan when execution begins — Cursor `.cursor/plans/` alone is not enough. Pre-existing unstamped files may remain.
+**All future plans** use the stamped filename above. When a slice ships, promote the story and ACs into `tests/acceptance/F-NNN-*.md` per [FEATURE-FILE-CONTRACT.md](../FEATURE-FILE-CONTRACT.md) and mark `- **Status:** Complete` rather than deleting plan history.
 
-When a slice ships, promote the story and ACs into `tests/acceptance/F-NNN-*.md` per [FEATURE-FILE-CONTRACT.md](../FEATURE-FILE-CONTRACT.md). Do not delete useful plan history after shipping — mark **Status: shipped** instead.
+## Plan Index
+
+| Plan | Feature Spec | Date | Status |
+|------|--------------|------|--------|
+| [20261202-2135-good-deed-day-prototype.md](./20261202-2135-good-deed-day-prototype.md) | `F-001` ([F-001-campaign-site-and-branding.md](../../tests/acceptance/F-001-campaign-site-and-branding.md)) | 2026-12-02 | Complete |
+| [20261203-1135-firebase-blaze-admin-postcodes-live-deeds.md](./20261203-1135-firebase-blaze-admin-postcodes-live-deeds.md) | `F-004` ([F-004-firebase-snapshots-and-rollup.md](../../tests/acceptance/F-004-firebase-snapshots-and-rollup.md)) | 2026-12-03 | Complete |
+| [20261203-1140-power-of-choice-refresh.md](./20261203-1140-power-of-choice-refresh.md) | `F-001` ([F-001-campaign-site-and-branding.md](../../tests/acceptance/F-001-campaign-site-and-branding.md)) | 2026-12-03 | Complete |
+| [20261203-1145-sync-moderation-to-live-map.md](./20261203-1145-sync-moderation-to-live-map.md) | `F-004` ([F-004-firebase-snapshots-and-rollup.md](../../tests/acceptance/F-004-firebase-snapshots-and-rollup.md)) | 2026-12-03 | Complete |
+| [20261203-1150-map-tooltip-deed-type.md](./20261203-1150-map-tooltip-deed-type.md) | `F-002` ([F-002-light-up-australia-map.md](../../tests/acceptance/F-002-light-up-australia-map.md)) | 2026-12-03 | Complete |
+| [20261203-1315-admin-deed-delete-and-live-copy.md](./20261203-1315-admin-deed-delete-and-live-copy.md) | `F-005` ([F-005-admin-cms-and-uploads.md](../../tests/acceptance/F-005-admin-cms-and-uploads.md)) | 2026-12-03 | Complete |
+| [20261203-1330-safety-filter-and-deed-modal.md](./20261203-1330-safety-filter-and-deed-modal.md) | `F-002` ([F-002-light-up-australia-map.md](../../tests/acceptance/F-002-light-up-australia-map.md)) | 2026-12-03 | Complete |
+| [20261203-1510-site-content-cache-invalidation.md](./20261203-1510-site-content-cache-invalidation.md) | `F-004` ([F-004-firebase-snapshots-and-rollup.md](../../tests/acceptance/F-004-firebase-snapshots-and-rollup.md)) | 2026-12-03 | Complete |
+| [20261203-1516-video-url-thumbnails.md](./20261203-1516-video-url-thumbnails.md) | `F-005` ([F-005-admin-cms-and-uploads.md](../../tests/acceptance/F-005-admin-cms-and-uploads.md)) | 2026-12-03 | Complete |
+| [20261203-1556-socials-page.md](./20261203-1556-socials-page.md) | `F-006` ([F-006-socials-page.md](../../tests/acceptance/F-006-socials-page.md)) | 2026-12-03 | Complete |
+| [20261203-1606-under-construction-banner-toggle.md](./20261203-1606-under-construction-banner-toggle.md) | `F-005` ([F-005-admin-cms-and-uploads.md](../../tests/acceptance/F-005-admin-cms-and-uploads.md)) | 2026-12-03 | Complete |
+| [20261203-1627-ga4-campaign-analytics.md](./20261203-1627-ga4-campaign-analytics.md) | `F-007` ([F-007-campaign-analytics.md](../../tests/acceptance/F-007-campaign-analytics.md)) | 2026-12-03 | Complete |
+| [20261203-1632-selective-firebase-deploy-ci.md](./20261203-1632-selective-firebase-deploy-ci.md) | `F-008` ([F-008-selective-firebase-deploy-ci.md](../../tests/acceptance/F-008-selective-firebase-deploy-ci.md)) | 2026-12-03 | Complete |

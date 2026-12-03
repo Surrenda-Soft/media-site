@@ -11,6 +11,15 @@
       "tests": [
         "tests/unit/f-003-contact-enquiries.test.ts"
       ]
+    },
+    {
+      "id": "3.2",
+      "text": "Given the 6-category safety and profanity filter on Light Up Australia and Contact custom text inputs, when unsafe or abusive text is entered on the client or submitted to Cloud Functions, then submission is blocked with an inline safety alert and exact client/server parity is maintained.",
+      "tests": [
+        "tests/unit/f-003-contact-enquiries.test.ts",
+        "tests/integ/f-004-snapshot-and-functions.test.ts",
+        "tests/uat/f-002-deed-modal-and-safety.spec.ts"
+      ]
     }
   ]
 }
@@ -26,3 +35,8 @@ This file is the UAT specification. Linked unit / integ / UAT files prove the AC
 - **Given** the Contact enquiry submission handler
 - **When** a user submits an enquiry with valid email, http/https website URL, privacy consent, and empty honeypot
 - **Then** the enquiry is recorded and unsafe or bot submissions are rejected
+
+### 3.2
+- **Given** the 6-category safety and profanity filter on Light Up Australia and Contact custom text inputs
+- **When** unsafe or abusive text is entered on the client or submitted to Cloud Functions
+- **Then** submission is blocked with an inline safety alert and exact client/server parity is maintained

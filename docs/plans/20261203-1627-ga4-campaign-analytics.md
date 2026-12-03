@@ -14,6 +14,12 @@ As a campaign organiser, I want Google Analytics 4 (Firebase Analytics) page vie
 - **7.2:** Given public SPA navigation, when the route changes, then `trackPageView` emits `page_view` with `page_path` and `page_title`, while skipping `/admin` routes.
 - **7.3:** Given key campaign interactions (`deed_modal_open`, `deed_logged`, `social_card_download`, `social_caption_copy`, `social_platform_share`, `resource_download`, `video_watch`, `media_release_open`, `media_coverage_click`, `enquiry_submitted`), when triggered, then `trackEvent` sends privacy-safe parameters (no PII) to `window.gtag` and safely no-ops when GA4 is unconfigured.
 
+## Contract
+
+- `src/services/analytics.ts`: `getMeasurementId`, `initAnalytics` (`send_page_view: false`), `trackPageView` (skips `/admin`), and `trackEvent` (10 privacy-safe funnel events, no PII)
+- `src/App.tsx`: Route-level `trackPageView` integration
+- Environment: `VITE_FIREBASE_MEASUREMENT_ID` (`G-FTSF36PD4P`)
+
 ## Verification Commands
 
 - `npm test` — 36/36 passed

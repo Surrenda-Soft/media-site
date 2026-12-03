@@ -20,6 +20,14 @@
         "tests/unit/f-004-firebase-snapshots.test.ts",
         "tests/integ/f-004-snapshot-and-functions.test.ts"
       ]
+    },
+    {
+      "id": "4.3",
+      "text": "Given the 60-second site-content TTL cache and Cloud Functions snapshot triggers, when site content is published or a good deed is deleted via onGoodDeedDeleted, then the local site-content cache invalidates automatically and publicSnapshots/map-2026 stays synchronized.",
+      "tests": [
+        "tests/unit/f-004-firebase-snapshots.test.ts",
+        "tests/integ/f-004-snapshot-and-functions.test.ts"
+      ]
     }
   ]
 }
@@ -40,3 +48,8 @@ This file is the UAT specification. Linked unit / integ / UAT files prove the AC
 - **Given** an authenticated Firebase Admin session
 - **When** fetching goodDeeds or contactEnquiries or updating moderationStatus
 - **Then** requests send the Bearer token and decode Firestore REST payloads accurately
+
+### 4.3
+- **Given** the 60-second site-content TTL cache and Cloud Functions snapshot triggers
+- **When** site content is published or a good deed is deleted via `onGoodDeedDeleted`
+- **Then** the local site-content cache invalidates automatically and `publicSnapshots/map-2026` stays synchronized

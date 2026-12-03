@@ -14,6 +14,12 @@ As a project maintainer, I want a GitHub Actions workflow that runs all unit tes
 - **8.2:** Given changes limited to `docs/**` or `tests/**`, when `detectDeployTargets` runs, then it returns `[]` so CI skips unnecessary Firebase deployments.
 - **8.3:** Given `.github/workflows/deploy.yml`, when triggered on `push`/`pull_request` to `main` or `workflow_dispatch`, then `verify` runs syntax checks, `npm test`, `npm run lint`, Playwright `npm run test:uat`, and `npm run build`, and `deploy` runs `firebase-tools deploy --only <targets>` only after `verify` passes on `main` or `workflow_dispatch`.
 
+## Contract
+
+- `scripts/detect-deploy-targets.mjs`: `detectDeployTargets(paths)` mapping changed paths to ordered Firebase targets (`firestore:rules`, `firestore:indexes`, `storage`, `functions`, `hosting`) and returning `[]` for `docs/**` or `tests/**`
+- `.github/workflows/deploy.yml`: `verify` and selective `deploy` jobs
+- `tests/unit/f-008-deploy-targets.test.ts`: Unit tests for target detection
+
 ## Verification Commands
 
 - `node --check scripts/detect-deploy-targets.mjs` — passed

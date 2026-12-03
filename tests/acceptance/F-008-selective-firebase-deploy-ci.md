@@ -26,7 +26,8 @@
       "text": "Given .github/workflows/deploy.yml, when inspected, then verify runs unit tests, Playwright UAT, lint, and build before deploy selectively pushes changed targets using scripts/detect-deploy-targets.mjs.",
       "tests": [
         "tests/unit/f-008-deploy-targets.test.ts",
-        "tests/integ/f-004-snapshot-and-functions.test.ts"
+        "tests/integ/f-004-snapshot-and-functions.test.ts",
+        "tests/integ/f-000-feature-contract.test.ts"
       ]
     }
   ]
@@ -35,7 +36,7 @@
 
 # F-008 — Selective Firebase CI/CD Deployment
 
-**User story:** As a project maintainer, I want a GitHub Actions workflow that runs all unit tests, Playwright UAT, lint, and build checks and selectively deploys only the changed Firebase targets on `main`, so that production updates are safe and fast.
+**User story:** As a project maintainer, I want a GitHub Actions workflow that runs all unit tests, Playwright UAT, lint, and build checks and selectively deploys only the changed Firebase targets on main, so that production updates are safe and fast.
 
 This file is the UAT specification. Linked unit / integ / UAT files prove the ACs.
 
