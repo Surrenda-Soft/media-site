@@ -103,24 +103,39 @@ export const SOCIAL_FORMATS: Record<SocialFormatId, SocialFormat> = {
   },
 };
 
+export const DEFAULT_SITE_ORIGIN = 'https://good-deed-day-au.web.app';
+
 export const DEFAULT_SOCIAL_CAPTION =
   'I did a good deed today for Good Deed Day. Do one too and help light up Australia on 14 December. #GoodDeedDay gooddeed.day';
 
+export function getSocialSharePageUrl(
+  designId: SocialDesignId,
+  siteOrigin?: string
+): string {
+  const envOrigin = (
+    import.meta as unknown as { env?: Record<string, string | undefined> }
+  ).env?.VITE_SITE_URL?.trim();
+  const base = (siteOrigin || envOrigin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
+  return `${base}/share/${designId}.html`;
+}
+
 export function buildSocialShareLinks(
   caption = DEFAULT_SOCIAL_CAPTION,
-  shareUrl = 'https://gooddeed.day'
+  shareUrl = DEFAULT_SITE_ORIGIN
 ): SocialSharePlatform[] {
+  const withUrl = caption.includes(shareUrl) ? caption : `${caption} ${shareUrl}`;
   const text = encodeURIComponent(caption);
+  const textWithUrl = encodeURIComponent(withUrl);
   const url = encodeURIComponent(shareUrl);
   return [
     { name: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${url}` },
-    { name: 'X', href: `https://twitter.com/intent/tweet?text=${text}` },
+    { name: 'X', href: `https://twitter.com/intent/tweet?text=${text}&url=${url}` },
     { name: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${url}` },
-    { name: 'WhatsApp', href: `https://wa.me/?text=${text}` },
-    { name: 'Threads', href: `https://www.threads.net/intent/post?text=${text}` },
+    { name: 'WhatsApp', href: `https://wa.me/?text=${textWithUrl}` },
+    { name: 'Threads', href: `https://www.threads.net/intent/post?text=${textWithUrl}` },
     {
       name: 'Email',
-      href: `mailto:?subject=${encodeURIComponent('I did a good deed today')}&body=${text}`,
+      href: `mailto:?subject=${encodeURIComponent('I did a good deed today')}&body=${textWithUrl}`,
     },
   ];
 }

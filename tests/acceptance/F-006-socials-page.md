@@ -32,6 +32,14 @@
       "tests": [
         "tests/uat/f-006-socials.spec.ts"
       ]
+    },
+    {
+      "id": "6.5",
+      "text": "Given a selected social badge design (teal, cream, or bondi), when sharing to Facebook, LinkedIn, X, or WhatsApp, then the share URL targets /share/<design>.html whose og:image points to the matching 1200x630 badge PNG.",
+      "tests": [
+        "tests/unit/f-006-socials.test.ts",
+        "tests/uat/f-006-socials.spec.ts"
+      ]
     }
   ]
 }
@@ -62,3 +70,8 @@ This file is the UAT specification. Linked unit / integ / UAT files prove the AC
 - **Given** the Socials page
 - **When** a user clicks `Download image` or `Copy caption`
 - **Then** a PNG download is generated and the suggested caption is copied with confirmation
+
+### 6.5
+- **Given** a selected social badge design (`teal`, `cream`, or `bondi`)
+- **When** sharing to Facebook, LinkedIn, X, or WhatsApp
+- **Then** the share URL targets `/share/<design>.html` whose `og:image` points to the matching `1200x630` badge PNG

@@ -24,12 +24,17 @@ test('Socials nav link sits between Resources and Contact and Share Studio works
   await expect(page.getByRole('heading', { name: /Done a good deed\?/i })).toBeVisible();
   await expect(page.getByText('Preview · Square 1080 × 1080')).toBeVisible();
 
-  // 3. Switch designs (Sunshine -> Bondi) and formats (Story -> Link post)
+  // 3. Switch designs (Teal -> Sunshine -> Bondi) and verify Facebook OG share URL updates to match
+  const fbLink = page.getByRole('link', { name: 'Facebook' });
+  await expect(fbLink).toHaveAttribute('href', /share%2Fteal\.html/);
+
   await page.getByRole('button', { name: /Sunshine/i }).click();
   await expect(page.getByRole('button', { name: /Sunshine/i })).toHaveAttribute('aria-pressed', 'true');
+  await expect(fbLink).toHaveAttribute('href', /share%2Fcream\.html/);
 
   await page.getByRole('button', { name: /Bondi/i }).click();
   await expect(page.getByRole('button', { name: /Bondi/i })).toHaveAttribute('aria-pressed', 'true');
+  await expect(fbLink).toHaveAttribute('href', /share%2Fbondi\.html/);
 
   await page.getByRole('button', { name: /Story/i }).click();
   await expect(page.getByText('Preview · Story 1080 × 1920')).toBeVisible();

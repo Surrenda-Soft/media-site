@@ -4,6 +4,7 @@ import { trackEvent } from '../services/analytics';
 import {
   buildSocialShareLinks,
   DEFAULT_SOCIAL_CAPTION,
+  getSocialSharePageUrl,
   renderSocialCardToPngDataUrl,
   SOCIAL_DESIGNS,
   SOCIAL_FORMATS,
@@ -23,7 +24,11 @@ export function SocialsPage() {
 
   const design = SOCIAL_DESIGNS[designId];
   const format = SOCIAL_FORMATS[formatId];
-  const platforms = useMemo(() => buildSocialShareLinks(DEFAULT_SOCIAL_CAPTION), []);
+  const sharePageUrl = getSocialSharePageUrl(designId);
+  const platforms = useMemo(
+    () => buildSocialShareLinks(DEFAULT_SOCIAL_CAPTION, sharePageUrl),
+    [sharePageUrl]
+  );
 
   const handleCopyCaption = async () => {
     try {
@@ -54,6 +59,26 @@ export function SocialsPage() {
     } finally {
       setDownloading(false);
     }
+  };
+
+  const handleNativeShareImage = async () => {
+    try {
+      const dataUrl = await renderSocialCardToPngDataUrl(designId, formatId);
+      const blob = await (await fetch(dataUrl)).blob();
+      const file = new File([blob], `good-deed-day-${designId}-${formatId}.png`, { type: 'image/png' });
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: 'I did a good deed today — Good Deed Day',
+          text: DEFAULT_SOCIAL_CAPTION,
+        });
+        trackEvent('social_platform_share', { platform: 'NativeShareFile' });
+        return;
+      }
+    } catch {
+      // User cancelled or file share unsupported; fall back to downloading PNG
+    }
+    await handleDownloadImage();
   };
 
   const tagFontSize = Math.max(12, Math.round(format.headPx * 0.45));
@@ -200,6 +225,17 @@ export function SocialsPage() {
                   <ShareIcon size={18} />
                   {copied ? 'Caption copied' : 'Copy caption'}
                 </button>
+                {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+                  <button
+                    type="button"
+                    onClick={handleNativeShareImage}
+                    className="btn btn-secondary"
+                    style={styles.actionBtn}
+                  >
+                    <ShareIcon size={18} />
+                    Share image
+                  </button>
+                )}
               </div>
 
               {downloadNote && (
