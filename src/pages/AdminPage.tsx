@@ -10,7 +10,6 @@ import {
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
 import { getAllLoadedLocations } from '../data/australianLocations';
-import { PROTOTYPE_ADMIN_PASSCODE } from '../services/adminAuth';
 import { isSafeHttpUrl } from '../services/campaignRepository';
 import { getFirebaseConfig } from '../services/firebaseSnapshotAdapter';
 import { toEmbedVideoUrl, uploadCmsAsset } from '../services/mediaUpload';
@@ -236,7 +235,7 @@ export function AdminPage() {
 
               <div style={styles.fieldGroup}>
                 <label htmlFor="admin-password" style={styles.label}>
-                  {isFirebaseConfigured ? 'Password' : 'Prototype Passcode'}
+                  Password
                 </label>
                 <input
                   id="admin-password"
@@ -251,8 +250,8 @@ export function AdminPage() {
 
               {!isFirebaseConfigured && (
                 <p style={styles.helper}>
-                  Local Prototype Mode active (Firebase env vars unset). Demo passcode:{' '}
-                  <code>{PROTOTYPE_ADMIN_PASSCODE}</code>
+                  Firebase is not configured. Set <code>VITE_FIREBASE_PROJECT_ID</code> and{' '}
+                  <code>VITE_FIREBASE_API_KEY</code> to enable admin sign-in.
                 </p>
               )}
 
