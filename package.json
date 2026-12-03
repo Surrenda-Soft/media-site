@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "node --test tests/unit/*.test.ts",
     "test:integ": "node --test tests/integ/*.test.ts",
-    "test:uat": "playwright test"
+    "test:uat": "playwright test",
+    "emulators:start": "firebase emulators:start"
   },
   "dependencies": {
     "react": "^19.3.1",

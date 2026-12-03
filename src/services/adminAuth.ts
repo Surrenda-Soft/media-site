@@ -52,6 +52,17 @@ export function signOutAdmin(): void {
   }
 }
 
+export function getAuthSignInUrl(
+  apiKey: string,
+  env: Record<string, string | undefined> = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {}
+): string {
+  const emulatorHost = env.VITE_FIREBASE_AUTH_EMULATOR_HOST?.trim();
+  const base = emulatorHost
+    ? `http://${emulatorHost}/identitytoolkit.googleapis.com`
+    : 'https://identitytoolkit.googleapis.com';
+  return `${base}/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`;
+}
+
 export async function signInAdmin(
   email: string,
   password: string
@@ -73,14 +84,11 @@ export async function signInAdmin(
   }
 
   try {
-    const res = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(fbConfig.apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: cleanEmail, password, returnSecureToken: true }),
-      }
-    );
+    const res = await fetch(getAuthSignInUrl(fbConfig.apiKey), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: cleanEmail, password, returnSecureToken: true }),
+    });
 
     if (!res.ok) {
       return { ok: false, error: 'Invalid email or password for Firebase Admin.' };

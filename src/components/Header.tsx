@@ -74,7 +74,7 @@ export function Header() {
             <img
               src="/assets/logos/GoodDeedLogo-Transparent-Horizontal.png"
               alt="Good Deed Day — 14 December — Be the Light. Do Good."
-              style={{ height: 100, width: 'auto', display: 'block' }}
+              style={{ maxHeight: 100, maxWidth: '100%', width: 'auto', height: 'auto', display: 'block' }}
             />
           </a>
 
@@ -274,7 +274,8 @@ const styles: Record<string, CSSProperties> = {
     display: 'inline-flex',
     alignItems: 'center',
     textDecoration: 'none',
-    flexShrink: 0,
+    flexShrink: 1,
+    minWidth: 0,
   },
   desktopNav: {
     display: 'flex',
@@ -306,6 +307,7 @@ const styles: Record<string, CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     gap: '0.5rem',
+    flexShrink: 0,
   },
   menuBtn: {
     display: 'inline-flex',

@@ -56,6 +56,13 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+export function getStorageBaseUrl(
+  env: Record<string, string | undefined> = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {}
+): string {
+  const emulatorHost = env.VITE_FIREBASE_STORAGE_EMULATOR_HOST?.trim();
+  return emulatorHost ? `http://${emulatorHost}` : 'https://firebasestorage.googleapis.com';
+}
+
 export async function uploadCmsAsset(
   file: File,
   folder: CmsAssetFolder,
@@ -77,8 +84,9 @@ export async function uploadCmsAsset(
 
   const bucket = getStorageBucket();
   if (bucket && session?.mode === 'firebase' && session.idToken) {
+    const storageBase = getStorageBaseUrl();
     const objectPath = `cms/${folder}/${Date.now()}-${sanitizeFileName(file.name)}`;
-    const uploadUrl = `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(bucket)}/o?uploadType=media&name=${encodeURIComponent(objectPath)}`;
+    const uploadUrl = `${storageBase}/v0/b/${encodeURIComponent(bucket)}/o?uploadType=media&name=${encodeURIComponent(objectPath)}`;
     const res = await fetch(uploadUrl, {
       method: 'POST',
       headers: {
@@ -92,7 +100,7 @@ export async function uploadCmsAsset(
     }
     const meta = (await res.json()) as { downloadTokens?: string };
     const tokenParam = meta.downloadTokens ? `&token=${encodeURIComponent(meta.downloadTokens)}` : '';
-    const publicUrl = `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(objectPath)}?alt=media${tokenParam}`;
+    const publicUrl = `${storageBase}/v0/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(objectPath)}?alt=media${tokenParam}`;
     return { ok: true, url: publicUrl, fileFormat: formatLabel };
   }
 
