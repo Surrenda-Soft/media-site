@@ -138,7 +138,14 @@ export function ResourcesPage() {
                 const Icon = getCategoryIcon(res.category);
                 return (
                   <article key={res.id} className="card" style={styles.resCard}>
-                    <div style={styles.previewBox}>
+                    <div
+                      style={{
+                        ...styles.previewBox,
+                        ...(res.downloadUrl?.includes('Transparent-White')
+                          ? { backgroundColor: 'var(--deep-teal)' }
+                          : {}),
+                      }}
+                    >
                       {res.downloadUrl && isSafeImageSrc(res.downloadUrl) && ['SVG', 'PNG', 'JPG', 'WEBP'].includes(res.fileFormat.toUpperCase()) ? (
                         <img
                           src={res.downloadUrl}

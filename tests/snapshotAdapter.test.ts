@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
-import test, { beforeEach } from 'node:test';
+import test, { afterEach, beforeEach } from 'node:test';
 import {
   decodeFirestoreDocument,
   encodeFirestoreValue,
+  fetchAdminEnquiries,
+  fetchAdminGoodDeeds,
   getCachedSnapshot,
   getFirebaseConfig,
   mapSnapshotToDashboard,
   setCachedSnapshot,
+  updateGoodDeedModerationInFirestore,
   type FirestoreValue,
   type MapSnapshotDocument,
 } from '../src/services/firebaseSnapshotAdapter.ts';
@@ -29,8 +32,14 @@ Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
 });
 
+const originalFetch = globalThis.fetch;
+
 beforeEach(() => {
   memoryStorage.clear();
+});
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
 });
 
 test('getFirebaseConfig returns null when env vars are unset and config when set', () => {
@@ -93,4 +102,84 @@ test('client TTL cache returns fresh data and expires after TTL', () => {
 
   assert.deepEqual(getCachedSnapshot<{ totalDeeds: number }>(key, 5000, 3000), { totalDeeds: 10 });
   assert.equal(getCachedSnapshot<{ totalDeeds: number }>(key, 5000, 7000), null);
+});
+
+test('fetchAdminGoodDeeds, updateGoodDeedModerationInFirestore, and fetchAdminEnquiries send Bearer token and decode docs', async () => {
+  const calls: Array<{ url: string; method: string; auth?: string; body?: string }> = [];
+  const cfg = { projectId: 'good-deed-day-au', apiKey: 'test-key' };
+
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    calls.push({
+      url,
+      method: init?.method ?? 'GET',
+      auth: headers.Authorization,
+      body: typeof init?.body === 'string' ? init.body : undefined,
+    });
+
+    if (url.includes(':runQuery') && init?.body?.toString().includes('"goodDeeds"')) {
+      return new Response(
+        JSON.stringify([
+          {
+            document: {
+              name: 'projects/good-deed-day-au/databases/(default)/documents/goodDeeds/gd-1',
+              fields: {
+                campaignYear: { integerValue: '2026' },
+                createdAt: { stringValue: '2026-12-03T00:00:00.000Z' },
+                postcode: { stringValue: '2026' },
+                localityId: { stringValue: 'nsw-2026-bondi' },
+                state: { stringValue: 'NSW' },
+                category: { stringValue: 'Kindness' },
+                status: { stringValue: 'recorded' },
+                moderationStatus: { stringValue: 'pending' },
+              },
+            },
+          },
+        ]),
+        { status: 200 }
+      );
+    }
+
+    if (url.includes(':runQuery') && init?.body?.toString().includes('"contactEnquiries"')) {
+      return new Response(
+        JSON.stringify([
+          {
+            document: {
+              name: 'projects/good-deed-day-au/databases/(default)/documents/contactEnquiries/enq-1',
+              fields: {
+                createdAt: { stringValue: '2026-12-03T00:00:00.000Z' },
+                fullName: { stringValue: 'Alex Citizen' },
+                email: { stringValue: 'alex@example.org.au' },
+                category: { stringValue: 'Media enquiry' },
+                message: { stringValue: 'Hello' },
+                consentAccepted: { booleanValue: true },
+              },
+            },
+          },
+        ]),
+        { status: 200 }
+      );
+    }
+
+    return new Response(JSON.stringify({}), { status: 200 });
+  }) as typeof fetch;
+
+  const deeds = await fetchAdminGoodDeeds(cfg, 'admin-jwt');
+  assert.equal(deeds.length, 1);
+  assert.equal(deeds[0].id, 'gd-1');
+  assert.equal(deeds[0].suburb, 'Bondi Beach');
+  assert.equal(calls[0].auth, 'Bearer admin-jwt');
+
+  await updateGoodDeedModerationInFirestore(cfg, 'admin-jwt', 'gd-1', 'approved');
+  assert.equal(calls[1].method, 'PATCH');
+  assert.ok(calls[1].url.includes('goodDeeds/gd-1'));
+  assert.ok(calls[1].url.includes('updateMask.fieldPaths=moderationStatus'));
+  assert.equal(calls[1].auth, 'Bearer admin-jwt');
+
+  const enquiries = await fetchAdminEnquiries(cfg, 'admin-jwt');
+  assert.equal(enquiries.length, 1);
+  assert.equal(enquiries[0].id, 'enq-1');
+  assert.equal(enquiries[0].fullName, 'Alex Citizen');
+  assert.equal(calls[2].auth, 'Bearer admin-jwt');
 });

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { loadFullAustralianLocations } from '../data/australianLocations';
 import { getAdminSession, signInAdmin, signOutAdmin, type AdminSession } from '../services/adminAuth';
 import {
   addMediaCoverageToStore,
@@ -27,7 +28,19 @@ import {
   type SubmitEnquiryInput,
   type SubmitGoodDeedInput,
 } from '../services/campaignRepository';
-import { getFirebaseConfig, publishSiteContentSnapshot } from '../services/firebaseSnapshotAdapter';
+import {
+  createContactEnquiryDocument,
+  createGoodDeedDocument,
+  fetchAdminEnquiries,
+  fetchAdminGoodDeeds,
+  fetchMapSnapshot,
+  fetchSiteContentSnapshot,
+  getFirebaseConfig,
+  mapSnapshotToDashboard,
+  publishSiteContentSnapshot,
+  updateGoodDeedModerationInFirestore,
+  type MapSnapshotDocument,
+} from '../services/firebaseSnapshotAdapter';
 import type {
   CampaignResource,
   CampaignSettings,
@@ -86,12 +99,107 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
   const storeRef = useRef<PrototypeStoreState>(store);
   const [recentlyIlluminatedId, setRecentlyIlluminatedId] = useState<string | null>(null);
   const [adminSession, setAdminSession] = useState<AdminSession | null>(() => getAdminSession());
+  const [liveMapSnapshot, setLiveMapSnapshot] = useState<MapSnapshotDocument | null>(null);
+  const [locationsVersion, setLocationsVersion] = useState(0);
 
   useEffect(() => {
     storeRef.current = store;
   }, [store]);
 
-  const { aggregates, stats } = useMemo(() => buildDashboardData(store), [store]);
+  // Lazy-load full Australian postcodes dataset from static CDN JSON (0 Firestore reads)
+  useEffect(() => {
+    let cancelled = false;
+    void loadFullAustralianLocations().then(() => {
+      if (!cancelled) {
+        setLocationsVersion((v) => v + 1);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Hydrate live public snapshots when Firebase env vars are configured
+  useEffect(() => {
+    const fbConfig = getFirebaseConfig();
+    if (!fbConfig) return;
+    let cancelled = false;
+
+    Promise.all([
+      fetchSiteContentSnapshot(fbConfig).catch(() => null),
+      fetchMapSnapshot(fbConfig, storeRef.current.settings.campaignYear).catch(() => null),
+    ]).then(([siteSnap, mapSnap]) => {
+      if (cancelled) return;
+      if (siteSnap) {
+        setStore((prev) => {
+          const next: PrototypeStoreState = {
+            ...prev,
+            demoMode: false,
+            settings: {
+              ...prev.settings,
+              ...(siteSnap.settings ?? {}),
+              socialLinks: {
+                ...prev.settings.socialLinks,
+                ...(siteSnap.settings?.socialLinks ?? {}),
+              },
+            },
+            statements: Array.isArray(siteSnap.statements) ? siteSnap.statements : prev.statements,
+            organisations: Array.isArray(siteSnap.organisations) ? siteSnap.organisations : prev.organisations,
+            mediaReleases: Array.isArray(siteSnap.mediaReleases) ? siteSnap.mediaReleases : prev.mediaReleases,
+            mediaCoverage: Array.isArray(siteSnap.mediaCoverage) ? siteSnap.mediaCoverage : prev.mediaCoverage,
+            resources: Array.isArray(siteSnap.resources) ? siteSnap.resources : prev.resources,
+          };
+          storeRef.current = next;
+          return next;
+        });
+      }
+      if (mapSnap) {
+        setLiveMapSnapshot(mapSnap);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Hydrate live admin queues when signed into Firebase Admin
+  useEffect(() => {
+    const fbConfig = getFirebaseConfig();
+    if (!fbConfig || adminSession?.mode !== 'firebase' || !adminSession.idToken) return;
+    let cancelled = false;
+    const token = adminSession.idToken;
+
+    Promise.all([
+      fetchAdminGoodDeeds(fbConfig, token).catch(() => null),
+      fetchAdminEnquiries(fbConfig, token).catch(() => null),
+    ]).then(([deeds, enquiries]) => {
+      if (cancelled) return;
+      if (deeds || enquiries) {
+        setStore((prev) => {
+          const next: PrototypeStoreState = {
+            ...prev,
+            ...(deeds ? { userSubmissions: deeds } : {}),
+            ...(enquiries ? { enquiries } : {}),
+          };
+          storeRef.current = next;
+          return next;
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [adminSession]);
+
+  const { aggregates, stats } = useMemo(() => {
+    void locationsVersion;
+    if (liveMapSnapshot && !store.demoMode) {
+      return mapSnapshotToDashboard(liveMapSnapshot);
+    }
+    return buildDashboardData(store);
+  }, [liveMapSnapshot, store, locationsVersion]);
 
   const applyStoreUpdate = (updater: (prev: PrototypeStoreState) => PrototypeStoreState) => {
     setStore((prev) => {
@@ -116,23 +224,82 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
 
   const submitGoodDeed = async (input: SubmitGoodDeedInput) => {
     const result = await submitGoodDeedToStore(storeRef.current, input);
-    if (result.ok) {
-      storeRef.current = result.nextState;
-      setStore(result.nextState);
-      setRecentlyIlluminatedId(result.submission.localityId);
-      return { ok: true as const, submission: result.submission };
+    if (!result.ok) return result;
+
+    const fbConfig = getFirebaseConfig();
+    if (fbConfig) {
+      try {
+        const sub = result.submission;
+        await createGoodDeedDocument(fbConfig, {
+          campaignYear: sub.campaignYear,
+          createdAt: sub.createdAt,
+          postcode: sub.postcode,
+          localityId: sub.localityId,
+          state: sub.state,
+          category: sub.category,
+          description: sub.description,
+          status: sub.status,
+          moderationStatus: sub.moderationStatus,
+        });
+        setLiveMapSnapshot((prev) => {
+          if (!prev) return prev;
+          const nextCounts = {
+            ...prev.countsByLocality,
+            [sub.localityId]: (prev.countsByLocality[sub.localityId] ?? 0) + 1,
+          };
+          return {
+            ...prev,
+            countsByLocality: nextCounts,
+            totalDeeds: prev.totalDeeds + 1,
+            updatedAt: sub.createdAt,
+          };
+        });
+      } catch (err) {
+        return {
+          ok: false as const,
+          error: err instanceof Error ? err.message : 'Unable to save good deed to Firebase.',
+        };
+      }
     }
-    return result;
+
+    storeRef.current = result.nextState;
+    setStore(result.nextState);
+    setRecentlyIlluminatedId(result.submission.localityId);
+    return { ok: true as const, submission: result.submission };
   };
 
   const submitEnquiry = async (input: SubmitEnquiryInput) => {
     const result = await submitEnquiryToStore(storeRef.current, input);
-    if (result.ok) {
-      storeRef.current = result.nextState;
-      setStore(result.nextState);
-      return { ok: true as const, enquiry: result.enquiry };
+    if (!result.ok) return result;
+
+    const fbConfig = getFirebaseConfig();
+    if (fbConfig) {
+      try {
+        const enq = result.enquiry;
+        await createContactEnquiryDocument(fbConfig, {
+          createdAt: enq.createdAt,
+          fullName: enq.fullName,
+          organisation: enq.organisation,
+          position: enq.position,
+          email: enq.email,
+          phone: enq.phone,
+          category: enq.category,
+          message: enq.message,
+          statementText: enq.statementText,
+          websiteUrl: enq.websiteUrl,
+          consentAccepted: enq.consentAccepted,
+        });
+      } catch (err) {
+        return {
+          ok: false as const,
+          error: err instanceof Error ? err.message : 'Unable to send enquiry to Firebase.',
+        };
+      }
     }
-    return result;
+
+    storeRef.current = result.nextState;
+    setStore(result.nextState);
+    return { ok: true as const, enquiry: result.enquiry };
   };
 
   const setDemoMode = (enabled: boolean) => {
@@ -165,6 +332,12 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
 
   const moderateSubmission = (id: string, status: ModerationStatus) => {
     applyStoreUpdate((prev) => updateSubmissionModeration(prev, id, status));
+    const fbConfig = getFirebaseConfig();
+    if (fbConfig && adminSession?.mode === 'firebase' && adminSession.idToken) {
+      void updateGoodDeedModerationInFirestore(fbConfig, adminSession.idToken, id, status).catch(() => {
+        // Admin queue remains optimistic locally; retry on next refresh
+      });
+    }
   };
 
   const addStatement = (input: Omit<StatementOfSupport, 'id' | 'displayOrder'>) => {

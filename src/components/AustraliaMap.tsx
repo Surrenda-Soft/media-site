@@ -76,15 +76,25 @@ export function AustraliaMap({ compact = false, showStateSummary = false }: Aust
           <rect width="800" height="680" fill="url(#gdd-grid)" />
           <rect width="800" height="680" fill="url(#gdd-ambient-ocean)" />
 
-          {/* State & Territory Polygons (including Tasmania) */}
+          {/* State & Territory Silhouette (outer coastline stroke + unified fill) */}
           <g>
+            {AUSTRALIA_STATE_SHAPES.map((stateShape) => (
+              <path
+                key={`${stateShape.code}-coast`}
+                d={stateShape.path}
+                fill="none"
+                stroke="rgba(173, 214, 222, 0.55)"
+                strokeWidth={2.4}
+                strokeLinejoin="round"
+              />
+            ))}
             {AUSTRALIA_STATE_SHAPES.map((stateShape) => (
               <path
                 key={stateShape.code}
                 d={stateShape.path}
-                fill="#0C313B"
-                stroke="rgba(167, 210, 219, 0.28)"
-                strokeWidth={1.6}
+                fill="#133D47"
+                stroke="rgba(173, 214, 222, 0.08)"
+                strokeWidth={0.7}
                 strokeLinejoin="round"
               >
                 <title>{stateShape.name}</title>
@@ -97,8 +107,9 @@ export function AustraliaMap({ compact = false, showStateSummary = false }: Aust
             {aggregates.map((agg) => {
               const { x, y } = projectLatLng(agg.lat, agg.lng);
               const intensity = Math.min(1, Math.log10(agg.count + 1) / 2);
-              const haloRadius = 11 + intensity * 22;
-              const coreRadius = 2.6 + intensity * 2.8;
+              const outerRing = 14 + intensity * 18;
+              const midRing = 7 + intensity * 8;
+              const coreRadius = 2.6 + intensity * 2.2;
               const isNew = recentlyIlluminatedId === agg.localityId;
               const isSelected = selected?.localityId === agg.localityId;
 
@@ -120,13 +131,19 @@ export function AustraliaMap({ compact = false, showStateSummary = false }: Aust
                     }
                   }}
                 >
-                  {/* Soft illumination halo */}
-                  <circle r={haloRadius} fill="url(#gdd-glow-core)" />
+                  {/* Outer atmospheric ring */}
+                  <circle r={outerRing} fill="rgba(245, 174, 19, 0.14)" />
+
+                  {/* Mid golden halo */}
+                  <circle r={midRing} fill="rgba(245, 174, 19, 0.34)" />
+
+                  {/* Soft radial glow */}
+                  <circle r={outerRing * 0.9} fill="url(#gdd-glow-core)" opacity="0.7" />
 
                   {/* Pulse ring for newly logged deed */}
                   {isNew && (
                     <circle
-                      r={haloRadius * 1.15}
+                      r={outerRing * 1.15}
                       fill="none"
                       stroke="#FFF0C6"
                       strokeWidth="2"

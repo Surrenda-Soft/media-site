@@ -81,6 +81,7 @@ export function HomePage() {
   const { store } = useCampaign();
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [previewImgFailed, setPreviewImgFailed] = useState(false);
 
   const publishedStatements = store.statements
     .filter((st) => st.status === 'published')
@@ -142,6 +143,14 @@ export function HomePage() {
             ) : (
               <div style={styles.heroFallback} role="img" aria-label="Golden sunrise over the Australian ocean" />
             )}
+            <div style={styles.heroScrim} aria-hidden="true" />
+            <div style={styles.heroLogoOverlay}>
+              <img
+                src="/assets/logos/GoodDeedLogo-Transparent-Vertical.png"
+                alt="Good Deed Day — 14 December — Be the Light. Do Good."
+                style={styles.heroLogoImg}
+              />
+            </div>
           </div>
 
           <div style={styles.heroContent}>
@@ -388,6 +397,77 @@ export function HomePage() {
                 {shareFeedback}
               </p>
             )}
+          </div>
+        </div>
+      </section>
+
+      {/* FEATURED INITIATIVE PREVIEW — ONE MITZVAH */}
+      <section className="section section-ivory" style={{ paddingTop: '4rem', paddingBottom: '4rem' }}>
+        <div className="container">
+          <div className="section-header" style={{ marginBottom: '2rem' }}>
+            <span className="eyebrow">Global Movement · onemitzvah.org</span>
+            <h2>If You Feel Something, Do Something</h2>
+            <p className="section-lead">
+              Alongside Good Deed Day in Australia, OneMitzvah.org empowers people around the world to start a chain
+              reaction of good — honouring loved ones and bringing light and healing through one intentional act.
+            </p>
+          </div>
+
+          <div style={{ maxWidth: 880, margin: '0 auto' }}>
+            <a
+              href="https://onemitzvah.org/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="preview-card-link"
+              aria-label="Visit One Mitzvah (onemitzvah.org) — opens in a new tab"
+            >
+              {/* Browser Window Chrome */}
+              <div style={styles.previewChrome}>
+                <div style={styles.previewDots} aria-hidden="true">
+                  <span style={styles.previewDot} />
+                  <span style={styles.previewDot} />
+                  <span style={styles.previewDot} />
+                </div>
+                <span style={styles.previewUrlPill}>https://onemitzvah.org</span>
+                <span style={{ fontSize: '0.8rem', color: 'var(--slate-teal)', fontWeight: 600 }} aria-hidden="true">
+                  Open live site ↗
+                </span>
+              </div>
+
+              {/* Live Site Desktop Screenshot */}
+              {!previewImgFailed ? (
+                <img
+                  src="/images/onemitzvah-live-preview.png"
+                  alt="One Mitzvah campaign website live preview"
+                  style={styles.previewImg}
+                  onError={() => setPreviewImgFailed(true)}
+                />
+              ) : (
+                <div style={styles.previewFallback}>
+                  <SunIcon size={36} color="#F5AE13" />
+                  <strong style={{ color: '#FFFFFF', fontSize: '1.25rem', marginTop: '0.5rem' }}>
+                    One Mitzvah
+                  </strong>
+                </div>
+              )}
+
+              {/* Promotional Footer Bar */}
+              <div style={styles.previewFooter}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                    <span className="badge badge-provisional">93,900+ People Participating</span>
+                    <span className="badge badge-provisional">1.8M+ Mitzvahs Logged</span>
+                  </div>
+                  <span style={{ fontSize: '0.92rem', color: 'var(--slate-teal)' }}>
+                    Choose a mitzvah or start your own campaign to spark a chain reaction of good.
+                  </span>
+                </div>
+                <span className="btn btn-primary btn-sm" style={{ flexShrink: 0 }}>
+                  Visit OneMitzvah.org
+                  <ArrowRightIcon size={15} />
+                </span>
+              </div>
+            </a>
           </div>
         </div>
       </section>
@@ -775,12 +855,37 @@ const styles: Record<string, CSSProperties> = {
     paddingBottom: '4rem',
   },
   heroImageFrame: {
+    position: 'relative',
     borderRadius: 'var(--radius-lg)',
     overflow: 'hidden',
     boxShadow: 'var(--shadow-lg)',
     marginBottom: '2.25rem',
     maxHeight: 460,
     backgroundColor: '#073E48',
+  },
+  heroScrim: {
+    position: 'absolute',
+    inset: 0,
+    background:
+      'radial-gradient(ellipse at center, rgba(255, 249, 238, 0.72) 0%, rgba(255, 249, 238, 0.25) 55%, rgba(7, 62, 72, 0.08) 100%)',
+    pointerEvents: 'none',
+  },
+  heroLogoOverlay: {
+    position: 'absolute',
+    inset: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '1.5rem',
+    pointerEvents: 'none',
+  },
+  heroLogoImg: {
+    maxHeight: '66%',
+    maxWidth: '72%',
+    width: 'auto',
+    height: 'auto',
+    objectFit: 'contain',
+    filter: 'drop-shadow(0 4px 18px rgba(255, 249, 238, 0.75))',
   },
   heroImage: {
     width: '100%',
@@ -975,5 +1080,59 @@ const styles: Record<string, CSSProperties> = {
   finalMessage: {
     fontSize: '1.125rem',
     lineHeight: 1.75,
+  },
+  previewChrome: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '0.75rem',
+    padding: '0.6rem 0.9rem',
+    backgroundColor: 'var(--warm-ivory)',
+    borderBottom: '1px solid var(--border-subtle)',
+  },
+  previewDots: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.35rem',
+  },
+  previewDot: {
+    width: 9,
+    height: 9,
+    borderRadius: '50%',
+    backgroundColor: 'rgba(7, 62, 72, 0.22)',
+    display: 'inline-block',
+  },
+  previewUrlPill: {
+    fontSize: '0.8rem',
+    fontWeight: 600,
+    color: 'var(--deep-teal)',
+    backgroundColor: 'var(--pure-white)',
+    border: '1px solid var(--border-subtle)',
+    borderRadius: 'var(--radius-pill)',
+    padding: '0.18rem 0.85rem',
+  },
+  previewImg: {
+    width: '100%',
+    height: 'auto',
+    display: 'block',
+  },
+  previewFallback: {
+    width: '100%',
+    aspectRatio: '16 / 9',
+    backgroundColor: 'var(--deep-teal)',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewFooter: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '0.75rem',
+    padding: '0.9rem 1.15rem',
+    backgroundColor: 'var(--pure-white)',
+    borderTop: '1px solid var(--border-subtle)',
   },
 };

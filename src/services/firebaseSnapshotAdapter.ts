@@ -1,4 +1,4 @@
-import { AUSTRALIAN_LOCATIONS, type AustralianState } from '../data/australianLocations.ts';
+import { getLocationById, type AustralianState } from '../data/australianLocations.ts';
 import type {
   CampaignResource,
   CampaignSettings,
@@ -7,6 +7,7 @@ import type {
   LocalityAggregate,
   MediaCoverageItem,
   MediaRelease,
+  ModerationStatus,
   NationalStats,
   StatementOfSupport,
   SupportingOrganisation,
@@ -156,7 +157,6 @@ export function mapSnapshotToDashboard(snapshot: MapSnapshotDocument): {
   aggregates: LocalityAggregate[];
   stats: NationalStats;
 } {
-  const locationById = new Map(AUSTRALIAN_LOCATIONS.map((loc) => [loc.id, loc]));
   const aggregates: LocalityAggregate[] = [];
   const stateBreakdown: Record<AustralianState, number> = {
     NSW: 0,
@@ -174,7 +174,7 @@ export function mapSnapshotToDashboard(snapshot: MapSnapshotDocument): {
   for (const [localityId, rawCount] of Object.entries(snapshot.countsByLocality ?? {})) {
     const count = Number(rawCount);
     if (!Number.isFinite(count) || count <= 0) continue;
-    const loc = locationById.get(localityId);
+    const loc = getLocationById(localityId);
     if (!loc) continue;
 
     aggregates.push({
@@ -334,4 +334,119 @@ export async function publishSiteContentSnapshot(
   if (!res.ok) {
     throw new Error(`Failed to publish site content snapshot (${res.status})`);
   }
+}
+
+function firestoreRunQueryUrl(config: FirebaseRuntimeConfig): string {
+  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(config.projectId)}/databases/(default)/documents:runQuery?key=${encodeURIComponent(config.apiKey)}`;
+}
+
+function extractDocId(name: string | undefined): string {
+  if (!name) return '';
+  const parts = name.split('/');
+  return parts[parts.length - 1] ?? '';
+}
+
+export async function fetchAdminGoodDeeds(
+  config: FirebaseRuntimeConfig,
+  idToken: string,
+  limit = 100
+): Promise<GoodDeedSubmission[]> {
+  const res = await fetch(firestoreRunQueryUrl(config), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: 'goodDeeds' }],
+        orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }],
+        limit,
+      },
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch goodDeeds (${res.status})`);
+  }
+  const rows = (await res.json()) as Array<{
+    document?: { name?: string; fields?: Record<string, FirestoreValue> };
+  }>;
+
+  return rows
+    .filter((row) => Boolean(row.document?.fields))
+    .map((row) => {
+      const data = decodeFirestoreDocument<
+        Omit<GoodDeedSubmission, 'id' | 'suburb' | 'lat' | 'lng' | 'isDemo'>
+      >(row.document!);
+      const loc = getLocationById(data.localityId);
+      return {
+        ...data,
+        id: extractDocId(row.document?.name),
+        suburb: loc?.suburb ?? data.localityId,
+        lat: loc?.lat ?? -25.2744,
+        lng: loc?.lng ?? 133.7751,
+        isDemo: false,
+      };
+    });
+}
+
+export async function updateGoodDeedModerationInFirestore(
+  config: FirebaseRuntimeConfig,
+  idToken: string,
+  id: string,
+  moderationStatus: ModerationStatus
+): Promise<void> {
+  const url = `${firestoreDocUrl(config, `goodDeeds/${encodeURIComponent(id)}`)}&updateMask.fieldPaths=moderationStatus`;
+  const res = await fetch(url, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({
+      fields: {
+        moderationStatus: encodeFirestoreValue(moderationStatus),
+      },
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to update moderation status (${res.status})`);
+  }
+}
+
+export async function fetchAdminEnquiries(
+  config: FirebaseRuntimeConfig,
+  idToken: string,
+  limit = 100
+): Promise<ContactEnquiry[]> {
+  const res = await fetch(firestoreRunQueryUrl(config), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: 'contactEnquiries' }],
+        orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }],
+        limit,
+      },
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch contactEnquiries (${res.status})`);
+  }
+  const rows = (await res.json()) as Array<{
+    document?: { name?: string; fields?: Record<string, FirestoreValue> };
+  }>;
+
+  return rows
+    .filter((row) => Boolean(row.document?.fields))
+    .map((row) => {
+      const data = decodeFirestoreDocument<Omit<ContactEnquiry, 'id'>>(row.document!);
+      return {
+        ...data,
+        id: extractDocId(row.document?.name),
+      };
+    });
 }

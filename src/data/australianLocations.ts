@@ -124,25 +124,99 @@ export const AUSTRALIAN_LOCATIONS: readonly AustralianLocation[] = [
   { id: 'nt-0850-katherine', suburb: 'Katherine', postcode: '0850', state: 'NT', lat: -14.4652, lng: 132.2635 },
 ];
 
+export type LocationTuple = readonly [string, string, string, AustralianState, number, number];
+
+let activeLocations: AustralianLocation[] = [...AUSTRALIAN_LOCATIONS];
+let locationById = new Map<string, AustralianLocation>(
+  activeLocations.map((loc) => [loc.id, loc])
+);
+let fullLoadPromise: Promise<number> | null = null;
+let fullLocationsLoaded = false;
+
+export function registerLocations(locations: readonly AustralianLocation[]): number {
+  const merged = new Map<string, AustralianLocation>(
+    AUSTRALIAN_LOCATIONS.map((loc) => [loc.id, loc])
+  );
+  for (const loc of locations) {
+    merged.set(loc.id, loc);
+  }
+  activeLocations = Array.from(merged.values());
+  locationById = merged;
+  fullLocationsLoaded = activeLocations.length > AUSTRALIAN_LOCATIONS.length;
+  return activeLocations.length;
+}
+
+export function getAllLoadedLocations(): readonly AustralianLocation[] {
+  return activeLocations;
+}
+
+export function getLocationById(id: string): AustralianLocation | undefined {
+  return locationById.get(id);
+}
+
+export function isFullLocationsLoaded(): boolean {
+  return fullLocationsLoaded;
+}
+
+export async function loadFullAustralianLocations(): Promise<number> {
+  if (fullLocationsLoaded) return activeLocations.length;
+  if (fullLoadPromise) return fullLoadPromise;
+
+  fullLoadPromise = (async () => {
+    try {
+      const res = await fetch('/data/au-locations.json');
+      if (!res.ok) return activeLocations.length;
+      const tuples = (await res.json()) as LocationTuple[];
+      if (!Array.isArray(tuples)) return activeLocations.length;
+      const parsed: AustralianLocation[] = tuples.map(([id, suburb, postcode, state, lat, lng]) => ({
+        id,
+        suburb,
+        postcode,
+        state,
+        lat,
+        lng,
+      }));
+      return registerLocations(parsed);
+    } catch {
+      return activeLocations.length;
+    } finally {
+      fullLoadPromise = null;
+    }
+  })();
+
+  return fullLoadPromise;
+}
+
 export function searchLocations(query: string, stateFilter?: AustralianState | ''): AustralianLocation[] {
   const q = query.trim().toLowerCase();
-  const filtered = stateFilter
-    ? AUSTRALIAN_LOCATIONS.filter((loc) => loc.state === stateFilter)
-    : AUSTRALIAN_LOCATIONS;
+  const pool = stateFilter
+    ? activeLocations.filter((loc) => loc.state === stateFilter)
+    : activeLocations;
 
   if (!q) {
-    return filtered.slice(0, 12);
+    return pool.slice(0, 12);
   }
 
-  return filtered
-    .filter(
-      (loc) =>
-        loc.suburb.toLowerCase().includes(q) ||
-        loc.postcode.startsWith(q) ||
-        `${loc.suburb.toLowerCase()} ${loc.postcode}`.includes(q) ||
-        `${loc.suburb.toLowerCase()}, ${loc.state.toLowerCase()} ${loc.postcode}`.includes(q)
-    )
-    .slice(0, 12);
+  const exactOrPrefix: AustralianLocation[] = [];
+  const substring: AustralianLocation[] = [];
+
+  for (const loc of pool) {
+    const subLower = loc.suburb.toLowerCase();
+    if (loc.postcode.startsWith(q) || subLower.startsWith(q)) {
+      exactOrPrefix.push(loc);
+    } else if (
+      subLower.includes(q) ||
+      `${subLower} ${loc.postcode}`.includes(q) ||
+      `${subLower}, ${loc.state.toLowerCase()} ${loc.postcode}`.includes(q)
+    ) {
+      substring.push(loc);
+    }
+    if (exactOrPrefix.length >= 12) break;
+  }
+
+  return exactOrPrefix.length >= 12
+    ? exactOrPrefix.slice(0, 12)
+    : [...exactOrPrefix, ...substring].slice(0, 12);
 }
 
 export function resolveLocation(
@@ -156,7 +230,7 @@ export function resolveLocation(
 
   const normalized = raw.toLowerCase();
   // Match exact "Suburb, STATE POSTCODE", "Suburb (POSTCODE)", or "Suburb POSTCODE"
-  const exactPool = AUSTRALIAN_LOCATIONS.filter((loc) => {
+  const exactPool = activeLocations.filter((loc) => {
     if (state && loc.state !== state) return false;
     const label1 = `${loc.suburb.toLowerCase()}, ${loc.state.toLowerCase()} ${loc.postcode}`;
     const label2 = `${loc.suburb.toLowerCase()} ${loc.postcode}`;
@@ -167,14 +241,14 @@ export function resolveLocation(
     return { ok: true, location: exactPool[0] };
   }
 
-  const byPostcode = AUSTRALIAN_LOCATIONS.filter(
+  const byPostcode = activeLocations.filter(
     (loc) => loc.postcode === raw && (!state || loc.state === state)
   );
   if (byPostcode.length >= 1) {
     return { ok: true, location: byPostcode[0] };
   }
 
-  const bySuburb = AUSTRALIAN_LOCATIONS.filter(
+  const bySuburb = activeLocations.filter(
     (loc) => loc.suburb.toLowerCase() === normalized && (!state || loc.state === state)
   );
   if (bySuburb.length === 1) {

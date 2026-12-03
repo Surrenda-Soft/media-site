@@ -11,6 +11,9 @@ node_modules
 dist
 dist-ssr
 *.local
+service-account*.json
+*service-account*.json
+.env.local
 
 # Editor directories and files
 .vscode/*
@@ -25,3 +28,4 @@ dist-ssr
 
 # Local gh auth override
 .gh-config
+.firebase/

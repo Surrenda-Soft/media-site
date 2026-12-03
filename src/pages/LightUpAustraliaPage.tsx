@@ -2,7 +2,13 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEven
 import { AustraliaMap } from '../components/AustraliaMap';
 import { CheckCircleIcon, MapPinIcon, ShareIcon, SparklesIcon } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
-import { AUSTRALIAN_STATES, searchLocations, type AustralianLocation, type AustralianState } from '../data/australianLocations';
+import {
+  AUSTRALIAN_STATES,
+  loadFullAustralianLocations,
+  searchLocations,
+  type AustralianLocation,
+  type AustralianState,
+} from '../data/australianLocations';
 import { GOOD_DEED_CATEGORIES, type GoodDeedCategory, type GoodDeedSubmission } from '../types/campaign';
 
 export function LightUpAustraliaPage() {
@@ -19,7 +25,20 @@ export function LightUpAustraliaPage() {
   const [error, setError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<GoodDeedSubmission | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
+  const [locationsLoadedCount, setLocationsLoadedCount] = useState(0);
   const autocompleteRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadFullAustralianLocations().then((count) => {
+      if (!cancelled) {
+        setLocationsLoadedCount(count);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!showSuggestions) return;
@@ -44,8 +63,11 @@ export function LightUpAustraliaPage() {
   }, [showSuggestions]);
 
   const suggestions = useMemo(
-    () => searchLocations(locationInput, selectedState),
-    [locationInput, selectedState]
+    () => {
+      void locationsLoadedCount;
+      return searchLocations(locationInput, selectedState);
+    },
+    [locationInput, selectedState, locationsLoadedCount]
   );
 
   const pickSuggestion = (loc: AustralianLocation) => {

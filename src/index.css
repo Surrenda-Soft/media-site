@@ -297,6 +297,24 @@ img {
   padding: 1.5rem;
 }
 
+.preview-card-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background-color: var(--pure-white);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.preview-card-link:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--golden-sunshine);
+}
+
 /* Grids */
 .grid-2 {
   display: grid;

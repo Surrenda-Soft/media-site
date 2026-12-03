@@ -9,7 +9,7 @@ import {
   UploadIcon,
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
-import { AUSTRALIAN_LOCATIONS } from '../data/australianLocations';
+import { getAllLoadedLocations } from '../data/australianLocations';
 import { PROTOTYPE_ADMIN_PASSCODE } from '../services/adminAuth';
 import { isSafeHttpUrl } from '../services/campaignRepository';
 import { getFirebaseConfig } from '../services/firebaseSnapshotAdapter';
@@ -497,7 +497,7 @@ export function AdminPage() {
                   {[
                     { name: 'GoodDeeds', count: store.userSubmissions.length, note: 'Session submissions' },
                     { name: 'GeographicAggregates', count: aggregates.length, note: 'Active illuminated localities' },
-                    { name: 'GeographicLocations', count: AUSTRALIAN_LOCATIONS.length, note: 'Static AU localities (0 reads)' },
+                    { name: 'GeographicLocations', count: getAllLoadedLocations().length, note: 'Static AU localities (0 reads)' },
                     { name: 'StatementsOfSupport', count: store.statements.length, note: 'Endorsements' },
                     { name: 'SupportingOrganisations', count: store.organisations.length, note: 'Partner organisations' },
                     { name: 'MediaReleases', count: store.mediaReleases.length, note: 'Releases' },

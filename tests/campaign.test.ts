@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test, { beforeEach } from 'node:test';
 import { AUSTRALIA_STATE_SHAPES, projectLatLng } from '../src/data/australiaMapPaths.ts';
-import { AUSTRALIAN_LOCATIONS, AUSTRALIAN_STATES, resolveLocation, searchLocations } from '../src/data/australianLocations.ts';
+import {
+  AUSTRALIAN_LOCATIONS,
+  AUSTRALIAN_STATES,
+  registerLocations,
+  resolveLocation,
+  searchLocations,
+  type LocationTuple,
+} from '../src/data/australianLocations.ts';
 import {
   buildDashboardData,
   isSafeHttpUrl,
@@ -216,4 +225,61 @@ test('loadStoreState handles corrupt or partial JSON safely and resetStoreState 
   assert.equal(memoryStorage.get(STORAGE_KEY), undefined);
   assert.equal(isSafeHttpUrl('https://gooddeedday.org.au'), true);
   assert.equal(isSafeHttpUrl('javascript:alert(1)'), false);
+});
+
+test('official PNG logos exist in public/assets/logos and no SVG logos remain', () => {
+  const expectedPngs = [
+    'GoodDeedLogo-Transparent-Horizontal.png',
+    'GoodDeedLogo-Transparent-Vertical.png',
+    'GoodDeedLogo-Transparent-White.png',
+    'GoodDeedLogo-Vertical-White-Background.png',
+  ];
+  for (const name of expectedPngs) {
+    assert.ok(fs.existsSync(path.resolve('public/assets/logos', name)), `Expected ${name} in public/assets/logos`);
+  }
+  const publicSvgs = fs
+    .readdirSync(path.resolve('public/assets/logos'))
+    .filter((f) => f.toLowerCase().endsWith('.svg'));
+  assert.deepEqual(publicSvgs, []);
+
+  if (fs.existsSync(path.resolve('docs/resources'))) {
+    const docSvgs = fs
+      .readdirSync(path.resolve('docs/resources'))
+      .filter((f) => f.toLowerCase().endsWith('.svg'));
+    assert.deepEqual(docSvgs, []);
+  }
+});
+
+test('full Australian postcodes JSON loads >10,000 localities across all 8 states and supports disambiguation', () => {
+  const raw = fs.readFileSync(path.resolve('public/data/au-locations.json'), 'utf8');
+  const tuples = JSON.parse(raw) as LocationTuple[];
+  assert.ok(tuples.length > 10000, `Expected >10,000 localities, got ${tuples.length}`);
+
+  const totalLoaded = registerLocations(
+    tuples.map(([id, suburb, postcode, state, lat, lng]) => ({ id, suburb, postcode, state, lat, lng }))
+  );
+  assert.ok(totalLoaded > 10000);
+
+  // Previously missing postcodes now resolve
+  for (const pc of ['2060', '3141', '4064', '7004']) {
+    const res = resolveLocation(pc);
+    assert.equal(res.ok, true, `Expected postcode ${pc} to resolve`);
+  }
+
+  // Multi-state suburb disambiguation ("Richmond" exists in NSW, VIC, SA, TAS, QLD)
+  const ambiguous = resolveLocation('Richmond');
+  assert.equal(ambiguous.ok, false);
+  const disambiguated = resolveLocation('Richmond', 'VIC');
+  assert.equal(disambiguated.ok, true);
+  if (disambiguated.ok) {
+    assert.equal(disambiguated.location.state, 'VIC');
+    assert.equal(disambiguated.location.postcode, '3121');
+  }
+
+  // All coordinates project inside SVG viewBox
+  for (const [, , , , lat, lng] of tuples) {
+    const { x, y } = projectLatLng(lat, lng);
+    assert.ok(x >= 0 && x <= 800, `x out of bounds: ${x}`);
+    assert.ok(y >= 0 && y <= 680, `y out of bounds: ${y}`);
+  }
 });

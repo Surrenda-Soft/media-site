@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
-import { BrandLogo } from './BrandLogo';
 import { CloseIcon, LockIcon, MenuIcon, SparklesIcon, UnlockIcon } from './Icons';
 
 const NAV_ITEMS = [
@@ -65,7 +64,11 @@ export function Header() {
             aria-label="Good Deed Day — Go to homepage"
             style={styles.logoLink}
           >
-            <BrandLogo variant="horizontal" height={46} />
+            <img
+              src="/assets/logos/GoodDeedLogo-Transparent-Horizontal.png"
+              alt="Good Deed Day — 14 December — Be the Light. Do Good."
+              style={{ height: 48, width: 'auto', display: 'block' }}
+            />
           </a>
 
           {/* Desktop Navigation */}

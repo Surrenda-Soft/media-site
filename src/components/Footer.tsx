@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react';
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
-import { BrandLogo } from './BrandLogo';
 
 export function Footer() {
   const { navigate } = useRouter();
@@ -16,7 +15,11 @@ export function Footer() {
     <footer style={styles.footer}>
       <div className="container" style={styles.inner}>
         <div style={styles.brandCol}>
-          <BrandLogo variant="white" height={48} />
+          <img
+            src="/assets/logos/GoodDeedLogo-Transparent-White.png"
+            alt="Good Deed Day — 14 December — Be the Light. Do Good."
+            style={{ height: 110, width: 'auto', display: 'block', alignSelf: 'flex-start' }}
+          />
           <p style={styles.foundational}>
             <em>Where good overcomes evil and light overcomes darkness.</em>
           </p>
