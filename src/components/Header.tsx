@@ -14,6 +14,7 @@ export function Header() {
   const { route, navigate } = useRouter();
   const { adminSession } = useCampaign();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isLightUpActive = route === '/light-up-australia';
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -99,8 +100,12 @@ export function Header() {
                 e.preventDefault();
                 handleNav('/light-up-australia');
               }}
+              aria-current={isLightUpActive ? 'page' : undefined}
               className="btn btn-primary btn-sm"
-              style={styles.ctaButton}
+              style={{
+                ...styles.ctaButton,
+                ...(isLightUpActive ? styles.ctaButtonActive : {}),
+              }}
             >
               <SparklesIcon size={16} />
               Light Up Australia
@@ -115,8 +120,13 @@ export function Header() {
                 e.preventDefault();
                 handleNav('/light-up-australia');
               }}
+              aria-current={isLightUpActive ? 'page' : undefined}
               className="btn btn-primary btn-sm"
-              style={{ padding: '0.45rem 0.85rem', fontSize: '0.85rem' }}
+              style={{
+                padding: '0.45rem 0.85rem',
+                fontSize: '0.85rem',
+                ...(isLightUpActive ? styles.ctaButtonActive : {}),
+              }}
             >
               Light Up
             </a>
@@ -163,8 +173,13 @@ export function Header() {
                   e.preventDefault();
                   handleNav('/light-up-australia');
                 }}
+                aria-current={isLightUpActive ? 'page' : undefined}
                 className="btn btn-primary"
-                style={{ width: '100%', marginTop: '0.5rem' }}
+                style={{
+                  width: '100%',
+                  marginTop: '0.5rem',
+                  ...(isLightUpActive ? styles.ctaButtonActive : {}),
+                }}
               >
                 <SparklesIcon size={18} />
                 Light Up Australia
@@ -257,13 +272,19 @@ const styles: Record<string, CSSProperties> = {
     color: 'var(--deep-teal)',
     textDecoration: 'none',
     padding: '0.35rem 0',
-    borderBottom: '2px solid transparent',
+    borderBottomWidth: 2,
+    borderBottomStyle: 'solid',
+    borderBottomColor: 'transparent',
   },
   navLinkActive: {
     borderBottomColor: 'var(--golden-sunshine)',
   },
   ctaButton: {
     marginLeft: '0.25rem',
+  },
+  ctaButtonActive: {
+    borderColor: 'var(--deep-teal)',
+    boxShadow: '0 0 0 3px rgba(245, 174, 19, 0.45)',
   },
   mobileControls: {
     display: 'flex',

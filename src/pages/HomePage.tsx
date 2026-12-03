@@ -135,7 +135,7 @@ export function HomePage() {
           <div style={styles.heroImageFrame}>
             {!heroImgFailed ? (
               <img
-                src="/images/bondi-sunrise-hero.jpg"
+                src="/images/boni-hero.jpg"
                 alt="Golden sunlight rising over the Australian ocean at Bondi Beach, Sydney"
                 style={styles.heroImage}
                 onError={() => setHeroImgFailed(true)}
@@ -351,7 +351,7 @@ export function HomePage() {
       </section>
 
       {/* SECTION 06 — HOW YOU CAN PARTICIPATE */}
-      <section className="section section-white">
+      <section className="section section-ivory">
         <div className="container">
           <div className="section-header">
             <span className="eyebrow">How You Can Participate</span>
@@ -363,7 +363,7 @@ export function HomePage() {
 
           <div className="grid-3">
             {PARTICIPATION_ACTIONS.map(({ label, Icon }) => (
-              <div key={label} className="card-ivory" style={styles.actionCard}>
+              <div key={label} className="card" style={styles.actionCard}>
                 <div style={styles.iconCircleSmall}>
                   <Icon size={22} color="#073E48" />
                 </div>
@@ -405,7 +405,7 @@ export function HomePage() {
       </section>
 
       {/* FEATURED INITIATIVE PREVIEW — ONE MITZVAH */}
-      <section className="section section-ivory" style={{ paddingTop: '4rem', paddingBottom: '4rem' }}>
+      <section className="section section-white" style={{ paddingTop: '4rem', paddingBottom: '4rem' }}>
         <div className="container">
           <div className="section-header" style={{ marginBottom: '2rem' }}>
             <span className="eyebrow">Global Movement · onemitzvah.org</span>
