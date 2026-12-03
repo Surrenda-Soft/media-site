@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type FormEvent } from 'react';
+import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   BuildingIcon,
   CheckCircleIcon,
@@ -9,6 +9,7 @@ import {
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
 import { ENQUIRY_CATEGORIES, type EnquiryCategory } from '../types/campaign';
+import { findProfanityInFields, PROFANITY_ERROR_MESSAGE } from '../services/profanityFilter';
 
 const QUICK_CARDS: ReadonlyArray<{ label: string; category: EnquiryCategory; Icon: typeof UsersIcon }> = [
   { label: 'General Enquiries', category: 'General enquiry', Icon: MessageHeartIcon },
@@ -46,6 +47,11 @@ export function ContactPage() {
 
   const isStatement = category === 'Statement of Support' || category === 'Faith and community leader participation';
   const isOrg = category === 'Supporting organisation';
+
+  const hasProfanity = useMemo(
+    () => findProfanityInFields([fullName, organisation, position, message, statementText]),
+    [fullName, organisation, position, message, statementText]
+  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -315,13 +321,24 @@ export function ContactPage() {
                 </span>
               </label>
 
+              {hasProfanity && (
+                <div role="alert" style={styles.errorBox}>
+                  {PROFANITY_ERROR_MESSAGE}
+                </div>
+              )}
+
               {error && (
                 <div role="alert" style={styles.errorBox}>
                   {error}
                 </div>
               )}
 
-              <button type="submit" disabled={submitting} className="btn btn-primary btn-lg" style={{ width: '100%' }}>
+              <button
+                type="submit"
+                disabled={submitting || hasProfanity}
+                className="btn btn-primary btn-lg"
+                style={{ width: '100%' }}
+              >
                 {submitting ? 'Sending Enquiry...' : 'Send Enquiry'}
               </button>
             </form>

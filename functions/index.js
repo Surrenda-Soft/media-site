@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated } from 'firebase-functions/v2/firestore';
+import { containsProfanity } from './profanityFilter.js';
 
 initializeApp();
 const db = getFirestore();
@@ -53,6 +54,11 @@ export const onGoodDeedCreated = onDocumentCreated(
 
     const deed = snap.data();
     if (!deed || deed.moderationStatus === 'hidden') return;
+
+    if (deed.description && containsProfanity(deed.description)) {
+      await snap.ref.update({ moderationStatus: 'hidden' });
+      return;
+    }
 
     const campaignYear = Number(deed.campaignYear) || 2026;
     const localityId = String(deed.localityId || '');

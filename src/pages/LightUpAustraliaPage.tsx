@@ -10,6 +10,7 @@ import {
   type AustralianState,
 } from '../data/australianLocations';
 import { GOOD_DEED_CATEGORIES, type GoodDeedCategory, type GoodDeedSubmission } from '../types/campaign';
+import { containsProfanity, PROFANITY_ERROR_MESSAGE } from '../services/profanityFilter';
 
 export function LightUpAustraliaPage() {
   const { store, isLiveFirebase, submitGoodDeed, setDemoMode, resetPrototypeData } = useCampaign();
@@ -24,9 +25,43 @@ export function LightUpAustraliaPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<GoodDeedSubmission | null>(null);
+  const [isLogModalOpen, setIsLogModalOpen] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [locationsLoadedCount, setLocationsLoadedCount] = useState(0);
   const autocompleteRef = useRef<HTMLDivElement>(null);
+
+  const openLogModal = () => {
+    setError(null);
+    setConfirmed(null);
+    setIsLogModalOpen(true);
+  };
+
+  const closeLogModal = () => {
+    setIsLogModalOpen(false);
+    setShowSuggestions(false);
+  };
+
+  useEffect(() => {
+    if (!isLogModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleModalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (showSuggestions) {
+          setShowSuggestions(false);
+        } else {
+          setIsLogModalOpen(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleModalKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleModalKeyDown);
+    };
+  }, [isLogModalOpen, showSuggestions]);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,6 +104,8 @@ export function LightUpAustraliaPage() {
     },
     [locationInput, selectedState, locationsLoadedCount]
   );
+
+  const descriptionHasProfanity = useMemo(() => containsProfanity(description), [description]);
 
   const pickSuggestion = (loc: AustralianLocation) => {
     setLocationInput(`${loc.suburb} ${loc.postcode}`);
@@ -166,54 +203,85 @@ export function LightUpAustraliaPage() {
             </div>
           )}
 
-          <AustraliaMap showStateSummary showRecentDeeds />
+          <AustraliaMap
+            showStateSummary
+            showRecentDeeds
+            mapAction={
+              <div style={styles.mapActionRow}>
+                <button type="button" onClick={openLogModal} className="btn btn-primary btn-lg">
+                  <SparklesIcon size={18} />
+                  Light Up Australia
+                </button>
+              </div>
+            }
+          />
         </div>
       </section>
 
-      {/* Good Deed Logging Form */}
-      <section className="section section-white" id="log-deed">
-        <div className="container-narrow">
-          {confirmed ? (
-            <div className="card-ivory" style={styles.confirmCard} role="status" aria-live="polite">
-              <CheckCircleIcon size={44} color="#073E48" />
-              <h2 style={{ marginTop: '0.75rem' }}>Thank you for being the light!</h2>
-              <p style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--deep-teal)' }}>
-                Your good deed has been logged for {confirmed.suburb}, {confirmed.state} ({confirmed.postcode}).
-              </p>
-              <p>
-                Together, we can let the light of goodness shine ever brighter across Australia.
-              </p>
-              <p style={{ fontWeight: 700, color: 'var(--deep-teal)' }}>
-                One good deed. One point of light.
-              </p>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.85rem', marginTop: '1.5rem' }}>
-                <button type="button" onClick={handleShareDeed} className="btn btn-secondary">
-                  <ShareIcon size={18} />
-                  Share Good Deed Day
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmed(null)}
-                  className="btn btn-primary"
-                >
-                  <SparklesIcon size={18} />
-                  Log Another Good Deed
-                </button>
-              </div>
-              {shareNote && (
-                <p style={{ marginTop: '0.75rem', fontSize: '0.9rem', color: 'var(--deep-teal)' }}>{shareNote}</p>
-              )}
-            </div>
-          ) : (
-            <div className="card" style={styles.formCard}>
-              <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-                <span className="eyebrow">Participate</span>
-                <h2>Be the Light. Log Your Good Deed.</h2>
-                <p style={{ margin: 0 }}>
-                  Participation is free and requires no membership, login, or personal contact details.
+      {/* Good Deed Logging Modal */}
+      {isLogModalOpen && (
+        <div style={styles.modalBackdrop} onClick={closeLogModal}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="log-deed-modal-title"
+            style={styles.modalPanel}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={closeLogModal}
+              aria-label="Close modal"
+              style={styles.modalCloseBtn}
+            >
+              ×
+            </button>
+            {confirmed ? (
+              <div style={styles.confirmCard} role="status" aria-live="polite">
+                <CheckCircleIcon size={44} color="#073E48" />
+                <h2 id="log-deed-modal-title" style={{ marginTop: '0.75rem' }}>
+                  Thank you for being the light!
+                </h2>
+                <p style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--deep-teal)' }}>
+                  Your good deed has been logged for {confirmed.suburb}, {confirmed.state} ({confirmed.postcode}).
                 </p>
+                <p>
+                  Together, we can let the light of goodness shine ever brighter across Australia.
+                </p>
+                <p style={{ fontWeight: 700, color: 'var(--deep-teal)' }}>
+                  One good deed. One point of light.
+                </p>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.85rem', marginTop: '1.5rem' }}>
+                  <button type="button" onClick={handleShareDeed} className="btn btn-secondary">
+                    <ShareIcon size={18} />
+                    Share Good Deed Day
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmed(null)}
+                    className="btn btn-secondary"
+                  >
+                    <SparklesIcon size={18} />
+                    Log Another Good Deed
+                  </button>
+                  <button type="button" onClick={closeLogModal} className="btn btn-primary">
+                    Close & View Map
+                  </button>
+                </div>
+                {shareNote && (
+                  <p style={{ marginTop: '0.75rem', fontSize: '0.9rem', color: 'var(--deep-teal)' }}>{shareNote}</p>
+                )}
               </div>
+            ) : (
+              <div style={styles.formCard}>
+                <div style={{ textAlign: 'center', marginBottom: '1.75rem', paddingRight: '1.5rem' }}>
+                  <span className="eyebrow">Participate</span>
+                  <h2 id="log-deed-modal-title">Be the Light. Log Your Good Deed.</h2>
+                  <p style={{ margin: 0 }}>
+                    Participation is free and requires no membership, login, or personal contact details.
+                  </p>
+                </div>
 
               <form onSubmit={handleSubmit} style={styles.form} noValidate>
                 {/* Honeypot anti-bot field */}
@@ -342,6 +410,11 @@ export function LightUpAustraliaPage() {
                     </span>
                     <span style={{ ...styles.helper, flexShrink: 0 }}>{description.length} / 280</span>
                   </div>
+                  {descriptionHasProfanity && (
+                    <div role="alert" style={styles.errorBox}>
+                      {PROFANITY_ERROR_MESSAGE}
+                    </div>
+                  )}
                 </div>
 
                 {error && (
@@ -350,7 +423,12 @@ export function LightUpAustraliaPage() {
                   </div>
                 )}
 
-                <button type="submit" disabled={submitting} className="btn btn-primary btn-lg" style={{ width: '100%' }}>
+                <button
+                  type="submit"
+                  disabled={submitting || descriptionHasProfanity}
+                  className="btn btn-primary btn-lg"
+                  style={{ width: '100%' }}
+                >
                   {submitting ? 'Logging Your Good Deed...' : 'Log My Good Deed & Light Up Australia'}
                 </button>
 
@@ -361,7 +439,8 @@ export function LightUpAustraliaPage() {
             </div>
           )}
         </div>
-      </section>
+      </div>
+      )}
 
       {/* Soft Sunlight Footer Banner */}
       <section className="section-sunlight" style={{ padding: '2.75rem 0', textAlign: 'center' }}>
@@ -394,12 +473,59 @@ const styles: Record<string, CSSProperties> = {
     flexWrap: 'wrap',
     gap: '0.5rem',
   },
+  mapActionRow: {
+    display: 'flex',
+    justifyContent: 'center',
+    margin: '1.5rem 0 0.25rem',
+  },
+  modalBackdrop: {
+    position: 'fixed',
+    inset: 0,
+    zIndex: 1000,
+    backgroundColor: 'rgba(7, 30, 36, 0.78)',
+    backdropFilter: 'blur(4px)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '1.25rem',
+    overflowY: 'auto',
+  },
+  modalPanel: {
+    position: 'relative',
+    width: '100%',
+    maxWidth: 640,
+    maxHeight: '90vh',
+    overflowY: 'auto',
+    backgroundColor: 'var(--pure-white)',
+    borderRadius: 'var(--radius-lg)',
+    boxShadow: '0 24px 60px rgba(0, 0, 0, 0.35)',
+  },
+  modalCloseBtn: {
+    position: 'absolute',
+    top: '0.9rem',
+    right: '0.9rem',
+    width: 36,
+    height: 36,
+    borderRadius: '999px',
+    border: '1px solid var(--border-subtle)',
+    backgroundColor: 'var(--pure-white)',
+    color: 'var(--deep-teal)',
+    fontSize: '1.35rem',
+    lineHeight: 1,
+    cursor: 'pointer',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
   formCard: {
     padding: '2rem',
   },
   confirmCard: {
     textAlign: 'center',
     padding: '2.75rem 1.75rem',
+    backgroundColor: 'var(--warm-ivory)',
+    borderRadius: 'var(--radius-lg)',
   },
   form: {
     display: 'flex',

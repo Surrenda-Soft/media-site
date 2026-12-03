@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useCampaign } from '../context/CampaignContext';
 import { AUSTRALIA_STATE_SHAPES, projectLatLng } from '../data/australiaMapPaths';
 import { AUSTRALIAN_STATES } from '../data/australianLocations';
@@ -7,12 +7,14 @@ interface AustraliaMapProps {
   compact?: boolean;
   showStateSummary?: boolean;
   showRecentDeeds?: boolean;
+  mapAction?: ReactNode;
 }
 
 export function AustraliaMap({
   compact = false,
   showStateSummary = false,
   showRecentDeeds = false,
+  mapAction,
 }: AustraliaMapProps) {
   const { store, aggregates, stats, recentDeeds, isLiveFirebase, recentlyIlluminatedId } = useCampaign();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -241,6 +243,8 @@ export function AustraliaMap({
         )}
       </div>
 
+      {mapAction}
+
       {/* National Participation Counters */}
       <div style={styles.statsGrid}>
         <div style={styles.statCard}>
@@ -275,7 +279,7 @@ export function AustraliaMap({
           </h3>
           {recentDeeds.length === 0 ? (
             <p style={{ margin: 0, fontSize: '0.92rem', color: 'rgba(255,255,255,0.78)' }}>
-              No good deeds logged yet — be the first to log a good deed below and light up your community.
+              No good deeds logged yet — be the first to log a good deed and light up your community.
             </p>
           ) : (
             <div style={styles.deedFeedGrid}>

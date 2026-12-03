@@ -1,4 +1,5 @@
 import { AUSTRALIAN_LOCATIONS, resolveLocation, type AustralianState } from '../data/australianLocations.ts';
+import { containsProfanity, findProfanityInFields, PROFANITY_ERROR_MESSAGE } from './profanityFilter.ts';
 import type {
   CampaignResource,
   CampaignSettings,
@@ -444,6 +445,9 @@ export async function submitGoodDeedToStore(
   }
 
   const cleanDescription = input.description?.trim().slice(0, 280);
+  if (containsProfanity(cleanDescription)) {
+    return { ok: false, error: PROFANITY_ERROR_MESSAGE };
+  }
 
   const submission: GoodDeedSubmission = {
     id: `gd-${now}-${Math.random().toString(36).slice(2, 7)}`,
@@ -511,6 +515,17 @@ export async function submitEnquiryToStore(
   }
   if (!input.consentAccepted) {
     return { ok: false, error: 'Please accept the privacy policy consent notice to continue.' };
+  }
+  if (
+    findProfanityInFields([
+      input.fullName,
+      input.organisation,
+      input.position,
+      input.message,
+      input.statementText,
+    ])
+  ) {
+    return { ok: false, error: PROFANITY_ERROR_MESSAGE };
   }
 
   const enquiry: ContactEnquiry = {
