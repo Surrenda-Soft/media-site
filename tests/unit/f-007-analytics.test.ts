@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getMeasurementId, trackEvent, trackPageView } from '../../src/services/analytics.ts';
+import { getMeasurementId, initAnalytics, trackEvent, trackPageView } from '../../src/services/analytics.ts';
 
 test('getMeasurementId validates G-XXXXXXXXXX format and rejects empty or invalid values', () => {
   assert.equal(getMeasurementId({ VITE_FIREBASE_MEASUREMENT_ID: 'G-FTSF36PD4P' }), 'G-FTSF36PD4P');
@@ -56,5 +56,59 @@ test('trackEvent forwards typed events and safely no-ops when gtag is absent', (
     assert.deepEqual(calls[1], ['event', 'social_card_download', { design: 'bondi', format: 'square' }]);
   } finally {
     g.gtag = prevGtag;
+  }
+});
+
+test('initAnalytics defines gtag pushing native Arguments objects into dataLayer', () => {
+  const g = globalThis as Record<string, unknown>;
+  const prevWindow = g.window;
+  const prevDocument = g.document;
+  const appended: Array<{ src: string; async: boolean; attrs: Record<string, string> }> = [];
+  const win: Record<string, unknown> = {};
+
+  g.window = win;
+  g.document = {
+    querySelector: () => null,
+    createElement: () => {
+      const attrs: Record<string, string> = {};
+      const el = {
+        async: false,
+        src: '',
+        attrs,
+        setAttribute: (k: string, v: string) => {
+          attrs[k] = v;
+        },
+      };
+      return el;
+    },
+    head: {
+      appendChild: (el: { src: string; async: boolean; attrs: Record<string, string> }) => {
+        appended.push(el);
+      },
+    },
+  };
+
+  try {
+    const initialized = initAnalytics('G-FTSF36PD4P');
+    assert.equal(initialized, true);
+    assert.equal(appended.length, 1);
+    assert.equal(
+      appended[0].src,
+      'https://www.googletagmanager.com/gtag/js?id=G-FTSF36PD4P',
+    );
+    assert.ok(Array.isArray(win.dataLayer));
+    const dl = win.dataLayer as unknown[];
+    assert.equal(dl.length, 2);
+    for (const entry of dl) {
+      assert.equal(Object.prototype.toString.call(entry), '[object Arguments]');
+    }
+    assert.equal((dl[0] as IArguments)[0], 'js');
+    assert.equal((dl[1] as IArguments)[0], 'config');
+    assert.equal((dl[1] as IArguments)[1], 'G-FTSF36PD4P');
+  } finally {
+    if (prevWindow === undefined) delete g.window;
+    else g.window = prevWindow;
+    if (prevDocument === undefined) delete g.document;
+    else g.document = prevDocument;
   }
 });

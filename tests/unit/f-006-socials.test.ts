@@ -48,8 +48,8 @@ test('buildSocialShareLinks returns 6 encoded platform share links', () => {
   }
   assert.ok(links[1].href.includes(encodeURIComponent('#GoodDeedDay')));
 
-  const shareUrl = getSocialSharePageUrl('bondi', 'https://good-deed-day-au.web.app');
-  assert.equal(shareUrl, 'https://good-deed-day-au.web.app/share/bondi.html');
+  const shareUrl = getSocialSharePageUrl('bondi', 'https://gooddeed.day');
+  assert.equal(shareUrl, 'https://gooddeed.day/share/bondi.html');
   const targetedLinks = buildSocialShareLinks(DEFAULT_SOCIAL_CAPTION, shareUrl);
   assert.ok(targetedLinks[0].href.includes(encodeURIComponent(shareUrl))); // Facebook
   assert.ok(targetedLinks[2].href.includes(encodeURIComponent(shareUrl))); // LinkedIn

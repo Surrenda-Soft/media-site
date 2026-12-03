@@ -39,8 +39,10 @@ export function initAnalytics(measurementId: string | null = getMeasurementId())
     win.dataLayer = [];
   }
   if (typeof win.gtag !== 'function') {
-    win.gtag = (...args: unknown[]) => {
-      win.dataLayer?.push(args);
+    win.gtag = function gtag() {
+      // gtag.js requires the native Arguments object (not a plain Array) in dataLayer
+      // eslint-disable-next-line prefer-rest-params
+      win.dataLayer?.push(arguments);
     };
   }
 

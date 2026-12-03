@@ -36,7 +36,7 @@ jobs:
       VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID || '1:613185476358:web:ab237286262a0db687f087' }}
       VITE_FIREBASE_MEASUREMENT_ID: ${{ vars.VITE_FIREBASE_MEASUREMENT_ID || 'G-FTSF36PD4P' }}
       VITE_CAMPAIGN_YEAR: ${{ vars.VITE_CAMPAIGN_YEAR || '2026' }}
-      VITE_SITE_URL: ${{ vars.VITE_SITE_URL || 'https://good-deed-day-au.web.app' }}
+      VITE_SITE_URL: ${{ vars.VITE_SITE_URL || 'https://gooddeed.day' }}
     outputs:
       targets: ${{ steps.detect.outputs.targets }}
     steps:

@@ -6,9 +6,9 @@ Store durable planning notes for product slices here as markdown files.
 |------------|---------|
 | Filename | `docs/plans/YYYYMMDD-HHMM-<kebab-slug>.md` |
 | Contents | Header (`Status`, `Date`, `Feature`), `## User Story` (Connextra), `## Acceptance Criteria` (`N.1`, `N.2`, ...), `## Contract`, `## Verification Commands` |
-| Rules | [docs/FEATURE-PLANNING.md](../FEATURE-PLANNING.md) |
+| Rules | `.dev-console/project-rules.md` and `dev-console` MCP `get_task_rules` (`phase: "planning"`) |
 
-**All future plans** use the stamped filename above. When a slice ships, promote the story and ACs into `tests/acceptance/F-NNN-*.md` per [FEATURE-FILE-CONTRACT.md](../FEATURE-FILE-CONTRACT.md) and mark `- **Status:** Complete` rather than deleting plan history.
+**All future plans** use the stamped filename above. When a slice ships, promote the story and ACs into `tests/acceptance/F-NNN-*.md` using the `dev-console` MCP `scaffold_artifact` and `validate_artifact` tools (with test proofs under `tests/unit/`, `tests/integ/`, or `tests/uat/`), and mark `- **Status:** Complete` rather than deleting plan history.
 
 ## Plan Index
 

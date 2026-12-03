@@ -103,7 +103,7 @@ export const SOCIAL_FORMATS: Record<SocialFormatId, SocialFormat> = {
   },
 };
 
-export const DEFAULT_SITE_ORIGIN = 'https://good-deed-day-au.web.app';
+export const DEFAULT_SITE_ORIGIN = 'https://gooddeed.day';
 
 export const DEFAULT_SOCIAL_CAPTION =
   'I did a good deed today for Good Deed Day. Do one too and help light up Australia on 14 December. #GoodDeedDay gooddeed.day';
