@@ -21,6 +21,7 @@ export const SITE_CONTENT_CACHE_TTL_MS = 60 * 1000; // 60 seconds
 export interface FirebaseRuntimeConfig {
   projectId: string;
   apiKey: string;
+  firestoreEmulatorHost?: string;
 }
 
 export interface MapSnapshotDocument {
@@ -67,7 +68,8 @@ export function getFirebaseConfig(
   const projectId = env.VITE_FIREBASE_PROJECT_ID?.trim();
   const apiKey = env.VITE_FIREBASE_API_KEY?.trim();
   if (!projectId || !apiKey) return null;
-  return { projectId, apiKey };
+  const firestoreEmulatorHost = env.VITE_FIREBASE_FIRESTORE_EMULATOR_HOST?.trim();
+  return firestoreEmulatorHost ? { projectId, apiKey, firestoreEmulatorHost } : { projectId, apiKey };
 }
 
 export function encodeFirestoreValue(value: unknown): FirestoreValue {
@@ -221,8 +223,11 @@ export function mapSnapshotToDashboard(snapshot: MapSnapshotDocument): {
   };
 }
 
-function firestoreDocUrl(config: FirebaseRuntimeConfig, path: string): string {
-  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(config.projectId)}/databases/(default)/documents/${path}?key=${encodeURIComponent(config.apiKey)}`;
+export function firestoreDocUrl(config: FirebaseRuntimeConfig, path: string): string {
+  const origin = config.firestoreEmulatorHost
+    ? `http://${config.firestoreEmulatorHost}`
+    : 'https://firestore.googleapis.com';
+  return `${origin}/v1/projects/${encodeURIComponent(config.projectId)}/databases/(default)/documents/${path}?key=${encodeURIComponent(config.apiKey)}`;
 }
 
 function buildHeaders(appCheckToken?: string): Record<string, string> {
@@ -349,8 +354,53 @@ export async function publishSiteContentSnapshot(
   clearCachedSnapshot('gdd-snapshot-site-content');
 }
 
-function firestoreRunQueryUrl(config: FirebaseRuntimeConfig): string {
-  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(config.projectId)}/databases/(default)/documents:runQuery?key=${encodeURIComponent(config.apiKey)}`;
+export async function fetchAdminDraftsSnapshot(
+  config: FirebaseRuntimeConfig,
+  idToken: string
+): Promise<SiteContentSnapshotDocument | null> {
+  const res = await fetch(firestoreDocUrl(config, 'campaignSettings/admin-drafts'), {
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`Failed to fetch admin drafts snapshot (${res.status})`);
+  }
+  const raw = (await res.json()) as { fields?: Record<string, FirestoreValue> };
+  return decodeFirestoreDocument<SiteContentSnapshotDocument>(raw);
+}
+
+export async function saveAdminDraftsSnapshot(
+  config: FirebaseRuntimeConfig,
+  idToken: string,
+  snapshot: SiteContentSnapshotDocument
+): Promise<void> {
+  const fields: Record<string, FirestoreValue> = {};
+  for (const [k, v] of Object.entries(snapshot)) {
+    if (v !== undefined) {
+      fields[k] = encodeFirestoreValue(v);
+    }
+  }
+  const res = await fetch(firestoreDocUrl(config, 'campaignSettings/admin-drafts'), {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ fields }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to save admin drafts snapshot (${res.status})`);
+  }
+}
+
+export function firestoreRunQueryUrl(config: FirebaseRuntimeConfig): string {
+  const origin = config.firestoreEmulatorHost
+    ? `http://${config.firestoreEmulatorHost}`
+    : 'https://firestore.googleapis.com';
+  return `${origin}/v1/projects/${encodeURIComponent(config.projectId)}/databases/(default)/documents:runQuery?key=${encodeURIComponent(config.apiKey)}`;
 }
 
 function extractDocId(name: string | undefined): string {

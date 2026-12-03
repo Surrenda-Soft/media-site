@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "good-deed-day-au"
+    "default": "good-deed-day-au",
+    "staging": "good-deed-day-au-staging"
   }
 }

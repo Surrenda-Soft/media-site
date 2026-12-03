@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5175';
+
 export default defineConfig({
   testDir: './tests/uat',
   timeout: 60_000,
@@ -7,7 +9,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:5175',
+    baseURL,
     trace: 'on-first-retry',
   },
   projects: [
@@ -16,10 +18,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    command: 'npm run dev -- --port 5175 --strictPort --bypass-lock',
-    url: 'http://localhost:5175',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: process.env.PLAYWRIGHT_BASE_URL
+    ? undefined
+    : {
+        command: 'npm run dev -- --port 5175 --strictPort --bypass-lock',
+        url: 'http://localhost:5175',
+        reuseExistingServer: !process.env.CI,
+        timeout: 60_000,
+      },
 });

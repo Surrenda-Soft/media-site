@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react';
 import {
   LockIcon,
   PlusIcon,
@@ -9,13 +9,25 @@ import {
   UploadIcon,
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
-import { getAllLoadedLocations } from '../data/australianLocations';
+import { getAllLoadedLocations, getLocationById } from '../data/australianLocations';
 import { isSafeHttpUrl } from '../services/campaignRepository';
 import { getFirebaseConfig } from '../services/firebaseSnapshotAdapter';
 import { toEmbedVideoUrl, uploadCmsAsset } from '../services/mediaUpload';
-import type { CampaignResource, MediaCoverageItem, PublicationStatus } from '../types/campaign';
+import type { CampaignResource, MediaCoverageItem, ModerationStatus, PublicationStatus } from '../types/campaign';
 
 type AdminTab = 'settings' | 'supporters' | 'media' | 'resources' | 'deeds' | 'enquiries';
+
+type ToastState = {
+  message: string;
+  type: 'success' | 'error';
+} | null;
+
+type ConfirmDialogState = {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  onConfirm: () => Promise<void> | void;
+} | null;
 
 const TABS: ReadonlyArray<{ id: AdminTab; label: string }> = [
   { id: 'settings', label: 'Settings & Video' },
@@ -44,6 +56,8 @@ const COVERAGE_TYPES: readonly MediaCoverageItem['mediaType'][] = [
   'Video',
 ];
 
+const getTodayIsoDate = () => new Date().toISOString().slice(0, 10);
+
 export function AdminPage() {
   const {
     store,
@@ -51,6 +65,8 @@ export function AdminPage() {
     stats,
     isLiveFirebase,
     adminSession,
+    hasUnsavedChanges,
+    unsavedChangeCount,
     signIn,
     signOut,
     setDemoMode,
@@ -59,18 +75,23 @@ export function AdminPage() {
     moderateSubmission,
     deleteSubmission,
     addStatement,
+    updateStatement,
     setStatementStatus,
     deleteStatement,
     addOrganisation,
+    updateOrganisation,
     setOrganisationStatus,
     deleteOrganisation,
     addMediaRelease,
+    updateMediaRelease,
     setMediaReleaseStatus,
     deleteMediaRelease,
     addMediaCoverage,
+    updateMediaCoverage,
     setMediaCoverageStatus,
     deleteMediaCoverage,
     addResource,
+    updateResource,
     setResourceStatus,
     deleteResource,
     publishLiveSnapshot,
@@ -82,11 +103,27 @@ export function AdminPage() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
 
-  const [publishStatus, setPublishStatus] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
-  const [formNotice, setFormNotice] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const cancelDialogBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const [busyDeedIds, setBusyDeedIds] = useState<Record<string, boolean>>({});
+
+  const tabRefs = useRef<Record<AdminTab, HTMLButtonElement | null>>({
+    settings: null,
+    supporters: null,
+    media: null,
+    resources: null,
+    deeds: null,
+    enquiries: null,
+  });
 
   // Organisation form state
+  const [editingOrgId, setEditingOrgId] = useState<string | null>(null);
   const [orgName, setOrgName] = useState('');
   const [orgCategory, setOrgCategory] = useState('Community Organisation');
   const [orgWebsite, setOrgWebsite] = useState('');
@@ -95,6 +132,7 @@ export function AdminPage() {
   const [orgUploading, setOrgUploading] = useState(false);
 
   // Statement of Support form state
+  const [editingStmtId, setEditingStmtId] = useState<string | null>(null);
   const [stmtName, setStmtName] = useState('');
   const [stmtPosition, setStmtPosition] = useState('');
   const [stmtOrg, setStmtOrg] = useState('');
@@ -104,21 +142,24 @@ export function AdminPage() {
   const [stmtUploading, setStmtUploading] = useState(false);
 
   // Media Release form state
+  const [editingRelId, setEditingRelId] = useState<string | null>(null);
   const [relTitle, setRelTitle] = useState('');
-  const [relDate, setRelDate] = useState('2026-12-03');
+  const [relDate, setRelDate] = useState(getTodayIsoDate);
   const [relSummary, setRelSummary] = useState('');
   const [relContent, setRelContent] = useState('');
   const [relStatus, setRelStatus] = useState<PublicationStatus>('published');
 
   // Media Coverage form state
+  const [editingCovId, setEditingCovId] = useState<string | null>(null);
   const [covTitle, setCovTitle] = useState('');
   const [covOrg, setCovOrg] = useState('');
-  const [covDate, setCovDate] = useState('2026-12-03');
+  const [covDate, setCovDate] = useState(getTodayIsoDate);
   const [covType, setCovType] = useState<MediaCoverageItem['mediaType']>('Television');
   const [covUrl, setCovUrl] = useState('');
   const [covStatus, setCovStatus] = useState<PublicationStatus>('published');
 
   // Resource / Video form state
+  const [editingResId, setEditingResId] = useState<string | null>(null);
   const [resTitle, setResTitle] = useState('');
   const [resCategory, setResCategory] = useState<CampaignResource['category']>('Videos');
   const [resDesc, setResDesc] = useState('');
@@ -130,9 +171,94 @@ export function AdminPage() {
 
   const isFirebaseConfigured = Boolean(getFirebaseConfig());
 
-  const notify = (msg: string) => {
-    setFormNotice(msg);
-    setTimeout(() => setFormNotice(null), 4000);
+  const notify = (message: string, type: 'success' | 'error' = 'success') => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast({ message, type });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 5000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!adminSession || !hasUnsavedChanges) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [adminSession, hasUnsavedChanges]);
+
+  useEffect(() => {
+    if (!confirmDialog) return;
+    cancelDialogBtnRef.current?.focus();
+    const handleKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape' && !confirmBusy) {
+        setConfirmDialog(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [confirmDialog, confirmBusy]);
+
+  const resetOrgForm = () => {
+    setEditingOrgId(null);
+    setOrgName('');
+    setOrgCategory('Community Organisation');
+    setOrgWebsite('');
+    setOrgLogoUrl('');
+    setOrgStatus('published');
+  };
+
+  const resetStmtForm = () => {
+    setEditingStmtId(null);
+    setStmtName('');
+    setStmtPosition('');
+    setStmtOrg('');
+    setStmtText('');
+    setStmtPhotoUrl('');
+    setStmtStatus('published');
+  };
+
+  const resetRelForm = () => {
+    setEditingRelId(null);
+    setRelTitle('');
+    setRelDate(getTodayIsoDate());
+    setRelSummary('');
+    setRelContent('');
+    setRelStatus('published');
+  };
+
+  const resetCovForm = () => {
+    setEditingCovId(null);
+    setCovTitle('');
+    setCovOrg('');
+    setCovDate(getTodayIsoDate());
+    setCovType('Television');
+    setCovUrl('');
+    setCovStatus('published');
+  };
+
+  const resetResForm = () => {
+    setEditingResId(null);
+    setResTitle('');
+    setResCategory('Videos');
+    setResDesc('');
+    setResFormat('Video');
+    setResUrl('');
+    setResFilename('');
+    setResStatus('published');
   };
 
   const handleLogin = async (e: FormEvent) => {
@@ -148,12 +274,30 @@ export function AdminPage() {
     setLoginPassword('');
   };
 
+  const handleSignOutClick = () => {
+    if (!hasUnsavedChanges) {
+      signOut();
+      return;
+    }
+    setConfirmDialog({
+      title: 'Unsaved Changes',
+      message: `You have ${unsavedChangeCount} unsaved change${unsavedChangeCount === 1 ? '' : 's'} that have not been published. Sign out anyway?`,
+      confirmLabel: 'Sign Out',
+      onConfirm: () => {
+        signOut();
+      },
+    });
+  };
+
   const handlePublishSnapshot = async () => {
     setPublishing(true);
-    setPublishStatus(null);
     const res = await publishLiveSnapshot();
     setPublishing(false);
-    setPublishStatus(res.ok ? 'Published publicSnapshots/site-content.' : res.error);
+    if (res.ok) {
+      notify('Published publicSnapshots/site-content.', 'success');
+    } else {
+      notify(res.error, 'error');
+    }
   };
 
   const handleOrgLogoUpload = async (file: File | undefined) => {
@@ -162,7 +306,7 @@ export function AdminPage() {
     const res = await uploadCmsAsset(file, 'logos', adminSession);
     setOrgUploading(false);
     if (!res.ok) {
-      notify(res.error);
+      notify(res.error, 'error');
       return;
     }
     setOrgLogoUrl(res.url);
@@ -175,7 +319,7 @@ export function AdminPage() {
     const res = await uploadCmsAsset(file, 'photos', adminSession);
     setStmtUploading(false);
     if (!res.ok) {
-      notify(res.error);
+      notify(res.error, 'error');
       return;
     }
     setStmtPhotoUrl(res.url);
@@ -188,7 +332,7 @@ export function AdminPage() {
     const res = await uploadCmsAsset(file, 'resources', adminSession);
     setResUploading(false);
     if (!res.ok) {
-      notify(res.error);
+      notify(res.error, 'error');
       return;
     }
     setResUrl(res.url);
@@ -197,10 +341,68 @@ export function AdminPage() {
     notify(`Uploaded asset (${res.fileFormat}).`);
   };
 
+  const handleModerateDeed = async (id: string, status: ModerationStatus) => {
+    setBusyDeedIds((prev) => ({ ...prev, [id]: true }));
+    const res = await moderateSubmission(id, status);
+    setBusyDeedIds((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    if (res.ok) {
+      notify(`Good deed ${status === 'approved' ? 'approved' : 'hidden'}.`);
+    } else {
+      notify(res.error, 'error');
+    }
+  };
+
+  const handleConfirmDeleteDeed = async (id: string) => {
+    setBusyDeedIds((prev) => ({ ...prev, [id]: true }));
+    const res = await deleteSubmission(id);
+    setBusyDeedIds((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    if (res.ok) {
+      notify('Good deed permanently deleted.');
+    } else {
+      notify(res.error, 'error');
+    }
+  };
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const currentIndex = TABS.findIndex((t) => t.id === activeTab);
+    if (currentIndex === -1) return;
+    let nextIndex: number | null = null;
+    if (e.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % TABS.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + TABS.length) % TABS.length;
+    }
+    if (nextIndex !== null) {
+      e.preventDefault();
+      const nextTab = TABS[nextIndex];
+      setActiveTab(nextTab.id);
+      tabRefs.current[nextTab.id]?.focus();
+    }
+  };
+
+  const executeConfirmDialog = async () => {
+    if (!confirmDialog || confirmBusy) return;
+    setConfirmBusy(true);
+    try {
+      await confirmDialog.onConfirm();
+    } finally {
+      setConfirmBusy(false);
+      setConfirmDialog(null);
+    }
+  };
+
   // Signed-Out Gate
   if (!adminSession) {
     return (
-      <div>
+      <div className="admin-console">
         <section className="section-ivory" style={{ padding: '3.5rem 0' }}>
           <div className="container-narrow" style={{ textAlign: 'center' }}>
             <div style={styles.lockBadge}>
@@ -275,17 +477,24 @@ export function AdminPage() {
   const embedPreview = toEmbedVideoUrl(store.settings.storyVideoUrl);
 
   return (
-    <div>
-      {/* Signed-In Header */}
-      <section className="section-ivory" style={{ padding: '2.5rem 0' }}>
+    <div className="admin-console">
+      {/* Sticky Top Admin Action Bar */}
+      <div style={styles.stickyActionBar}>
         <div className="container">
           <div style={styles.adminTopBar}>
-            <div>
-              <span className="badge badge-provisional">
-                {adminSession.mode === 'firebase' ? 'Live Admin Console' : 'Local Admin Console'}
-              </span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+                <span className="badge badge-provisional">
+                  {adminSession.mode === 'firebase' ? 'Live Admin Console' : 'Local Admin Console'}
+                </span>
+                {hasUnsavedChanges && (
+                  <span className="badge badge-provisional" style={styles.unsavedBadge}>
+                    Unsaved changes ({unsavedChangeCount})
+                  </span>
+                )}
+              </div>
               <h1 style={{ marginTop: '0.6rem', marginBottom: '0.25rem' }}>Campaign Content & Moderation</h1>
-              <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--slate-teal)' }}>
+              <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--slate-teal)', overflowWrap: 'anywhere' }}>
                 Signed in as <strong>{adminSession.email}</strong> ({adminSession.role})
               </p>
             </div>
@@ -300,31 +509,36 @@ export function AdminPage() {
                   {publishing ? 'Publishing...' : 'Save & Publish changes'}
                 </button>
               )}
-              <button type="button" onClick={signOut} className="btn btn-secondary btn-sm">
+              <button type="button" onClick={handleSignOutClick} className="btn btn-secondary btn-sm">
                 <LockIcon size={15} />
                 Sign Out
               </button>
             </div>
           </div>
-          {publishStatus && (
-            <p role="status" style={{ marginTop: '0.75rem', fontWeight: 600, color: 'var(--deep-teal)' }}>
-              {publishStatus}
-            </p>
-          )}
-          {formNotice && (
-            <p role="status" style={{ marginTop: '0.75rem', fontWeight: 600, color: 'var(--deep-teal)' }}>
-              {formNotice}
-            </p>
-          )}
+        </div>
+      </div>
 
-          {/* Navigation Tabs */}
-          <div style={styles.tabBar} role="tablist" aria-label="Admin sections">
+      {/* Navigation Tabs */}
+      <section className="section-ivory" style={{ padding: '1.25rem 0' }}>
+        <div className="container">
+          <div
+            style={styles.tabBar}
+            role="tablist"
+            aria-label="Admin sections"
+            onKeyDown={handleTabKeyDown}
+          >
             {TABS.map((tab) => (
               <button
                 key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[tab.id] = el;
+                }}
+                id={`admin-tab-${tab.id}`}
                 type="button"
                 role="tab"
                 aria-selected={activeTab === tab.id}
+                aria-controls={`admin-panel-${tab.id}`}
+                tabIndex={activeTab === tab.id ? 0 : -1}
                 onClick={() => setActiveTab(tab.id)}
                 className={activeTab === tab.id ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
               >
@@ -336,1082 +550,1384 @@ export function AdminPage() {
       </section>
 
       <section className="section section-white" style={{ paddingTop: '2.5rem' }}>
-        <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          {/* TAB 1: SETTINGS & VIDEO */}
-          {activeTab === 'settings' && (
-            <>
-              <div className="grid-2">
-                <div className="card">
-                  <div style={styles.cardTitleRow}>
-                    <SettingsIcon size={20} color="#073E48" />
-                    <h3 style={{ margin: 0 }}>Launch & Section Visibility</h3>
-                  </div>
-                  <div style={styles.form}>
-                    <label style={styles.toggleRow}>
-                      <input
-                        type="checkbox"
-                        checked={store.settings.showUnderConstructionBanner}
-                        onChange={(e) => updateSettings({ showUnderConstructionBanner: e.target.checked })}
-                      />
-                      <span>Show &ldquo;Under Construction&rdquo; banner across top of site</span>
-                    </label>
-                    <label style={styles.toggleRow}>
-                      <input
-                        type="checkbox"
-                        checked={store.settings.launchIsProvisional}
-                        onChange={(e) => updateSettings({ launchIsProvisional: e.target.checked })}
-                      />
-                      <span>Mark National Media Launch as Provisional</span>
-                    </label>
-                    <div className="grid-2">
-                      <div style={styles.fieldGroup}>
-                        <label htmlFor="set-launch-date" style={styles.label}>
-                          Launch Date
-                        </label>
+        <div className="container">
+          <div
+            role="tabpanel"
+            id={`admin-panel-${activeTab}`}
+            aria-labelledby={`admin-tab-${activeTab}`}
+            style={{ display: 'flex', flexDirection: 'column', gap: '2rem', minWidth: 0 }}
+          >
+            {/* TAB 1: SETTINGS & VIDEO */}
+            {activeTab === 'settings' && (
+              <>
+                <div className="grid-2">
+                  <div className="card">
+                    <div style={styles.cardTitleRow}>
+                      <SettingsIcon size={20} color="#073E48" />
+                      <h3 style={{ margin: 0 }}>Launch & Section Visibility</h3>
+                    </div>
+                    <div style={styles.form}>
+                      <label style={styles.toggleRow}>
                         <input
-                          id="set-launch-date"
-                          type="text"
-                          value={store.settings.launchDateLabel}
-                          onChange={(e) => updateSettings({ launchDateLabel: e.target.value })}
-                          style={styles.input}
+                          type="checkbox"
+                          checked={store.settings.showUnderConstructionBanner}
+                          onChange={(e) => updateSettings({ showUnderConstructionBanner: e.target.checked })}
                         />
-                      </div>
-                      <div style={styles.fieldGroup}>
-                        <label htmlFor="set-launch-time" style={styles.label}>
-                          Launch Time
-                        </label>
+                        <span>Show &ldquo;Under Construction&rdquo; banner across top of site</span>
+                      </label>
+                      <label style={styles.toggleRow}>
                         <input
-                          id="set-launch-time"
-                          type="text"
-                          value={store.settings.launchTimeLabel}
-                          onChange={(e) => updateSettings({ launchTimeLabel: e.target.value })}
-                          style={styles.input}
+                          type="checkbox"
+                          checked={store.settings.launchIsProvisional}
+                          onChange={(e) => updateSettings({ launchIsProvisional: e.target.checked })}
                         />
-                      </div>
-                    </div>
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="set-launch-loc" style={styles.label}>
-                        Launch Location
+                        <span>Mark National Media Launch as Provisional</span>
                       </label>
-                      <input
-                        id="set-launch-loc"
-                        type="text"
-                        value={store.settings.launchLocationLabel}
-                        onChange={(e) => updateSettings({ launchLocationLabel: e.target.value })}
-                        style={styles.input}
-                      />
-                    </div>
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="set-attribution" style={styles.label}>
-                        Footer Attribution
-                      </label>
-                      <input
-                        id="set-attribution"
-                        type="text"
-                        value={store.settings.initiatingAttribution}
-                        onChange={(e) => updateSettings({ initiatingAttribution: e.target.value })}
-                        style={styles.input}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="card">
-                  <div style={styles.cardTitleRow}>
-                    <ShieldIcon size={20} color="#073E48" />
-                    <h3 style={{ margin: 0 }}>Homepage Video & Social Links</h3>
-                  </div>
-                  <div style={styles.form}>
-                    <label style={styles.toggleRow}>
-                      <input
-                        type="checkbox"
-                        checked={store.settings.showStoryVideo}
-                        onChange={(e) => updateSettings({ showStoryVideo: e.target.checked })}
-                      />
-                      <span>Show Homepage §03 "The Good Deed Day Story" video section</span>
-                    </label>
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="set-video-url" style={styles.label}>
-                        YouTube or Vimeo URL
-                      </label>
-                      <input
-                        id="set-video-url"
-                        type="url"
-                        placeholder="https://www.youtube.com/watch?v=... or https://vimeo.com/..."
-                        value={store.settings.storyVideoUrl}
-                        onChange={(e) => updateSettings({ storyVideoUrl: e.target.value })}
-                        style={styles.input}
-                      />
-                      <span style={styles.helper}>
-                        {store.settings.storyVideoUrl.trim()
-                          ? embedPreview
-                            ? `Valid embed detected: ${embedPreview}`
-                            : 'Please enter a valid YouTube or Vimeo link.'
-                          : 'Paste any standard YouTube or Vimeo link; it converts to an embed automatically.'}
-                      </span>
-                    </div>
-
-                    <label style={styles.toggleRow}>
-                      <input
-                        type="checkbox"
-                        checked={store.settings.showSocialSection}
-                        onChange={(e) => updateSettings({ showSocialSection: e.target.checked })}
-                      />
-                      <span>Show Homepage §13 "Goodness in Action" social section</span>
-                    </label>
-                    <div className="grid-2">
-                      {(['facebook', 'instagram', 'linkedin', 'youtube'] as const).map((net) => (
-                        <div key={net} style={styles.fieldGroup}>
-                          <label htmlFor={`set-social-${net}`} style={styles.label}>
-                            {net.charAt(0).toUpperCase() + net.slice(1)} URL
+                      <div className="grid-2">
+                        <div style={styles.fieldGroup}>
+                          <label htmlFor="set-launch-date" style={styles.label}>
+                            Launch Date
                           </label>
                           <input
-                            id={`set-social-${net}`}
-                            type="url"
-                            placeholder={`https://${net}.com/...`}
-                            value={store.settings.socialLinks[net]}
-                            onChange={(e) =>
-                              updateSettings({
-                                socialLinks: { ...store.settings.socialLinks, [net]: e.target.value },
-                              })
-                            }
+                            id="set-launch-date"
+                            type="text"
+                            value={store.settings.launchDateLabel}
+                            onChange={(e) => updateSettings({ launchDateLabel: e.target.value })}
                             style={styles.input}
                           />
                         </div>
-                      ))}
+                        <div style={styles.fieldGroup}>
+                          <label htmlFor="set-launch-time" style={styles.label}>
+                            Launch Time
+                          </label>
+                          <input
+                            id="set-launch-time"
+                            type="text"
+                            value={store.settings.launchTimeLabel}
+                            onChange={(e) => updateSettings({ launchTimeLabel: e.target.value })}
+                            style={styles.input}
+                          />
+                        </div>
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="set-launch-loc" style={styles.label}>
+                          Launch Location
+                        </label>
+                        <input
+                          id="set-launch-loc"
+                          type="text"
+                          value={store.settings.launchLocationLabel}
+                          onChange={(e) => updateSettings({ launchLocationLabel: e.target.value })}
+                          style={styles.input}
+                        />
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="set-attribution" style={styles.label}>
+                          Footer Attribution
+                        </label>
+                        <input
+                          id="set-attribution"
+                          type="text"
+                          value={store.settings.initiatingAttribution}
+                          onChange={(e) => updateSettings({ initiatingAttribution: e.target.value })}
+                          style={styles.input}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="card">
+                    <div style={styles.cardTitleRow}>
+                      <ShieldIcon size={20} color="#073E48" />
+                      <h3 style={{ margin: 0 }}>Homepage Video & Social Links</h3>
+                    </div>
+                    <div style={styles.form}>
+                      <label style={styles.toggleRow}>
+                        <input
+                          type="checkbox"
+                          checked={store.settings.showStoryVideo}
+                          onChange={(e) => updateSettings({ showStoryVideo: e.target.checked })}
+                        />
+                        <span>Show Homepage §03 "The Good Deed Day Story" video section</span>
+                      </label>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="set-video-url" style={styles.label}>
+                          YouTube or Vimeo URL
+                        </label>
+                        <input
+                          id="set-video-url"
+                          type="url"
+                          placeholder="https://www.youtube.com/watch?v=... or https://vimeo.com/..."
+                          value={store.settings.storyVideoUrl}
+                          onChange={(e) => updateSettings({ storyVideoUrl: e.target.value })}
+                          style={styles.input}
+                        />
+                        <span style={styles.helper}>
+                          {store.settings.storyVideoUrl.trim()
+                            ? embedPreview
+                              ? `Valid embed detected: ${embedPreview}`
+                              : 'Please enter a valid YouTube or Vimeo link.'
+                            : 'Paste any standard YouTube or Vimeo link; it converts to an embed automatically.'}
+                        </span>
+                      </div>
+
+                      <label style={styles.toggleRow}>
+                        <input
+                          type="checkbox"
+                          checked={store.settings.showSocialSection}
+                          onChange={(e) => updateSettings({ showSocialSection: e.target.checked })}
+                        />
+                        <span>Show Homepage §13 "Goodness in Action" social section</span>
+                      </label>
+                      <div className="grid-2">
+                        {(['facebook', 'instagram', 'linkedin', 'youtube'] as const).map((net) => (
+                          <div key={net} style={styles.fieldGroup}>
+                            <label htmlFor={`set-social-${net}`} style={styles.label}>
+                              {net.charAt(0).toUpperCase() + net.slice(1)} URL
+                            </label>
+                            <input
+                              id={`set-social-${net}`}
+                              type="url"
+                              placeholder={`https://${net}.com/...`}
+                              value={store.settings.socialLinks[net]}
+                              onChange={(e) =>
+                                updateSettings({
+                                  socialLinks: { ...store.settings.socialLinks, [net]: e.target.value },
+                                })
+                              }
+                              style={styles.input}
+                            />
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
+                <div className="card">
+                  <h3>{isLiveFirebase ? 'Live Campaign & Firestore Overview' : 'Local Data & Firestore Overview (10 Collections)'}</h3>
+                  <p style={{ fontSize: '0.95rem' }}>
+                    Current map stats: <strong>{stats.totalDeeds}</strong> deeds across{' '}
+                    <strong>{stats.communitiesIlluminated}</strong> communities.
+                  </p>
+                  {!isLiveFirebase && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', marginBottom: '1.25rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => setDemoMode(!store.demoMode)}
+                        className="btn btn-primary btn-sm"
+                      >
+                        {store.demoMode ? 'Disable Demo Seed Data' : 'Enable Demo Seed Data'}
+                      </button>
+                      <button type="button" onClick={resetPrototypeData} className="btn btn-secondary btn-sm">
+                        Reset All Prototype Data
+                      </button>
+                    </div>
+                  )}
+                  <div className="grid-3">
+                    {[
+                      { name: 'GoodDeeds', count: store.userSubmissions.length, note: isLiveFirebase ? 'Recorded deeds' : 'Session submissions' },
+                      { name: 'GeographicAggregates', count: aggregates.length, note: 'Active illuminated localities' },
+                      { name: 'GeographicLocations', count: getAllLoadedLocations().length, note: 'Static AU localities (0 reads)' },
+                      { name: 'StatementsOfSupport', count: store.statements.length, note: 'Endorsements' },
+                      { name: 'SupportingOrganisations', count: store.organisations.length, note: 'Partner organisations' },
+                      { name: 'MediaReleases', count: store.mediaReleases.length, note: 'Releases' },
+                      { name: 'MediaCoverage', count: store.mediaCoverage.length, note: 'Press & interviews' },
+                      { name: 'CampaignResources', count: store.resources.length, note: 'Assets & videos' },
+                      { name: 'ContactEnquiries', count: store.enquiries.length, note: 'Received enquiries' },
+                      { name: 'CampaignSettings', count: 1, note: `Year ${store.settings.campaignYear}` },
+                    ].map((col) => (
+                      <div key={col.name} className="card-ivory" style={{ padding: '1rem' }}>
+                        <div style={{ fontWeight: 700, color: 'var(--deep-teal)' }}>{col.name}</div>
+                        <div style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0.25rem 0' }}>{col.count}</div>
+                        <div style={{ fontSize: '0.84rem', color: 'var(--slate-teal)' }}>{col.note}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* TAB 2: LOGOS & SUPPORTERS */}
+            {activeTab === 'supporters' && (
+              <div className="grid-2">
+                {/* Supporting Organisations */}
+                <div className="card">
+                  <h3>{editingOrgId ? 'Edit Supporting Organisation' : 'Add Supporting Organisation'}</h3>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!orgName.trim()) {
+                        notify('Organisation name is required.', 'error');
+                        return;
+                      }
+                      const payload = {
+                        name: orgName.trim(),
+                        category: orgCategory.trim() || 'Community',
+                        website: orgWebsite.trim() || undefined,
+                        logoUrl: orgLogoUrl.trim() || undefined,
+                        status: orgStatus,
+                      };
+                      if (editingOrgId) {
+                        updateOrganisation(editingOrgId, payload);
+                        resetOrgForm();
+                        notify('Supporting organisation updated.');
+                      } else {
+                        addOrganisation(payload);
+                        resetOrgForm();
+                        notify('Supporting organisation added.');
+                      }
+                    }}
+                    style={styles.form}
+                  >
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="org-name" style={styles.label}>
+                        Organisation Name *
+                      </label>
+                      <input
+                        id="org-name"
+                        type="text"
+                        required
+                        value={orgName}
+                        onChange={(e) => setOrgName(e.target.value)}
+                        style={styles.input}
+                      />
+                    </div>
+                    <div className="grid-2">
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="org-cat" style={styles.label}>
+                          Category
+                        </label>
+                        <input
+                          id="org-cat"
+                          type="text"
+                          value={orgCategory}
+                          onChange={(e) => setOrgCategory(e.target.value)}
+                          style={styles.input}
+                        />
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="org-status" style={styles.label}>
+                          Status
+                        </label>
+                        <select
+                          id="org-status"
+                          value={orgStatus}
+                          onChange={(e) => setOrgStatus(e.target.value as PublicationStatus)}
+                          style={styles.input}
+                        >
+                          <option value="published">Published</option>
+                          <option value="draft">Draft</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="org-website" style={styles.label}>
+                        Website URL (optional)
+                      </label>
+                      <input
+                        id="org-website"
+                        type="url"
+                        placeholder="https://example.org.au"
+                        value={orgWebsite}
+                        onChange={(e) => setOrgWebsite(e.target.value)}
+                        style={styles.input}
+                      />
+                    </div>
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="org-logo-file" style={styles.label}>
+                        Upload Logo (PNG, SVG, JPG, WebP) or Paste URL
+                      </label>
+                      <div style={styles.uploadRow}>
+                        <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
+                          <UploadIcon size={15} />
+                          {orgUploading ? 'Uploading...' : 'Choose Logo File'}
+                          <input
+                            id="org-logo-file"
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                            style={{ display: 'none' }}
+                            onChange={(e) => {
+                              void handleOrgLogoUpload(e.target.files?.[0]);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="https://... or uploaded automatically"
+                          value={orgLogoUrl}
+                          onChange={(e) => setOrgLogoUrl(e.target.value)}
+                          style={{ ...styles.input, flex: '1 1 180px', minWidth: 0 }}
+                        />
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <button type="submit" className="btn btn-primary btn-sm">
+                        {!editingOrgId && <PlusIcon size={16} />}
+                        {editingOrgId ? 'Save Changes' : 'Add Organisation'}
+                      </button>
+                      {editingOrgId && (
+                        <button type="button" onClick={resetOrgForm} className="btn btn-secondary btn-sm">
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                  </form>
+
+                  <div style={styles.itemList}>
+                    {store.organisations.map((org) => (
+                      <div key={org.id} style={styles.queueItem}>
+                        <div style={styles.queueItemContent}>
+                          <strong>{org.name}</strong> · <span className="badge badge-provisional">{org.status}</span>
+                          <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>{org.category}</div>
+                        </div>
+                        <div style={styles.queueActions}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingOrgId(org.id);
+                              setOrgName(org.name);
+                              setOrgCategory(org.category);
+                              setOrgWebsite(org.website ?? '');
+                              setOrgLogoUrl(org.logoUrl ?? '');
+                              setOrgStatus(org.status);
+                            }}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOrganisationStatus(org.id, org.status === 'published' ? 'draft' : 'published')
+                            }
+                            className="btn btn-secondary btn-sm"
+                          >
+                            {org.status === 'published' ? 'Unpublish' : 'Publish'}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete ${org.name}`}
+                            onClick={() =>
+                              setConfirmDialog({
+                                title: 'Delete Organisation',
+                                message: `Delete "${org.name}" from Supporting Organisations?`,
+                                confirmLabel: 'Confirm Delete',
+                                onConfirm: () => {
+                                  deleteOrganisation(org.id);
+                                  if (editingOrgId === org.id) resetOrgForm();
+                                  notify(`Deleted ${org.name}.`);
+                                },
+                              })
+                            }
+                            className="btn btn-secondary btn-sm"
+                          >
+                            <TrashIcon size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Statements of Support */}
+                <div className="card">
+                  <h3>{editingStmtId ? 'Edit Statement of Support' : 'Add Statement of Support'}</h3>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!stmtName.trim() || !stmtText.trim()) {
+                        notify('Leader name and statement text are required.', 'error');
+                        return;
+                      }
+                      const payload = {
+                        fullName: stmtName.trim(),
+                        position: stmtPosition.trim() || 'Community Leader',
+                        organisation: stmtOrg.trim() || 'Australia',
+                        statement: stmtText.trim(),
+                        photoUrl: stmtPhotoUrl.trim() || undefined,
+                        status: stmtStatus,
+                      };
+                      if (editingStmtId) {
+                        updateStatement(editingStmtId, payload);
+                        resetStmtForm();
+                        notify('Statement of Support updated.');
+                      } else {
+                        addStatement(payload);
+                        resetStmtForm();
+                        notify('Statement of Support added.');
+                      }
+                    }}
+                    style={styles.form}
+                  >
+                    <div className="grid-2">
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="stmt-name" style={styles.label}>
+                          Full Name *
+                        </label>
+                        <input
+                          id="stmt-name"
+                          type="text"
+                          required
+                          value={stmtName}
+                          onChange={(e) => setStmtName(e.target.value)}
+                          style={styles.input}
+                        />
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="stmt-status" style={styles.label}>
+                          Status
+                        </label>
+                        <select
+                          id="stmt-status"
+                          value={stmtStatus}
+                          onChange={(e) => setStmtStatus(e.target.value as PublicationStatus)}
+                          style={styles.input}
+                        >
+                          <option value="published">Published</option>
+                          <option value="draft">Draft</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="grid-2">
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="stmt-pos" style={styles.label}>
+                          Position / Title
+                        </label>
+                        <input
+                          id="stmt-pos"
+                          type="text"
+                          value={stmtPosition}
+                          onChange={(e) => setStmtPosition(e.target.value)}
+                          style={styles.input}
+                        />
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="stmt-org" style={styles.label}>
+                          Organisation
+                        </label>
+                        <input
+                          id="stmt-org"
+                          type="text"
+                          value={stmtOrg}
+                          onChange={(e) => setStmtOrg(e.target.value)}
+                          style={styles.input}
+                        />
+                      </div>
+                    </div>
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="stmt-text" style={styles.label}>
+                        Statement *
+                      </label>
+                      <textarea
+                        id="stmt-text"
+                        rows={3}
+                        required
+                        value={stmtText}
+                        onChange={(e) => setStmtText(e.target.value)}
+                        style={styles.textarea}
+                      />
+                    </div>
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="stmt-photo-file" style={styles.label}>
+                        Headshot Photo (optional)
+                      </label>
+                      <div style={styles.uploadRow}>
+                        <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
+                          <UploadIcon size={15} />
+                          {stmtUploading ? 'Uploading...' : 'Upload Photo'}
+                          <input
+                            id="stmt-photo-file"
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            style={{ display: 'none' }}
+                            onChange={(e) => {
+                              void handleStmtPhotoUpload(e.target.files?.[0]);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="https://... or uploaded automatically"
+                          value={stmtPhotoUrl}
+                          onChange={(e) => setStmtPhotoUrl(e.target.value)}
+                          style={{ ...styles.input, flex: '1 1 180px', minWidth: 0 }}
+                        />
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <button type="submit" className="btn btn-primary btn-sm">
+                        {!editingStmtId && <PlusIcon size={16} />}
+                        {editingStmtId ? 'Save Changes' : 'Add Statement'}
+                      </button>
+                      {editingStmtId && (
+                        <button type="button" onClick={resetStmtForm} className="btn btn-secondary btn-sm">
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                  </form>
+
+                  <div style={styles.itemList}>
+                    {store.statements.map((st) => (
+                      <div key={st.id} style={styles.queueItem}>
+                        <div style={styles.queueItemContent}>
+                          <strong>{st.fullName}</strong> · <span className="badge badge-provisional">{st.status}</span>
+                          <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>
+                            {st.position} · {st.organisation}
+                          </div>
+                        </div>
+                        <div style={styles.queueActions}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingStmtId(st.id);
+                              setStmtName(st.fullName);
+                              setStmtPosition(st.position);
+                              setStmtOrg(st.organisation);
+                              setStmtText(st.statement);
+                              setStmtPhotoUrl(st.photoUrl ?? '');
+                              setStmtStatus(st.status);
+                            }}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStatementStatus(st.id, st.status === 'published' ? 'draft' : 'published')
+                            }
+                            className="btn btn-secondary btn-sm"
+                          >
+                            {st.status === 'published' ? 'Unpublish' : 'Publish'}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete statement by ${st.fullName}`}
+                            onClick={() =>
+                              setConfirmDialog({
+                                title: 'Delete Statement',
+                                message: `Delete the statement by ${st.fullName}?`,
+                                confirmLabel: 'Confirm Delete',
+                                onConfirm: () => {
+                                  deleteStatement(st.id);
+                                  if (editingStmtId === st.id) resetStmtForm();
+                                  notify(`Deleted statement by ${st.fullName}.`);
+                                },
+                              })
+                            }
+                            className="btn btn-secondary btn-sm"
+                          >
+                            <TrashIcon size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: MEDIA & PRESS */}
+            {activeTab === 'media' && (
+              <div className="grid-2">
+                <div className="card">
+                  <h3>{editingRelId ? 'Edit Media Release' : 'Add Media Release'}</h3>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!relTitle.trim() || !relSummary.trim() || !relContent.trim()) {
+                        notify('Title, summary, and full content are required.', 'error');
+                        return;
+                      }
+                      const payload = {
+                        title: relTitle.trim(),
+                        publishedAt: relDate,
+                        summary: relSummary.trim(),
+                        fullContent: relContent.trim(),
+                        status: relStatus,
+                      };
+                      if (editingRelId) {
+                        updateMediaRelease(editingRelId, payload);
+                        resetRelForm();
+                        notify('Media release updated.');
+                      } else {
+                        addMediaRelease(payload);
+                        resetRelForm();
+                        notify('Media release added.');
+                      }
+                    }}
+                    style={styles.form}
+                  >
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="rel-title" style={styles.label}>
+                        Title *
+                      </label>
+                      <input
+                        id="rel-title"
+                        type="text"
+                        required
+                        value={relTitle}
+                        onChange={(e) => setRelTitle(e.target.value)}
+                        style={styles.input}
+                      />
+                    </div>
+                    <div className="grid-2">
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="rel-date" style={styles.label}>
+                          Published Date
+                        </label>
+                        <input
+                          id="rel-date"
+                          type="date"
+                          value={relDate}
+                          onChange={(e) => setRelDate(e.target.value)}
+                          style={styles.input}
+                        />
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="rel-status" style={styles.label}>
+                          Status
+                        </label>
+                        <select
+                          id="rel-status"
+                          value={relStatus}
+                          onChange={(e) => setRelStatus(e.target.value as PublicationStatus)}
+                          style={styles.input}
+                        >
+                          <option value="published">Published</option>
+                          <option value="draft">Draft</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="rel-summary" style={styles.label}>
+                        Summary *
+                      </label>
+                      <textarea
+                        id="rel-summary"
+                        rows={2}
+                        required
+                        value={relSummary}
+                        onChange={(e) => setRelSummary(e.target.value)}
+                        style={styles.textarea}
+                      />
+                    </div>
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="rel-content" style={styles.label}>
+                        Full Release Text *
+                      </label>
+                      <textarea
+                        id="rel-content"
+                        rows={4}
+                        required
+                        value={relContent}
+                        onChange={(e) => setRelContent(e.target.value)}
+                        style={styles.textarea}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <button type="submit" className="btn btn-primary btn-sm">
+                        {!editingRelId && <PlusIcon size={16} />}
+                        {editingRelId ? 'Save Changes' : 'Add Media Release'}
+                      </button>
+                      {editingRelId && (
+                        <button type="button" onClick={resetRelForm} className="btn btn-secondary btn-sm">
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                  </form>
+
+                  <div style={styles.itemList}>
+                    {store.mediaReleases.map((rel) => (
+                      <div key={rel.id} style={styles.queueItem}>
+                        <div style={styles.queueItemContent}>
+                          <strong>{rel.title}</strong> · <span className="badge badge-provisional">{rel.status}</span>
+                          <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>{rel.publishedAt}</div>
+                        </div>
+                        <div style={styles.queueActions}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingRelId(rel.id);
+                              setRelTitle(rel.title);
+                              setRelDate(rel.publishedAt);
+                              setRelSummary(rel.summary);
+                              setRelContent(rel.fullContent);
+                              setRelStatus(rel.status);
+                            }}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMediaReleaseStatus(rel.id, rel.status === 'published' ? 'draft' : 'published')
+                            }
+                            className="btn btn-secondary btn-sm"
+                          >
+                            {rel.status === 'published' ? 'Unpublish' : 'Publish'}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete ${rel.title}`}
+                            onClick={() =>
+                              setConfirmDialog({
+                                title: 'Delete Media Release',
+                                message: `Delete media release "${rel.title}"?`,
+                                confirmLabel: 'Confirm Delete',
+                                onConfirm: () => {
+                                  deleteMediaRelease(rel.id);
+                                  if (editingRelId === rel.id) resetRelForm();
+                                  notify(`Deleted ${rel.title}.`);
+                                },
+                              })
+                            }
+                            className="btn btn-secondary btn-sm"
+                          >
+                            <TrashIcon size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="card">
+                  <h3>{editingCovId ? 'Edit Media Coverage Link' : 'Add Media Coverage Link'}</h3>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!covTitle.trim() || !covOrg.trim() || !isSafeHttpUrl(covUrl)) {
+                        notify('Title, outlet, and a valid https:// URL are required.', 'error');
+                        return;
+                      }
+                      const payload = {
+                        title: covTitle.trim(),
+                        organisation: covOrg.trim(),
+                        publishedAt: covDate,
+                        mediaType: covType,
+                        externalUrl: covUrl.trim(),
+                        status: covStatus,
+                      };
+                      if (editingCovId) {
+                        updateMediaCoverage(editingCovId, payload);
+                        resetCovForm();
+                        notify('Media coverage updated.');
+                      } else {
+                        addMediaCoverage(payload);
+                        resetCovForm();
+                        notify('Media coverage added.');
+                      }
+                    }}
+                    style={styles.form}
+                  >
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="cov-title" style={styles.label}>
+                        Headline *
+                      </label>
+                      <input
+                        id="cov-title"
+                        type="text"
+                        required
+                        value={covTitle}
+                        onChange={(e) => setCovTitle(e.target.value)}
+                        style={styles.input}
+                      />
+                    </div>
+                    <div className="grid-2">
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="cov-org" style={styles.label}>
+                          Media Outlet *
+                        </label>
+                        <input
+                          id="cov-org"
+                          type="text"
+                          required
+                          value={covOrg}
+                          onChange={(e) => setCovOrg(e.target.value)}
+                          style={styles.input}
+                        />
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="cov-type" style={styles.label}>
+                          Type
+                        </label>
+                        <select
+                          id="cov-type"
+                          value={covType}
+                          onChange={(e) => setCovType(e.target.value as MediaCoverageItem['mediaType'])}
+                          style={styles.input}
+                        >
+                          {COVERAGE_TYPES.map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="grid-2">
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="cov-date" style={styles.label}>
+                          Published Date
+                        </label>
+                        <input
+                          id="cov-date"
+                          type="date"
+                          value={covDate}
+                          onChange={(e) => setCovDate(e.target.value)}
+                          style={styles.input}
+                        />
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="cov-status" style={styles.label}>
+                          Status
+                        </label>
+                        <select
+                          id="cov-status"
+                          value={covStatus}
+                          onChange={(e) => setCovStatus(e.target.value as PublicationStatus)}
+                          style={styles.input}
+                        >
+                          <option value="published">Published</option>
+                          <option value="draft">Draft</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="cov-url" style={styles.label}>
+                        Article / Broadcast URL *
+                      </label>
+                      <input
+                        id="cov-url"
+                        type="url"
+                        required
+                        placeholder="https://..."
+                        value={covUrl}
+                        onChange={(e) => setCovUrl(e.target.value)}
+                        style={styles.input}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <button type="submit" className="btn btn-primary btn-sm">
+                        {!editingCovId && <PlusIcon size={16} />}
+                        {editingCovId ? 'Save Changes' : 'Add Coverage'}
+                      </button>
+                      {editingCovId && (
+                        <button type="button" onClick={resetCovForm} className="btn btn-secondary btn-sm">
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                  </form>
+
+                  <div style={styles.itemList}>
+                    {store.mediaCoverage.map((item) => (
+                      <div key={item.id} style={styles.queueItem}>
+                        <div style={styles.queueItemContent}>
+                          <strong>{item.title}</strong> · <span className="badge badge-provisional">{item.status}</span>
+                          <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>
+                            {item.organisation} · {item.mediaType}
+                          </div>
+                        </div>
+                        <div style={styles.queueActions}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCovId(item.id);
+                              setCovTitle(item.title);
+                              setCovOrg(item.organisation);
+                              setCovDate(item.publishedAt);
+                              setCovType(item.mediaType);
+                              setCovUrl(item.externalUrl);
+                              setCovStatus(item.status);
+                            }}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMediaCoverageStatus(item.id, item.status === 'published' ? 'draft' : 'published')
+                            }
+                            className="btn btn-secondary btn-sm"
+                          >
+                            {item.status === 'published' ? 'Unpublish' : 'Publish'}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete ${item.title}`}
+                            onClick={() =>
+                              setConfirmDialog({
+                                title: 'Delete Media Coverage',
+                                message: `Delete media coverage item "${item.title}"?`,
+                                confirmLabel: 'Confirm Delete',
+                                onConfirm: () => {
+                                  deleteMediaCoverage(item.id);
+                                  if (editingCovId === item.id) resetCovForm();
+                                  notify(`Deleted ${item.title}.`);
+                                },
+                              })
+                            }
+                            className="btn btn-secondary btn-sm"
+                          >
+                            <TrashIcon size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: RESOURCES & VIDEOS */}
+            {activeTab === 'resources' && (
+              <div className="grid-2">
+                <div className="card">
+                  <h3>{editingResId ? 'Edit Resource or Video' : 'Add Resource or Video'}</h3>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!resTitle.trim() || !resDesc.trim() || !resUrl.trim()) {
+                        notify('Title, description, and a file upload or URL are required.', 'error');
+                        return;
+                      }
+                      const payload = {
+                        title: resTitle.trim(),
+                        category: resCategory,
+                        description: resDesc.trim(),
+                        fileFormat: resFormat.trim() || 'PDF',
+                        downloadUrl: resUrl.trim(),
+                        downloadFilename: resFilename.trim() || undefined,
+                        status: resStatus,
+                      };
+                      if (editingResId) {
+                        updateResource(editingResId, payload);
+                        resetResForm();
+                        notify('Campaign resource updated.');
+                      } else {
+                        addResource(payload);
+                        resetResForm();
+                        notify('Campaign resource added.');
+                      }
+                    }}
+                    style={styles.form}
+                  >
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="res-title" style={styles.label}>
+                        Resource Title *
+                      </label>
+                      <input
+                        id="res-title"
+                        type="text"
+                        required
+                        value={resTitle}
+                        onChange={(e) => setResTitle(e.target.value)}
+                        style={styles.input}
+                      />
+                    </div>
+                    <div className="grid-2">
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="res-cat" style={styles.label}>
+                          Category
+                        </label>
+                        <select
+                          id="res-cat"
+                          value={resCategory}
+                          onChange={(e) => {
+                            const cat = e.target.value as CampaignResource['category'];
+                            setResCategory(cat);
+                            if (cat === 'Videos') setResFormat('Video');
+                          }}
+                          style={styles.input}
+                        >
+                          {RESOURCE_CATEGORIES.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="res-status" style={styles.label}>
+                          Status
+                        </label>
+                        <select
+                          id="res-status"
+                          value={resStatus}
+                          onChange={(e) => setResStatus(e.target.value as PublicationStatus)}
+                          style={styles.input}
+                        >
+                          <option value="published">Published</option>
+                          <option value="draft">Draft</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="res-desc" style={styles.label}>
+                        Description *
+                      </label>
+                      <textarea
+                        id="res-desc"
+                        rows={2}
+                        required
+                        value={resDesc}
+                        onChange={(e) => setResDesc(e.target.value)}
+                        style={styles.textarea}
+                      />
+                    </div>
+                    <div className="grid-2">
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="res-format" style={styles.label}>
+                          Format Badge
+                        </label>
+                        <input
+                          id="res-format"
+                          type="text"
+                          value={resFormat}
+                          onChange={(e) => setResFormat(e.target.value)}
+                          style={styles.input}
+                        />
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="res-file" style={styles.label}>
+                          Upload PDF / Image
+                        </label>
+                        <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer', width: '100%' }}>
+                          <UploadIcon size={15} />
+                          {resUploading ? 'Uploading...' : 'Upload File'}
+                          <input
+                            id="res-file"
+                            type="file"
+                            accept="application/pdf,image/png,image/jpeg,image/webp,image/svg+xml"
+                            style={{ display: 'none' }}
+                            onChange={(e) => {
+                              void handleResourceUpload(e.target.files?.[0]);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="res-url" style={styles.label}>
+                        Video Link (YouTube/Vimeo) or File URL *
+                      </label>
+                      <input
+                        id="res-url"
+                        type="text"
+                        required
+                        placeholder="https://youtube.com/watch?v=... or uploaded automatically"
+                        value={resUrl}
+                        onChange={(e) => setResUrl(e.target.value)}
+                        style={styles.input}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <button type="submit" className="btn btn-primary btn-sm">
+                        {!editingResId && <PlusIcon size={16} />}
+                        {editingResId ? 'Save Changes' : 'Add Resource'}
+                      </button>
+                      {editingResId && (
+                        <button type="button" onClick={resetResForm} className="btn btn-secondary btn-sm">
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
+                  </form>
+                </div>
+
+                <div className="card">
+                  <h3>Published & Draft Resources ({store.resources.length})</h3>
+                  <div style={styles.itemList}>
+                    {store.resources.map((res) => (
+                      <div key={res.id} style={styles.queueItem}>
+                        <div style={styles.queueItemContent}>
+                          <strong>{res.title}</strong> · <span className="badge badge-provisional">{res.status}</span>
+                          <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>
+                            {res.category} · {res.fileFormat}
+                          </div>
+                        </div>
+                        <div style={styles.queueActions}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingResId(res.id);
+                              setResTitle(res.title);
+                              setResCategory(res.category);
+                              setResDesc(res.description);
+                              setResFormat(res.fileFormat);
+                              setResUrl(res.downloadUrl ?? '');
+                              setResFilename(res.downloadFilename ?? '');
+                              setResStatus(res.status);
+                            }}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setResourceStatus(res.id, res.status === 'published' ? 'draft' : 'published')
+                            }
+                            className="btn btn-secondary btn-sm"
+                          >
+                            {res.status === 'published' ? 'Unpublish' : 'Publish'}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete ${res.title}`}
+                            onClick={() =>
+                              setConfirmDialog({
+                                title: 'Delete Resource',
+                                message: `Delete resource "${res.title}"?`,
+                                confirmLabel: 'Confirm Delete',
+                                onConfirm: () => {
+                                  deleteResource(res.id);
+                                  if (editingResId === res.id) resetResForm();
+                                  notify(`Deleted ${res.title}.`);
+                                },
+                              })
+                            }
+                            className="btn btn-secondary btn-sm"
+                          >
+                            <TrashIcon size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 5: GOOD DEEDS MODERATION */}
+            {activeTab === 'deeds' && (
               <div className="card">
-                <h3>{isLiveFirebase ? 'Live Campaign & Firestore Overview' : 'Local Data & Firestore Overview (10 Collections)'}</h3>
-                <p style={{ fontSize: '0.95rem' }}>
-                  Current map stats: <strong>{stats.totalDeeds}</strong> deeds across{' '}
-                  <strong>{stats.communitiesIlluminated}</strong> communities.
-                </p>
-                {!isLiveFirebase && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', marginBottom: '1.25rem' }}>
-                    <button
-                      type="button"
-                      onClick={() => setDemoMode(!store.demoMode)}
-                      className="btn btn-primary btn-sm"
-                    >
-                      {store.demoMode ? 'Disable Demo Seed Data' : 'Enable Demo Seed Data'}
-                    </button>
-                    <button type="button" onClick={resetPrototypeData} className="btn btn-secondary btn-sm">
-                      Reset All Prototype Data
-                    </button>
+                <h3>Good Deed Submissions (Moderation Queue)</h3>
+                {store.userSubmissions.length >= 100 && (
+                  <p style={styles.truncationNotice}>
+                    Showing the most recent {store.userSubmissions.length} submissions (display limit reached).
+                  </p>
+                )}
+                {store.userSubmissions.length === 0 ? (
+                  <p style={{ margin: '0.5rem 0 0', fontSize: '0.95rem' }}>
+                    No good deeds submitted yet.
+                  </p>
+                ) : (
+                  <div style={styles.itemList}>
+                    {store.userSubmissions.map((sub) => {
+                      const resolvedSuburb = getLocationById(sub.localityId)?.suburb ?? sub.suburb;
+                      const isBusy = Boolean(busyDeedIds[sub.id]);
+                      return (
+                        <div key={sub.id} style={styles.queueItem}>
+                          <div style={styles.queueItemContent}>
+                            <strong>
+                              {resolvedSuburb}, {sub.state} {sub.postcode}
+                            </strong>{' '}
+                            · <span>{sub.category}</span>
+                            {sub.description && (
+                              <p style={{ margin: '0.25rem 0 0', fontSize: '0.9rem', color: 'var(--slate-teal)' }}>
+                                &ldquo;{sub.description}&rdquo;
+                              </p>
+                            )}
+                          </div>
+                          <div style={{ ...styles.queueActions, alignItems: 'center' }}>
+                            <span className="badge badge-provisional">{sub.moderationStatus}</span>
+                            <button
+                              type="button"
+                              disabled={isBusy || sub.moderationStatus === 'approved'}
+                              onClick={() => void handleModerateDeed(sub.id, 'approved')}
+                              className="btn btn-secondary btn-sm"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy || sub.moderationStatus === 'hidden'}
+                              onClick={() => void handleModerateDeed(sub.id, 'hidden')}
+                              className="btn btn-secondary btn-sm"
+                            >
+                              Hide
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              aria-label={`Delete deed in ${resolvedSuburb} ${sub.postcode}`}
+                              title="Permanently delete deed"
+                              onClick={() =>
+                                setConfirmDialog({
+                                  title: 'Delete Good Deed',
+                                  message: `Permanently delete this deed from ${resolvedSuburb}, ${sub.state} ${sub.postcode}? This cannot be undone.`,
+                                  confirmLabel: 'Confirm Delete',
+                                  onConfirm: () => handleConfirmDeleteDeed(sub.id),
+                                })
+                              }
+                              className="btn btn-secondary btn-sm"
+                            >
+                              <TrashIcon size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
-                <div className="grid-3">
-                  {[
-                    { name: 'GoodDeeds', count: store.userSubmissions.length, note: isLiveFirebase ? 'Recorded deeds' : 'Session submissions' },
-                    { name: 'GeographicAggregates', count: aggregates.length, note: 'Active illuminated localities' },
-                    { name: 'GeographicLocations', count: getAllLoadedLocations().length, note: 'Static AU localities (0 reads)' },
-                    { name: 'StatementsOfSupport', count: store.statements.length, note: 'Endorsements' },
-                    { name: 'SupportingOrganisations', count: store.organisations.length, note: 'Partner organisations' },
-                    { name: 'MediaReleases', count: store.mediaReleases.length, note: 'Releases' },
-                    { name: 'MediaCoverage', count: store.mediaCoverage.length, note: 'Press & interviews' },
-                    { name: 'CampaignResources', count: store.resources.length, note: 'Assets & videos' },
-                    { name: 'ContactEnquiries', count: store.enquiries.length, note: 'Received enquiries' },
-                    { name: 'CampaignSettings', count: 1, note: `Year ${store.settings.campaignYear}` },
-                  ].map((col) => (
-                    <div key={col.name} className="card-ivory" style={{ padding: '1rem' }}>
-                      <div style={{ fontWeight: 700, color: 'var(--deep-teal)' }}>{col.name}</div>
-                      <div style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0.25rem 0' }}>{col.count}</div>
-                      <div style={{ fontSize: '0.84rem', color: 'var(--slate-teal)' }}>{col.note}</div>
-                    </div>
-                  ))}
-                </div>
               </div>
-            </>
-          )}
+            )}
 
-          {/* TAB 2: LOGOS & SUPPORTERS */}
-          {activeTab === 'supporters' && (
-            <div className="grid-2">
-              {/* Supporting Organisations */}
+            {/* TAB 6: ENQUIRIES */}
+            {activeTab === 'enquiries' && (
               <div className="card">
-                <h3>Add Supporting Organisation</h3>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!orgName.trim()) {
-                      notify('Organisation name is required.');
-                      return;
-                    }
-                    addOrganisation({
-                      name: orgName.trim(),
-                      category: orgCategory.trim() || 'Community',
-                      website: orgWebsite.trim() || undefined,
-                      logoUrl: orgLogoUrl.trim() || undefined,
-                      status: orgStatus,
-                    });
-                    setOrgName('');
-                    setOrgWebsite('');
-                    setOrgLogoUrl('');
-                    notify('Supporting organisation added.');
-                  }}
-                  style={styles.form}
-                >
-                  <div style={styles.fieldGroup}>
-                    <label htmlFor="org-name" style={styles.label}>
-                      Organisation Name *
-                    </label>
-                    <input
-                      id="org-name"
-                      type="text"
-                      required
-                      value={orgName}
-                      onChange={(e) => setOrgName(e.target.value)}
-                      style={styles.input}
-                    />
-                  </div>
-                  <div className="grid-2">
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="org-cat" style={styles.label}>
-                        Category
-                      </label>
-                      <input
-                        id="org-cat"
-                        type="text"
-                        value={orgCategory}
-                        onChange={(e) => setOrgCategory(e.target.value)}
-                        style={styles.input}
-                      />
-                    </div>
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="org-status" style={styles.label}>
-                        Status
-                      </label>
-                      <select
-                        id="org-status"
-                        value={orgStatus}
-                        onChange={(e) => setOrgStatus(e.target.value as PublicationStatus)}
-                        style={styles.input}
-                      >
-                        <option value="published">Published</option>
-                        <option value="draft">Draft</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div style={styles.fieldGroup}>
-                    <label htmlFor="org-website" style={styles.label}>
-                      Website URL (optional)
-                    </label>
-                    <input
-                      id="org-website"
-                      type="url"
-                      placeholder="https://example.org.au"
-                      value={orgWebsite}
-                      onChange={(e) => setOrgWebsite(e.target.value)}
-                      style={styles.input}
-                    />
-                  </div>
-                  <div style={styles.fieldGroup}>
-                    <label htmlFor="org-logo-file" style={styles.label}>
-                      Upload Logo (PNG, SVG, JPG, WebP) or Paste URL
-                    </label>
-                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                      <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
-                        <UploadIcon size={15} />
-                        {orgUploading ? 'Uploading...' : 'Choose Logo File'}
-                        <input
-                          id="org-logo-file"
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                          style={{ display: 'none' }}
-                          onChange={(e) => {
-                            void handleOrgLogoUpload(e.target.files?.[0]);
-                            e.target.value = '';
-                          }}
-                        />
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="https://... or uploaded automatically"
-                        value={orgLogoUrl}
-                        onChange={(e) => setOrgLogoUrl(e.target.value)}
-                        style={{ ...styles.input, flex: 1, minWidth: 180 }}
-                      />
-                    </div>
-                  </div>
-                  <button type="submit" className="btn btn-primary btn-sm">
-                    <PlusIcon size={16} />
-                    Add Organisation
-                  </button>
-                </form>
-
-                <div style={styles.itemList}>
-                  {store.organisations.map((org) => (
-                    <div key={org.id} style={styles.queueItem}>
-                      <div>
-                        <strong>{org.name}</strong> · <span className="badge badge-provisional">{org.status}</span>
-                        <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>{org.category}</div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '0.4rem' }}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOrganisationStatus(org.id, org.status === 'published' ? 'draft' : 'published')
-                          }
-                          className="btn btn-secondary btn-sm"
-                        >
-                          {org.status === 'published' ? 'Unpublish' : 'Publish'}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete ${org.name}`}
-                          onClick={() => deleteOrganisation(org.id)}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          <TrashIcon size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Statements of Support */}
-              <div className="card">
-                <h3>Add Statement of Support</h3>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!stmtName.trim() || !stmtText.trim()) {
-                      notify('Leader name and statement text are required.');
-                      return;
-                    }
-                    addStatement({
-                      fullName: stmtName.trim(),
-                      position: stmtPosition.trim() || 'Community Leader',
-                      organisation: stmtOrg.trim() || 'Australia',
-                      statement: stmtText.trim(),
-                      photoUrl: stmtPhotoUrl.trim() || undefined,
-                      status: stmtStatus,
-                    });
-                    setStmtName('');
-                    setStmtPosition('');
-                    setStmtOrg('');
-                    setStmtText('');
-                    setStmtPhotoUrl('');
-                    notify('Statement of Support added.');
-                  }}
-                  style={styles.form}
-                >
-                  <div className="grid-2">
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="stmt-name" style={styles.label}>
-                        Full Name *
-                      </label>
-                      <input
-                        id="stmt-name"
-                        type="text"
-                        required
-                        value={stmtName}
-                        onChange={(e) => setStmtName(e.target.value)}
-                        style={styles.input}
-                      />
-                    </div>
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="stmt-status" style={styles.label}>
-                        Status
-                      </label>
-                      <select
-                        id="stmt-status"
-                        value={stmtStatus}
-                        onChange={(e) => setStmtStatus(e.target.value as PublicationStatus)}
-                        style={styles.input}
-                      >
-                        <option value="published">Published</option>
-                        <option value="draft">Draft</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div className="grid-2">
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="stmt-pos" style={styles.label}>
-                        Position / Title
-                      </label>
-                      <input
-                        id="stmt-pos"
-                        type="text"
-                        value={stmtPosition}
-                        onChange={(e) => setStmtPosition(e.target.value)}
-                        style={styles.input}
-                      />
-                    </div>
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="stmt-org" style={styles.label}>
-                        Organisation
-                      </label>
-                      <input
-                        id="stmt-org"
-                        type="text"
-                        value={stmtOrg}
-                        onChange={(e) => setStmtOrg(e.target.value)}
-                        style={styles.input}
-                      />
-                    </div>
-                  </div>
-                  <div style={styles.fieldGroup}>
-                    <label htmlFor="stmt-text" style={styles.label}>
-                      Statement *
-                    </label>
-                    <textarea
-                      id="stmt-text"
-                      rows={3}
-                      required
-                      value={stmtText}
-                      onChange={(e) => setStmtText(e.target.value)}
-                      style={styles.textarea}
-                    />
-                  </div>
-                  <div style={styles.fieldGroup}>
-                    <label htmlFor="stmt-photo-file" style={styles.label}>
-                      Headshot Photo (optional)
-                    </label>
-                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                      <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
-                        <UploadIcon size={15} />
-                        {stmtUploading ? 'Uploading...' : 'Upload Photo'}
-                        <input
-                          id="stmt-photo-file"
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp"
-                          style={{ display: 'none' }}
-                          onChange={(e) => {
-                            void handleStmtPhotoUpload(e.target.files?.[0]);
-                            e.target.value = '';
-                          }}
-                        />
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="https://... or uploaded automatically"
-                        value={stmtPhotoUrl}
-                        onChange={(e) => setStmtPhotoUrl(e.target.value)}
-                        style={{ ...styles.input, flex: 1, minWidth: 180 }}
-                      />
-                    </div>
-                  </div>
-                  <button type="submit" className="btn btn-primary btn-sm">
-                    <PlusIcon size={16} />
-                    Add Statement
-                  </button>
-                </form>
-
-                <div style={styles.itemList}>
-                  {store.statements.map((st) => (
-                    <div key={st.id} style={styles.queueItem}>
-                      <div>
-                        <strong>{st.fullName}</strong> · <span className="badge badge-provisional">{st.status}</span>
-                        <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>
-                          {st.position} · {st.organisation}
+                <h3>Received Contact Enquiries</h3>
+                {store.enquiries.length >= 100 && (
+                  <p style={styles.truncationNotice}>
+                    Showing the most recent {store.enquiries.length} enquiries (display limit reached).
+                  </p>
+                )}
+                {store.enquiries.length === 0 ? (
+                  <p style={{ margin: '0.5rem 0 0', fontSize: '0.95rem' }}>
+                    No contact enquiries received yet.
+                  </p>
+                ) : (
+                  <div style={styles.itemList}>
+                    {store.enquiries.map((enq) => (
+                      <div key={enq.id} style={styles.queueItem}>
+                        <div style={styles.queueItemContent}>
+                          <strong>{enq.fullName}</strong> ({enq.email}) ·{' '}
+                          <span className="badge badge-provisional">{enq.category}</span>
+                          {(enq.organisation || enq.position || enq.phone) && (
+                            <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)', marginTop: '0.25rem' }}>
+                              {[enq.position, enq.organisation, enq.phone].filter(Boolean).join(' · ')}
+                            </div>
+                          )}
+                          <p style={{ margin: '0.35rem 0 0', fontSize: '0.92rem' }}>{enq.message}</p>
+                          {enq.statementText && (
+                            <p style={{ margin: '0.35rem 0 0', fontSize: '0.88rem', color: 'var(--deep-teal)' }}>
+                              <strong>Proposed Statement:</strong> &ldquo;{enq.statementText}&rdquo;
+                            </p>
+                          )}
+                          {enq.websiteUrl && isSafeHttpUrl(enq.websiteUrl) && (
+                            <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem' }}>
+                              <strong>Website:</strong>{' '}
+                              <a href={enq.websiteUrl} target="_blank" rel="noopener noreferrer">
+                                {enq.websiteUrl}
+                              </a>
+                            </p>
+                          )}
+                        </div>
+                        <div style={styles.queueActions}>
+                          <a
+                            href={`mailto:${enq.email}?subject=${encodeURIComponent('Re: Good Deed Day Australia Enquiry')}`}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Reply via Email
+                          </a>
+                          {enq.statementText && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                addStatement({
+                                  fullName: enq.fullName,
+                                  position: enq.position?.trim() || 'Community Leader',
+                                  organisation: enq.organisation?.trim() || 'Australia',
+                                  statement: enq.statementText!,
+                                  status: 'draft',
+                                });
+                                notify(`Promoted ${enq.fullName}'s statement to Draft Statements.`);
+                              }}
+                              className="btn btn-primary btn-sm"
+                            >
+                              Promote to Draft Statement
+                            </button>
+                          )}
                         </div>
                       </div>
-                      <div style={{ display: 'flex', gap: '0.4rem' }}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setStatementStatus(st.id, st.status === 'published' ? 'draft' : 'published')
-                          }
-                          className="btn btn-secondary btn-sm"
-                        >
-                          {st.status === 'published' ? 'Unpublish' : 'Publish'}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete statement by ${st.fullName}`}
-                          onClick={() => deleteStatement(st.id)}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          <TrashIcon size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-          )}
-
-          {/* TAB 3: MEDIA & PRESS */}
-          {activeTab === 'media' && (
-            <div className="grid-2">
-              <div className="card">
-                <h3>Add Media Release</h3>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!relTitle.trim() || !relSummary.trim() || !relContent.trim()) {
-                      notify('Title, summary, and full content are required.');
-                      return;
-                    }
-                    addMediaRelease({
-                      title: relTitle.trim(),
-                      publishedAt: relDate,
-                      summary: relSummary.trim(),
-                      fullContent: relContent.trim(),
-                      status: relStatus,
-                    });
-                    setRelTitle('');
-                    setRelSummary('');
-                    setRelContent('');
-                    notify('Media release added.');
-                  }}
-                  style={styles.form}
-                >
-                  <div style={styles.fieldGroup}>
-                    <label htmlFor="rel-title" style={styles.label}>
-                      Title *
-                    </label>
-                    <input
-                      id="rel-title"
-                      type="text"
-                      required
-                      value={relTitle}
-                      onChange={(e) => setRelTitle(e.target.value)}
-                      style={styles.input}
-                    />
-                  </div>
-                  <div className="grid-2">
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="rel-date" style={styles.label}>
-                        Published Date
-                      </label>
-                      <input
-                        id="rel-date"
-                        type="date"
-                        value={relDate}
-                        onChange={(e) => setRelDate(e.target.value)}
-                        style={styles.input}
-                      />
-                    </div>
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="rel-status" style={styles.label}>
-                        Status
-                      </label>
-                      <select
-                        id="rel-status"
-                        value={relStatus}
-                        onChange={(e) => setRelStatus(e.target.value as PublicationStatus)}
-                        style={styles.input}
-                      >
-                        <option value="published">Published</option>
-                        <option value="draft">Draft</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div style={styles.fieldGroup}>
-                    <label htmlFor="rel-summary" style={styles.label}>
-                      Summary *
-                    </label>
-                    <textarea
-                      id="rel-summary"
-                      rows={2}
-                      required
-                      value={relSummary}
-                      onChange={(e) => setRelSummary(e.target.value)}
-                      style={styles.textarea}
-                    />
-                  </div>
-                  <div style={styles.fieldGroup}>
-                    <label htmlFor="rel-content" style={styles.label}>
-                      Full Release Text *
-                    </label>
-                    <textarea
-                      id="rel-content"
-                      rows={4}
-                      required
-                      value={relContent}
-                      onChange={(e) => setRelContent(e.target.value)}
-                      style={styles.textarea}
-                    />
-                  </div>
-                  <button type="submit" className="btn btn-primary btn-sm">
-                    <PlusIcon size={16} />
-                    Add Media Release
-                  </button>
-                </form>
-
-                <div style={styles.itemList}>
-                  {store.mediaReleases.map((rel) => (
-                    <div key={rel.id} style={styles.queueItem}>
-                      <div>
-                        <strong>{rel.title}</strong> · <span className="badge badge-provisional">{rel.status}</span>
-                        <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>{rel.publishedAt}</div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '0.4rem' }}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setMediaReleaseStatus(rel.id, rel.status === 'published' ? 'draft' : 'published')
-                          }
-                          className="btn btn-secondary btn-sm"
-                        >
-                          {rel.status === 'published' ? 'Unpublish' : 'Publish'}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete ${rel.title}`}
-                          onClick={() => deleteMediaRelease(rel.id)}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          <TrashIcon size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="card">
-                <h3>Add Media Coverage Link</h3>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!covTitle.trim() || !covOrg.trim() || !isSafeHttpUrl(covUrl)) {
-                      notify('Title, outlet, and a valid https:// URL are required.');
-                      return;
-                    }
-                    addMediaCoverage({
-                      title: covTitle.trim(),
-                      organisation: covOrg.trim(),
-                      publishedAt: covDate,
-                      mediaType: covType,
-                      externalUrl: covUrl.trim(),
-                      status: covStatus,
-                    });
-                    setCovTitle('');
-                    setCovOrg('');
-                    setCovUrl('');
-                    notify('Media coverage added.');
-                  }}
-                  style={styles.form}
-                >
-                  <div style={styles.fieldGroup}>
-                    <label htmlFor="cov-title" style={styles.label}>
-                      Headline *
-                    </label>
-                    <input
-                      id="cov-title"
-                      type="text"
-                      required
-                      value={covTitle}
-                      onChange={(e) => setCovTitle(e.target.value)}
-                      style={styles.input}
-                    />
-                  </div>
-                  <div className="grid-2">
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="cov-org" style={styles.label}>
-                        Media Outlet *
-                      </label>
-                      <input
-                        id="cov-org"
-                        type="text"
-                        required
-                        value={covOrg}
-                        onChange={(e) => setCovOrg(e.target.value)}
-                        style={styles.input}
-                      />
-                    </div>
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="cov-type" style={styles.label}>
-                        Type
-                      </label>
-                      <select
-                        id="cov-type"
-                        value={covType}
-                        onChange={(e) => setCovType(e.target.value as MediaCoverageItem['mediaType'])}
-                        style={styles.input}
-                      >
-                        {COVERAGE_TYPES.map((t) => (
-                          <option key={t} value={t}>
-                            {t}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                  <div className="grid-2">
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="cov-date" style={styles.label}>
-                        Published Date
-                      </label>
-                      <input
-                        id="cov-date"
-                        type="date"
-                        value={covDate}
-                        onChange={(e) => setCovDate(e.target.value)}
-                        style={styles.input}
-                      />
-                    </div>
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="cov-status" style={styles.label}>
-                        Status
-                      </label>
-                      <select
-                        id="cov-status"
-                        value={covStatus}
-                        onChange={(e) => setCovStatus(e.target.value as PublicationStatus)}
-                        style={styles.input}
-                      >
-                        <option value="published">Published</option>
-                        <option value="draft">Draft</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div style={styles.fieldGroup}>
-                    <label htmlFor="cov-url" style={styles.label}>
-                      Article / Broadcast URL *
-                    </label>
-                    <input
-                      id="cov-url"
-                      type="url"
-                      required
-                      placeholder="https://..."
-                      value={covUrl}
-                      onChange={(e) => setCovUrl(e.target.value)}
-                      style={styles.input}
-                    />
-                  </div>
-                  <button type="submit" className="btn btn-primary btn-sm">
-                    <PlusIcon size={16} />
-                    Add Coverage
-                  </button>
-                </form>
-
-                <div style={styles.itemList}>
-                  {store.mediaCoverage.map((item) => (
-                    <div key={item.id} style={styles.queueItem}>
-                      <div>
-                        <strong>{item.title}</strong> · <span className="badge badge-provisional">{item.status}</span>
-                        <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>
-                          {item.organisation} · {item.mediaType}
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '0.4rem' }}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setMediaCoverageStatus(item.id, item.status === 'published' ? 'draft' : 'published')
-                          }
-                          className="btn btn-secondary btn-sm"
-                        >
-                          {item.status === 'published' ? 'Unpublish' : 'Publish'}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete ${item.title}`}
-                          onClick={() => deleteMediaCoverage(item.id)}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          <TrashIcon size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 4: RESOURCES & VIDEOS */}
-          {activeTab === 'resources' && (
-            <div className="grid-2">
-              <div className="card">
-                <h3>Add Resource or Video</h3>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!resTitle.trim() || !resDesc.trim() || !resUrl.trim()) {
-                      notify('Title, description, and a file upload or URL are required.');
-                      return;
-                    }
-                    addResource({
-                      title: resTitle.trim(),
-                      category: resCategory,
-                      description: resDesc.trim(),
-                      fileFormat: resFormat.trim() || 'PDF',
-                      downloadUrl: resUrl.trim(),
-                      downloadFilename: resFilename.trim() || undefined,
-                      status: resStatus,
-                    });
-                    setResTitle('');
-                    setResDesc('');
-                    setResUrl('');
-                    setResFilename('');
-                    notify('Campaign resource added.');
-                  }}
-                  style={styles.form}
-                >
-                  <div style={styles.fieldGroup}>
-                    <label htmlFor="res-title" style={styles.label}>
-                      Resource Title *
-                    </label>
-                    <input
-                      id="res-title"
-                      type="text"
-                      required
-                      value={resTitle}
-                      onChange={(e) => setResTitle(e.target.value)}
-                      style={styles.input}
-                    />
-                  </div>
-                  <div className="grid-2">
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="res-cat" style={styles.label}>
-                        Category
-                      </label>
-                      <select
-                        id="res-cat"
-                        value={resCategory}
-                        onChange={(e) => {
-                          const cat = e.target.value as CampaignResource['category'];
-                          setResCategory(cat);
-                          if (cat === 'Videos') setResFormat('Video');
-                        }}
-                        style={styles.input}
-                      >
-                        {RESOURCE_CATEGORIES.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="res-status" style={styles.label}>
-                        Status
-                      </label>
-                      <select
-                        id="res-status"
-                        value={resStatus}
-                        onChange={(e) => setResStatus(e.target.value as PublicationStatus)}
-                        style={styles.input}
-                      >
-                        <option value="published">Published</option>
-                        <option value="draft">Draft</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div style={styles.fieldGroup}>
-                    <label htmlFor="res-desc" style={styles.label}>
-                      Description *
-                    </label>
-                    <textarea
-                      id="res-desc"
-                      rows={2}
-                      required
-                      value={resDesc}
-                      onChange={(e) => setResDesc(e.target.value)}
-                      style={styles.textarea}
-                    />
-                  </div>
-                  <div className="grid-2">
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="res-format" style={styles.label}>
-                        Format Badge
-                      </label>
-                      <input
-                        id="res-format"
-                        type="text"
-                        value={resFormat}
-                        onChange={(e) => setResFormat(e.target.value)}
-                        style={styles.input}
-                      />
-                    </div>
-                    <div style={styles.fieldGroup}>
-                      <label htmlFor="res-file" style={styles.label}>
-                        Upload PDF / Image
-                      </label>
-                      <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer', width: '100%' }}>
-                        <UploadIcon size={15} />
-                        {resUploading ? 'Uploading...' : 'Upload File'}
-                        <input
-                          id="res-file"
-                          type="file"
-                          accept="application/pdf,image/png,image/jpeg,image/webp,image/svg+xml"
-                          style={{ display: 'none' }}
-                          onChange={(e) => {
-                            void handleResourceUpload(e.target.files?.[0]);
-                            e.target.value = '';
-                          }}
-                        />
-                      </label>
-                    </div>
-                  </div>
-                  <div style={styles.fieldGroup}>
-                    <label htmlFor="res-url" style={styles.label}>
-                      Video Link (YouTube/Vimeo) or File URL *
-                    </label>
-                    <input
-                      id="res-url"
-                      type="text"
-                      required
-                      placeholder="https://youtube.com/watch?v=... or uploaded automatically"
-                      value={resUrl}
-                      onChange={(e) => setResUrl(e.target.value)}
-                      style={styles.input}
-                    />
-                  </div>
-                  <button type="submit" className="btn btn-primary btn-sm">
-                    <PlusIcon size={16} />
-                    Add Resource
-                  </button>
-                </form>
-              </div>
-
-              <div className="card">
-                <h3>Published & Draft Resources ({store.resources.length})</h3>
-                <div style={styles.itemList}>
-                  {store.resources.map((res) => (
-                    <div key={res.id} style={styles.queueItem}>
-                      <div>
-                        <strong>{res.title}</strong> · <span className="badge badge-provisional">{res.status}</span>
-                        <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>
-                          {res.category} · {res.fileFormat}
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '0.4rem' }}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setResourceStatus(res.id, res.status === 'published' ? 'draft' : 'published')
-                          }
-                          className="btn btn-secondary btn-sm"
-                        >
-                          {res.status === 'published' ? 'Unpublish' : 'Publish'}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete ${res.title}`}
-                          onClick={() => deleteResource(res.id)}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          <TrashIcon size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 5: GOOD DEEDS MODERATION */}
-          {activeTab === 'deeds' && (
-            <div className="card">
-              <h3>Good Deed Submissions (Moderation Queue)</h3>
-              {store.userSubmissions.length === 0 ? (
-                <p style={{ margin: '0.5rem 0 0', fontSize: '0.95rem' }}>
-                  No good deeds submitted yet.
-                </p>
-              ) : (
-                <div style={styles.itemList}>
-                  {store.userSubmissions.map((sub) => (
-                    <div key={sub.id} style={styles.queueItem}>
-                      <div>
-                        <strong>
-                          {sub.suburb}, {sub.state} {sub.postcode}
-                        </strong>{' '}
-                        · <span>{sub.category}</span>
-                        {sub.description && (
-                          <p style={{ margin: '0.25rem 0 0', fontSize: '0.9rem', color: 'var(--slate-teal)' }}>
-                            &ldquo;{sub.description}&rdquo;
-                          </p>
-                        )}
-                      </div>
-                      <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-                        <span className="badge badge-provisional">{sub.moderationStatus}</span>
-                        <button
-                          type="button"
-                          disabled={sub.moderationStatus === 'approved'}
-                          onClick={() => moderateSubmission(sub.id, 'approved')}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          Approve
-                        </button>
-                        <button
-                          type="button"
-                          disabled={sub.moderationStatus === 'hidden'}
-                          onClick={() => moderateSubmission(sub.id, 'hidden')}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          Hide
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete deed in ${sub.suburb} ${sub.postcode}`}
-                          title="Permanently delete deed"
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                `Permanently delete this deed from ${sub.suburb}, ${sub.state} ${sub.postcode}? This cannot be undone.`
-                              )
-                            ) {
-                              deleteSubmission(sub.id);
-                            }
-                          }}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          <TrashIcon size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* TAB 6: ENQUIRIES */}
-          {activeTab === 'enquiries' && (
-            <div className="card">
-              <h3>Received Contact Enquiries</h3>
-              {store.enquiries.length === 0 ? (
-                <p style={{ margin: '0.5rem 0 0', fontSize: '0.95rem' }}>
-                  No contact enquiries received yet.
-                </p>
-              ) : (
-                <div style={styles.itemList}>
-                  {store.enquiries.map((enq) => (
-                    <div key={enq.id} style={styles.queueItem}>
-                      <div>
-                        <strong>{enq.fullName}</strong> ({enq.email}) ·{' '}
-                        <span className="badge badge-provisional">{enq.category}</span>
-                        {(enq.organisation || enq.position || enq.phone) && (
-                          <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)', marginTop: '0.25rem' }}>
-                            {[enq.position, enq.organisation, enq.phone].filter(Boolean).join(' · ')}
-                          </div>
-                        )}
-                        <p style={{ margin: '0.35rem 0 0', fontSize: '0.92rem' }}>{enq.message}</p>
-                        {enq.statementText && (
-                          <p style={{ margin: '0.35rem 0 0', fontSize: '0.88rem', color: 'var(--deep-teal)' }}>
-                            <strong>Proposed Statement:</strong> &ldquo;{enq.statementText}&rdquo;
-                          </p>
-                        )}
-                        {enq.websiteUrl && isSafeHttpUrl(enq.websiteUrl) && (
-                          <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem' }}>
-                            <strong>Website:</strong>{' '}
-                            <a href={enq.websiteUrl} target="_blank" rel="noopener noreferrer">
-                              {enq.websiteUrl}
-                            </a>
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </section>
+
+      {/* Floating Bottom-Right Toast */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            ...styles.toast,
+            ...(toast.type === 'error' ? styles.toastError : styles.toastSuccess),
+          }}
+        >
+          <span style={{ flex: 1 }}>{toast.message}</span>
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setToast(null)}
+            style={styles.toastDismiss}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {/* Unified Confirmation Dialog */}
+      {confirmDialog && (
+        <div
+          style={styles.modalBackdrop}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !confirmBusy) {
+              setConfirmDialog(null);
+            }
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="confirm-dialog-title"
+            aria-describedby="confirm-dialog-desc"
+            className="card"
+            style={styles.modalDialog}
+          >
+            <h3 id="confirm-dialog-title" style={{ marginTop: 0 }}>
+              {confirmDialog.title}
+            </h3>
+            <p id="confirm-dialog-desc" style={{ margin: '0 0 1.25rem', color: 'var(--slate-teal)' }}>
+              {confirmDialog.message}
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '0.65rem' }}>
+              <button
+                ref={cancelDialogBtnRef}
+                type="button"
+                disabled={confirmBusy}
+                onClick={() => setConfirmDialog(null)}
+                className="btn btn-secondary btn-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={confirmBusy}
+                onClick={() => void executeConfirmDialog()}
+                className="btn btn-primary btn-sm"
+              >
+                {confirmBusy ? 'Working...' : confirmDialog.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1427,6 +1943,14 @@ const styles: Record<string, CSSProperties> = {
     justifyContent: 'center',
     margin: '0 auto',
   },
+  stickyActionBar: {
+    position: 'sticky',
+    top: 0,
+    zIndex: 30,
+    backgroundColor: 'var(--warm-ivory)',
+    borderBottom: '1px solid var(--border-subtle)',
+    padding: '1rem 0',
+  },
   adminTopBar: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -1434,11 +1958,15 @@ const styles: Record<string, CSSProperties> = {
     alignItems: 'flex-start',
     gap: '1rem',
   },
+  unsavedBadge: {
+    backgroundColor: '#FEF3C7',
+    color: '#92400E',
+    borderColor: '#F59E0B',
+  },
   tabBar: {
     display: 'flex',
     flexWrap: 'wrap',
     gap: '0.5rem',
-    marginTop: '1.5rem',
   },
   cardTitleRow: {
     display: 'flex',
@@ -1450,11 +1978,20 @@ const styles: Record<string, CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     gap: '0.9rem',
+    minWidth: 0,
   },
   fieldGroup: {
     display: 'flex',
     flexDirection: 'column',
     gap: '0.3rem',
+    minWidth: 0,
+  },
+  uploadRow: {
+    display: 'flex',
+    gap: '0.5rem',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    minWidth: 0,
   },
   label: {
     fontFamily: 'var(--font-heading)',
@@ -1464,6 +2001,7 @@ const styles: Record<string, CSSProperties> = {
   },
   input: {
     width: '100%',
+    minWidth: 0,
     padding: '0.65rem 0.85rem',
     borderRadius: 'var(--radius-sm)',
     border: '1px solid var(--border-strong)',
@@ -1474,6 +2012,7 @@ const styles: Record<string, CSSProperties> = {
   },
   textarea: {
     width: '100%',
+    minWidth: 0,
     padding: '0.65rem 0.85rem',
     borderRadius: 'var(--radius-sm)',
     border: '1px solid var(--border-strong)',
@@ -1508,6 +2047,7 @@ const styles: Record<string, CSSProperties> = {
     flexDirection: 'column',
     gap: '0.65rem',
     marginTop: '1.25rem',
+    minWidth: 0,
   },
   queueItem: {
     display: 'flex',
@@ -1519,5 +2059,71 @@ const styles: Record<string, CSSProperties> = {
     borderRadius: 'var(--radius-sm)',
     backgroundColor: 'var(--warm-ivory)',
     border: '1px solid var(--border-subtle)',
+    minWidth: 0,
+  },
+  queueItemContent: {
+    flex: '1 1 220px',
+    minWidth: 0,
+    overflowWrap: 'anywhere',
+  },
+  queueActions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '0.4rem',
+  },
+  truncationNotice: {
+    margin: '0 0 0.75rem',
+    fontSize: '0.85rem',
+    color: 'var(--slate-teal)',
+  },
+  toast: {
+    position: 'fixed',
+    bottom: '1.25rem',
+    right: '1.25rem',
+    zIndex: 100,
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.75rem',
+    maxWidth: 'calc(100vw - 2.5rem)',
+    padding: '0.85rem 1rem',
+    borderRadius: 'var(--radius-sm)',
+    boxShadow: 'var(--shadow-lg)',
+    fontWeight: 600,
+    fontSize: '0.92rem',
+  },
+  toastSuccess: {
+    backgroundColor: 'var(--pure-white)',
+    border: '1px solid var(--deep-teal)',
+    color: 'var(--deep-teal)',
+  },
+  toastError: {
+    backgroundColor: '#FEF2F2',
+    border: '1px solid #FECACA',
+    color: '#991B1B',
+  },
+  toastDismiss: {
+    background: 'transparent',
+    border: 'none',
+    color: 'inherit',
+    fontSize: '1.25rem',
+    lineHeight: 1,
+    cursor: 'pointer',
+    padding: '0.25rem',
+    minWidth: 28,
+    minHeight: 28,
+  },
+  modalBackdrop: {
+    position: 'fixed',
+    inset: 0,
+    zIndex: 120,
+    backgroundColor: 'rgba(7, 62, 72, 0.5)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '1rem',
+  },
+  modalDialog: {
+    width: '100%',
+    maxWidth: 460,
   },
 };

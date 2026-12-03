@@ -1,194 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-// 1x1 transparent PNG (68 bytes)
-const TINY_PNG_BUFFER = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64'
-);
-
-const TINY_PDF_BUFFER = Buffer.from(
-  '%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n',
-  'utf-8'
-);
-
-interface BucketObject {
-  name: string;
-  contentType: string;
-  bytes: Buffer;
-}
-
-function makeAdminJwt(email: string): string {
-  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
-  const payload = Buffer.from(
-    JSON.stringify({
-      email,
-      admin: true,
-      iat: Math.floor(Date.now() / 1000),
-      exp: Math.floor(Date.now() / 1000) + 3600,
-    })
-  ).toString('base64url');
-  return `${header}.${payload}.simulated-signature`;
-}
-
-async function attachFirebaseSimulators(page: Page) {
-  const bucket = new Map<string, BucketObject>();
-  let siteContentDoc: Record<string, unknown> | null = null;
-
-  // 1. Firebase Auth Simulator
-  await page.route(/identitytoolkit\.googleapis\.com\/v1\/accounts:signInWithPassword/, async (route) => {
-    const body = route.request().postDataJSON() as { email?: string };
-    const email = body?.email ?? 'admin@gooddeedday.org.au';
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        idToken: makeAdminJwt(email),
-        email,
-        expiresIn: '3600',
-      }),
-    });
-  });
-
-  // 2. Firebase Storage Bucket Simulator
-  await page.route(/firebasestorage\.googleapis\.com\/v0\/b\/[^/]+\/o/, async (route) => {
-    const req = route.request();
-    const url = new URL(req.url());
-    const method = req.method();
-
-    if (method === 'POST' && url.searchParams.get('uploadType') === 'media') {
-      const authHeader = req.headers()['authorization'] ?? '';
-      expect(authHeader).toMatch(/^Bearer\s+\S+/);
-
-      const objectName = url.searchParams.get('name') ?? '';
-      const contentType = req.headers()['content-type'] ?? 'application/octet-stream';
-      const bytes = req.postDataBuffer() ?? Buffer.alloc(0);
-
-      expect(objectName).toMatch(/^cms\/(logos|photos|resources)\//);
-      expect(bytes.length).toBeGreaterThan(0);
-
-      bucket.set(objectName, { name: objectName, contentType, bytes });
-
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          name: objectName,
-          contentType,
-          size: String(bytes.length),
-          downloadTokens: 'sim-token-123',
-        }),
-      });
-      return;
-    }
-
-    if (method === 'GET' && url.searchParams.get('alt') === 'media') {
-      const match = url.pathname.match(/\/o\/(.+)$/);
-      const encodedName = match?.[1] ?? '';
-      const objectName = decodeURIComponent(encodedName);
-      const stored = bucket.get(objectName);
-
-      if (!stored) {
-        await route.fulfill({ status: 404, body: 'Not found in simulated bucket' });
-        return;
-      }
-
-      await route.fulfill({
-        status: 200,
-        contentType: stored.contentType,
-        body: stored.bytes,
-      });
-      return;
-    }
-
-    await route.fallback();
-  });
-
-  // 3. Firestore REST Simulator
-  await page.route(/firestore\.googleapis\.com\/v1\/projects\/[^/]+\/databases\/\(default\)\/documents/, async (route) => {
-    const req = route.request();
-    const url = new URL(req.url());
-    const method = req.method();
-
-    if (url.pathname.endsWith(':runQuery') && method === 'POST') {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify([]),
-      });
-      return;
-    }
-
-    if (url.pathname.endsWith('/publicSnapshots/site-content')) {
-      if (method === 'PATCH') {
-        const authHeader = req.headers()['authorization'] ?? '';
-        expect(authHeader).toMatch(/^Bearer\s+\S+/);
-        siteContentDoc = req.postDataJSON() as Record<string, unknown>;
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            name: 'projects/good-deed-day-au/databases/(default)/documents/publicSnapshots/site-content',
-            ...siteContentDoc,
-          }),
-        });
-        return;
-      }
-
-      if (method === 'GET') {
-        if (!siteContentDoc) {
-          await route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: { code: 404 } }) });
-          return;
-        }
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            name: 'projects/good-deed-day-au/databases/(default)/documents/publicSnapshots/site-content',
-            ...siteContentDoc,
-          }),
-        });
-        return;
-      }
-    }
-
-    if (url.pathname.includes('/publicSnapshots/map-') && method === 'GET') {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          name: 'projects/good-deed-day-au/databases/(default)/documents/publicSnapshots/map-2026',
-          fields: {
-            campaignYear: { integerValue: '2026' },
-            totalDeeds: { integerValue: '0' },
-            communitiesIlluminated: { integerValue: '0' },
-            statesParticipating: { integerValue: '0' },
-            stateBreakdown: { mapValue: { fields: {} } },
-            countsByLocality: { mapValue: { fields: {} } },
-            recentDeeds: { arrayValue: { values: [] } },
-            updatedAt: { stringValue: new Date().toISOString() },
-          },
-        }),
-      });
-      return;
-    }
-
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
-  });
-
-  // 4. Simulated YouTube Thumbnail route
-  await page.route(/img\.youtube\.com\/vi\/[^/]+\/hqdefault\.jpg/, async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'image/png',
-      body: TINY_PNG_BUFFER,
-    });
-  });
-
-  return {
-    bucket,
-    getSiteContentDoc: () => siteContentDoc,
-  };
-}
+import { expect, test } from '@playwright/test';
+import { attachFirebaseSimulators, TINY_PDF_BUFFER, TINY_PNG_BUFFER } from './helpers/firebaseSimulator';
 
 const FILE_RESOURCE_TYPES = [
   {
@@ -391,4 +202,31 @@ test('Admin uploads every resource & media type to simulated bucket and publishe
     await page.getByRole('button', { name: mediaType, exact: true }).click();
     await expect(page.getByRole('heading', { name: `UAT ${mediaType} Story` })).toBeVisible();
   }
+
+  // 7. Unpublish, Delete & Reload Persistence
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Media & Press' }).click();
+  await page.getByRole('button', { name: 'Delete UAT Published National Launch Release' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm Delete' }).click();
+
+  await page.getByRole('button', { name: 'Delete UAT Television Story' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm Delete' }).click();
+
+  await page.getByRole('tab', { name: 'Resources & Videos' }).click();
+  await page.getByRole('button', { name: 'Delete UAT Campaign Video' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm Delete' }).click();
+
+  await page.getByRole('button', { name: 'Save & Publish changes' }).click();
+  await expect(page.getByText('Published publicSnapshots/site-content.')).toBeVisible();
+
+  await page.goto('/media');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'UAT Published National Launch Release' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'UAT Television Story' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'UAT Radio Story' })).toBeVisible();
+
+  await page.goto('/resources');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'UAT Campaign Video' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'UAT Official Logo PNG' })).toBeVisible();
 });

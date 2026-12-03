@@ -626,3 +626,14 @@ img {
     transition: none;
   }
 }
+
+/* Admin Console touch targets & mobile overflow protection */
+.admin-console .btn {
+  min-height: 40px;
+}
+
+.admin-console .grid-2 > *,
+.admin-console .grid-3 > *,
+.admin-console .card {
+  min-width: 0;
+}
