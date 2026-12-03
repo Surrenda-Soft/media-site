@@ -10,6 +10,7 @@ import {
   type AustralianState,
 } from '../data/australianLocations';
 import { GOOD_DEED_CATEGORIES, type GoodDeedCategory, type GoodDeedSubmission } from '../types/campaign';
+import { trackEvent } from '../services/analytics';
 import { containsProfanity, PROFANITY_ERROR_MESSAGE } from '../services/profanityFilter';
 
 export function LightUpAustraliaPage() {
@@ -34,6 +35,7 @@ export function LightUpAustraliaPage() {
     setError(null);
     setConfirmed(null);
     setIsLogModalOpen(true);
+    trackEvent('deed_modal_open');
   };
 
   const closeLogModal = () => {
@@ -135,6 +137,10 @@ export function LightUpAustraliaPage() {
     }
 
     setConfirmed(res.submission);
+    trackEvent('deed_logged', {
+      state: res.submission.state,
+      category: res.submission.category,
+    });
     setLocationInput('');
     setSelectedState('');
     setDescription('');

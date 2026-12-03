@@ -11,6 +11,7 @@ import {
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
+import { trackEvent } from '../services/analytics';
 import {
   getVisibleMediaCoverage,
   getVisibleMediaReleases,
@@ -90,7 +91,10 @@ export function MediaPage() {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', marginTop: '0.75rem' }}>
                   <button
                     type="button"
-                    onClick={() => setActiveRelease(rel)}
+                    onClick={() => {
+                      setActiveRelease(rel);
+                      trackEvent('media_release_open', { title: rel.title });
+                    }}
                     className="btn btn-primary btn-sm"
                   >
                     Read Full Release
@@ -220,6 +224,12 @@ export function MediaPage() {
                         href={item.externalUrl}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() =>
+                          trackEvent('media_coverage_click', {
+                            media_type: item.mediaType,
+                            organisation: item.organisation,
+                          })
+                        }
                         className="btn btn-secondary btn-sm"
                         style={{ marginTop: '0.5rem' }}
                       >

@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test tests/unit/*.test.ts",
+    "test:integ": "node --test tests/integ/*.test.ts",
     "test:uat": "playwright test"
   },
   "dependencies": {

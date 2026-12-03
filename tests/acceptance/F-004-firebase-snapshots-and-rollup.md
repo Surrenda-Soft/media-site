@@ -9,14 +9,16 @@
       "id": "4.1",
       "text": "Given a MapSnapshotDocument with countsByLocality, recentDeeds, and categoryBreakdown, when the snapshot adapter decodes and joins it with static Australian locations, then aggregates, deed types, and client TTL caching work with zero extra location reads.",
       "tests": [
-        "tests/unit/f-004-firebase-snapshots.test.ts"
+        "tests/unit/f-004-firebase-snapshots.test.ts",
+        "tests/integ/f-004-snapshot-and-functions.test.ts"
       ]
     },
     {
       "id": "4.2",
       "text": "Given an authenticated Firebase Admin session, when fetching goodDeeds or contactEnquiries or updating moderationStatus, then requests send the Bearer token and decode Firestore REST payloads accurately.",
       "tests": [
-        "tests/unit/f-004-firebase-snapshots.test.ts"
+        "tests/unit/f-004-firebase-snapshots.test.ts",
+        "tests/integ/f-004-snapshot-and-functions.test.ts"
       ]
     }
   ]

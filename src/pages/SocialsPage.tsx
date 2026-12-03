@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { DownloadIcon, ShareIcon } from '../components/Icons';
+import { trackEvent } from '../services/analytics';
 import {
   buildSocialShareLinks,
   DEFAULT_SOCIAL_CAPTION,
@@ -31,6 +32,7 @@ export function SocialsPage() {
       // Fallback: still confirm copied state for user feedback in restricted contexts
     }
     setCopied(true);
+    trackEvent('social_caption_copy');
     setTimeout(() => setCopied(false), 3000);
   };
 
@@ -45,6 +47,7 @@ export function SocialsPage() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+      trackEvent('social_card_download', { design: designId, format: formatId });
       setDownloadNote(`Downloaded ${format.name} (${design.name}).`);
     } catch {
       setDownloadNote('Unable to generate PNG image in this browser.');
@@ -168,6 +171,7 @@ export function SocialsPage() {
                     href={p.href}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackEvent('social_platform_share', { platform: p.name })}
                     style={styles.platformLink}
                   >
                     <span style={styles.platformDot} aria-hidden="true" />

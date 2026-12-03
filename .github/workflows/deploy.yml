@@ -1,0 +1,159 @@
+name: Test & Selective Firebase Deploy
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'docs/**'
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - 'docs/**'
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: 'Firebase targets to deploy (auto, all, or comma-separated)'
+        required: false
+        default: 'auto'
+        type: string
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Test, Lint, UAT & Build
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.detect.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check Cloud Functions
+        run: |
+          node --check functions/index.js
+          node --check functions/profanityFilter.js
+          node --check scripts/detect-deploy-targets.mjs
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run integration tests
+        run: npm run test:integ
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright UAT
+        run: npm run test:uat
+
+      - name: Build production bundle
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY || 'AIzaSyCv8HaaaeBxTm_XepOMhe9l8lsyRM-afEo' }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN || 'good-deed-day-au.firebaseapp.com' }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID || 'good-deed-day-au' }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET || 'good-deed-day-au.firebasestorage.app' }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID || '613185476358' }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID || '1:613185476358:web:ab237286262a0db687f087' }}
+          VITE_FIREBASE_MEASUREMENT_ID: ${{ vars.VITE_FIREBASE_MEASUREMENT_ID || 'G-FTSF36PD4P' }}
+          VITE_CAMPAIGN_YEAR: ${{ vars.VITE_CAMPAIGN_YEAR || '2026' }}
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL || 'https://good-deed-day-au.web.app' }}
+        run: npm run build
+
+      - name: Detect changed Firebase deploy targets
+        id: detect
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.targets }}" != "auto" ]; then
+            if [ "${{ inputs.targets }}" = "all" ]; then
+              TARGETS="firestore:rules,firestore:indexes,storage,functions,hosting"
+            else
+              TARGETS="${{ inputs.targets }}"
+            fi
+          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            TARGETS=$(git diff --name-only HEAD~1 HEAD | node scripts/detect-deploy-targets.mjs --stdin)
+          else
+            TARGETS="firestore:rules,firestore:indexes,storage,functions,hosting"
+          fi
+          echo "targets=$TARGETS" >> "$GITHUB_OUTPUT"
+          echo "Detected Firebase deploy targets: ${TARGETS:-none}"
+
+      - name: Upload built dist artifact
+        if: contains(steps.detect.outputs.targets, 'hosting')
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-bundle
+          path: dist/
+          retention-days: 1
+
+  deploy:
+    name: Deploy Changed Firebase Targets
+    needs: verify
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') &&
+      needs.verify.outputs.targets != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Verify FIREBASE_SERVICE_ACCOUNT_JSON secret
+        env:
+          HAS_SECRET: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
+        run: |
+          if [ "$HAS_SECRET" != "true" ]; then
+            echo "::error::Missing repository secret FIREBASE_SERVICE_ACCOUNT_JSON. Add it in GitHub Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Download built dist artifact
+        if: contains(needs.verify.outputs.targets, 'hosting')
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-bundle
+          path: dist/
+
+      - name: Install Cloud Functions dependencies
+        if: contains(needs.verify.outputs.targets, 'functions')
+        run: npm --prefix functions ci
+
+      - name: Deploy selected targets to good-deed-day-au
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          DEPLOY_TARGETS: ${{ needs.verify.outputs.targets }}
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json" \
+            npx --yes firebase-tools deploy --only "$DEPLOY_TARGETS" --project good-deed-day-au --force
+
+      - name: Clean up service account file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-sa.json"
+
+      - name: Write deploy summary
+        if: always()
+        env:
+          DEPLOY_TARGETS: ${{ needs.verify.outputs.targets }}
+        run: |
+          echo "### Firebase Selective Deploy" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Project:** \`good-deed-day-au\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Targets:** \`$DEPLOY_TARGETS\`" >> "$GITHUB_STEP_SUMMARY"

@@ -10,6 +10,7 @@ import {
   VideoIcon,
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
+import { trackEvent } from '../services/analytics';
 import { getVisibleResources, isSafeHttpUrl } from '../services/campaignRepository';
 import { getVideoThumbnailUrl, isSafeImageSrc } from '../services/mediaUpload';
 import type { CampaignResource } from '../types/campaign';
@@ -55,6 +56,10 @@ export function ResourcesPage() {
   const visibleResources = getVisibleResources(store.resources, selectedCategory);
 
   const handleDownload = (res: CampaignResource) => {
+    trackEvent('resource_download', {
+      category: res.category,
+      format: res.fileFormat,
+    });
     if (res.downloadUrl) {
       const a = document.createElement('a');
       a.href = res.downloadUrl;
@@ -185,6 +190,7 @@ export function ResourcesPage() {
                         href={res.downloadUrl}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() => trackEvent('video_watch', { title: res.title })}
                         className="btn btn-primary btn-sm"
                         style={{ width: '100%', marginTop: '0.5rem' }}
                       >

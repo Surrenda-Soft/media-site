@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { initAnalytics, trackPageView } from './services/analytics';
 
 export type AppRoute =
   | '/'
@@ -103,6 +104,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   }));
 
   useEffect(() => {
+    initAnalytics();
     if (window.location.hash) {
       scrollForLocation(window.location.hash);
     }
@@ -132,6 +134,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     if (ogDescTag) {
       ogDescTag.setAttribute('content', meta.description);
     }
+    trackPageView(locationState.route, meta.title);
   }, [locationState.route]);
 
   const navigate = useCallback((to: string) => {

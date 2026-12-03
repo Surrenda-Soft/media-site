@@ -8,6 +8,7 @@ import {
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
+import { trackEvent } from '../services/analytics';
 import { ENQUIRY_CATEGORIES, type EnquiryCategory } from '../types/campaign';
 import { findProfanityInFields, PROFANITY_ERROR_MESSAGE } from '../services/profanityFilter';
 
@@ -80,6 +81,7 @@ export function ContactPage() {
     }
 
     setSubmitted(true);
+    trackEvent('enquiry_submitted', { category });
     setFullName('');
     setOrganisation('');
     setPosition('');
