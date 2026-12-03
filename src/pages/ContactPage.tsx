@@ -134,8 +134,8 @@ export function ContactPage() {
                 Together, may we bring forth goodness and light across Australia.
               </p>
               <p style={{ fontSize: '0.92rem', color: 'var(--slate-teal)' }}>
-                Your enquiry has been recorded in the prototype administration queue. In production, submissions are
-                securely routed to the campaign administration system.
+                Your enquiry has been securely received by the Good Deed Day campaign team. We will review your
+                message and respond as soon as possible.
               </p>
               <button
                 type="button"

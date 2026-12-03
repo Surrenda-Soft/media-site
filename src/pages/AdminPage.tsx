@@ -50,6 +50,7 @@ export function AdminPage() {
     store,
     aggregates,
     stats,
+    isLiveFirebase,
     adminSession,
     signIn,
     signOut,
@@ -57,6 +58,7 @@ export function AdminPage() {
     resetPrototypeData,
     updateSettings,
     moderateSubmission,
+    deleteSubmission,
     addStatement,
     setStatementStatus,
     deleteStatement,
@@ -281,7 +283,7 @@ export function AdminPage() {
           <div style={styles.adminTopBar}>
             <div>
               <span className="badge badge-provisional">
-                {adminSession.mode === 'firebase' ? 'Firebase Blaze Admin' : 'Prototype Admin Console'}
+                {adminSession.mode === 'firebase' ? 'Live Admin Console' : 'Local Admin Console'}
               </span>
               <h1 style={{ marginTop: '0.6rem', marginBottom: '0.25rem' }}>Campaign Content & Moderation</h1>
               <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--slate-teal)' }}>
@@ -296,7 +298,7 @@ export function AdminPage() {
                   onClick={handlePublishSnapshot}
                   className="btn btn-primary btn-sm"
                 >
-                  {publishing ? 'Publishing...' : 'Publish Live Snapshot'}
+                  {publishing ? 'Publishing...' : 'Save & Publish changes'}
                 </button>
               )}
               <button type="button" onClick={signOut} className="btn btn-secondary btn-sm">
@@ -476,26 +478,28 @@ export function AdminPage() {
               </div>
 
               <div className="card">
-                <h3>Prototype Data & Firestore Overview (10 Collections)</h3>
+                <h3>{isLiveFirebase ? 'Live Campaign & Firestore Overview' : 'Local Data & Firestore Overview (10 Collections)'}</h3>
                 <p style={{ fontSize: '0.95rem' }}>
                   Current map stats: <strong>{stats.totalDeeds}</strong> deeds across{' '}
                   <strong>{stats.communitiesIlluminated}</strong> communities.
                 </p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', marginBottom: '1.25rem' }}>
-                  <button
-                    type="button"
-                    onClick={() => setDemoMode(!store.demoMode)}
-                    className="btn btn-primary btn-sm"
-                  >
-                    {store.demoMode ? 'Disable Demo Seed Data' : 'Enable Demo Seed Data'}
-                  </button>
-                  <button type="button" onClick={resetPrototypeData} className="btn btn-secondary btn-sm">
-                    Reset All Prototype Data
-                  </button>
-                </div>
+                {!isLiveFirebase && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', marginBottom: '1.25rem' }}>
+                    <button
+                      type="button"
+                      onClick={() => setDemoMode(!store.demoMode)}
+                      className="btn btn-primary btn-sm"
+                    >
+                      {store.demoMode ? 'Disable Demo Seed Data' : 'Enable Demo Seed Data'}
+                    </button>
+                    <button type="button" onClick={resetPrototypeData} className="btn btn-secondary btn-sm">
+                      Reset All Prototype Data
+                    </button>
+                  </div>
+                )}
                 <div className="grid-3">
                   {[
-                    { name: 'GoodDeeds', count: store.userSubmissions.length, note: 'Session submissions' },
+                    { name: 'GoodDeeds', count: store.userSubmissions.length, note: isLiveFirebase ? 'Recorded deeds' : 'Session submissions' },
                     { name: 'GeographicAggregates', count: aggregates.length, note: 'Active illuminated localities' },
                     { name: 'GeographicLocations', count: getAllLoadedLocations().length, note: 'Static AU localities (0 reads)' },
                     { name: 'StatementsOfSupport', count: store.statements.length, note: 'Endorsements' },
@@ -1298,7 +1302,7 @@ export function AdminPage() {
               <h3>Good Deed Submissions (Moderation Queue)</h3>
               {store.userSubmissions.length === 0 ? (
                 <p style={{ margin: '0.5rem 0 0', fontSize: '0.95rem' }}>
-                  No user submissions logged in this session yet. Log one on Light Up Australia to test moderation.
+                  No good deeds submitted yet.
                 </p>
               ) : (
                 <div style={styles.itemList}>
@@ -1333,6 +1337,23 @@ export function AdminPage() {
                         >
                           Hide
                         </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete deed in ${sub.suburb} ${sub.postcode}`}
+                          title="Permanently delete deed"
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                `Permanently delete this deed from ${sub.suburb}, ${sub.state} ${sub.postcode}? This cannot be undone.`
+                              )
+                            ) {
+                              deleteSubmission(sub.id);
+                            }
+                          }}
+                          className="btn btn-secondary btn-sm"
+                        >
+                          <TrashIcon size={14} />
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -1347,7 +1368,7 @@ export function AdminPage() {
               <h3>Received Contact Enquiries</h3>
               {store.enquiries.length === 0 ? (
                 <p style={{ margin: '0.5rem 0 0', fontSize: '0.95rem' }}>
-                  No enquiries submitted yet in this session.
+                  No contact enquiries received yet.
                 </p>
               ) : (
                 <div style={styles.itemList}>

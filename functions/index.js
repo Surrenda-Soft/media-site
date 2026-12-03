@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
+import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 
 initializeApp();
 const db = getFirestore();
@@ -171,6 +171,55 @@ export const onGoodDeedUpdated = onDocumentUpdated(
           recentDeeds = [feedItem, ...recentDeeds].slice(0, 25);
         }
       }
+
+      tx.set(
+        snapshotRef,
+        buildSnapshotFields(existing, countsByLocality, stateBreakdown, categoryBreakdown, recentDeeds, campaignYear)
+      );
+    });
+  }
+);
+
+export const onGoodDeedDeleted = onDocumentDeleted(
+  {
+    document: 'goodDeeds/{deedId}',
+    region: 'australia-southeast1',
+  },
+  async (event) => {
+    const deed = event.data?.data();
+    if (!deed || deed.moderationStatus === 'hidden') return;
+
+    const deedId = event.params.deedId;
+    const campaignYear = Number(deed.campaignYear) || 2026;
+    const localityId = String(deed.localityId || '');
+    const state = String(deed.state || '');
+    const category = String(deed.category || 'Other good deed');
+    const snapshotRef = db.doc(`publicSnapshots/map-${campaignYear}`);
+
+    await db.runTransaction(async (tx) => {
+      const existingDoc = await tx.get(snapshotRef);
+      if (!existingDoc.exists) return;
+
+      const existing = existingDoc.data() || {};
+      const countsByLocality = { ...(existing.countsByLocality || {}) };
+      const stateBreakdown = { ...(existing.stateBreakdown || {}) };
+      const categoryBreakdown = { ...(existing.categoryBreakdown || {}) };
+      const existingRecent = Array.isArray(existing.recentDeeds) ? existing.recentDeeds : [];
+
+      if (localityId) {
+        const nextCount = Math.max(0, Number(countsByLocality[localityId] || 0) - 1);
+        if (nextCount === 0) {
+          delete countsByLocality[localityId];
+        } else {
+          countsByLocality[localityId] = nextCount;
+        }
+      }
+      if (state) {
+        stateBreakdown[state] = Math.max(0, Number(stateBreakdown[state] || 0) - 1);
+      }
+      categoryBreakdown[category] = Math.max(0, Number(categoryBreakdown[category] || 0) - 1);
+
+      const recentDeeds = existingRecent.filter((item) => item && item.id !== deedId);
 
       tx.set(
         snapshotRef,

@@ -550,6 +550,18 @@ export function updateSubmissionModeration(
   return nextState;
 }
 
+export function deleteSubmissionFromStore(
+  state: PrototypeStoreState,
+  id: string
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    userSubmissions: state.userSubmissions.filter((s) => s.id !== id),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
 function makeCmsId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }

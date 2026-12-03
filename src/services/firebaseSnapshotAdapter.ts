@@ -426,6 +426,23 @@ export async function updateGoodDeedModerationInFirestore(
   }
 }
 
+export async function deleteGoodDeedInFirestore(
+  config: FirebaseRuntimeConfig,
+  idToken: string,
+  id: string
+): Promise<void> {
+  const url = firestoreDocUrl(config, `goodDeeds/${encodeURIComponent(id)}`);
+  const res = await fetch(url, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+    },
+  });
+  if (!res.ok && res.status !== 404) {
+    throw new Error(`Failed to delete good deed (${res.status})`);
+  }
+}
+
 export async function fetchAdminEnquiries(
   config: FirebaseRuntimeConfig,
   idToken: string,

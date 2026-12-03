@@ -11,6 +11,7 @@ import {
   deleteOrganisationFromStore,
   deleteResourceFromStore,
   deleteStatementFromStore,
+  deleteSubmissionFromStore,
   loadStoreState,
   setMediaCoverageStatusInStore,
   setMediaReleaseStatusInStore,
@@ -150,4 +151,52 @@ test('CMS repository helpers add, toggle status, and delete across all 5 content
   assert.equal(state.resources[0].status, 'draft');
   state = deleteResourceFromStore(state, state.resources[0].id);
   assert.equal(state.resources.length, baseResources);
+});
+
+test('deleteSubmissionFromStore removes the target good deed and persists to localStorage', () => {
+  const baseState = loadStoreState();
+  const stateWithDeeds = {
+    ...baseState,
+    userSubmissions: [
+      {
+        id: 'deed-1',
+        campaignYear: 2026,
+        createdAt: '2026-12-03T01:00:00.000Z',
+        postcode: '2026',
+        suburb: 'Bondi Beach',
+        state: 'NSW' as const,
+        localityId: '2026-nsw-bondi-beach',
+        lat: -33.8915,
+        lng: 151.2767,
+        category: 'Kindness' as const,
+        description: 'Helped a neighbour',
+        status: 'recorded' as const,
+        moderationStatus: 'approved' as const,
+        isDemo: false,
+      },
+      {
+        id: 'deed-2',
+        campaignYear: 2026,
+        createdAt: '2026-12-03T01:05:00.000Z',
+        postcode: '3000',
+        suburb: 'Melbourne',
+        state: 'VIC' as const,
+        localityId: '3000-vic-melbourne',
+        lat: -37.8136,
+        lng: 144.9631,
+        category: 'Generosity' as const,
+        status: 'recorded' as const,
+        moderationStatus: 'approved' as const,
+        isDemo: false,
+      },
+    ],
+  };
+
+  const nextState = deleteSubmissionFromStore(stateWithDeeds, 'deed-1');
+  assert.equal(nextState.userSubmissions.length, 1);
+  assert.equal(nextState.userSubmissions[0].id, 'deed-2');
+
+  const reloaded = loadStoreState();
+  assert.equal(reloaded.userSubmissions.length, 1);
+  assert.equal(reloaded.userSubmissions[0].id, 'deed-2');
 });

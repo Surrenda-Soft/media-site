@@ -13,6 +13,7 @@ import {
   deleteOrganisationFromStore,
   deleteResourceFromStore,
   deleteStatementFromStore,
+  deleteSubmissionFromStore,
   loadStoreState,
   resetStoreState,
   saveStoreState,
@@ -32,6 +33,7 @@ import {
   clearCachedSnapshot,
   createContactEnquiryDocument,
   createGoodDeedDocument,
+  deleteGoodDeedInFirestore,
   fetchAdminEnquiries,
   fetchAdminGoodDeeds,
   fetchMapSnapshot,
@@ -78,6 +80,7 @@ interface CampaignContextValue {
   resetPrototypeData: () => void;
   updateSettings: (partial: Partial<CampaignSettings>) => void;
   moderateSubmission: (id: string, status: ModerationStatus) => void;
+  deleteSubmission: (id: string) => void;
   addStatement: (input: Omit<StatementOfSupport, 'id' | 'displayOrder'>) => void;
   setStatementStatus: (id: string, status: PublicationStatus) => void;
   deleteStatement: (id: string) => void;
@@ -453,6 +456,54 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const deleteSubmission = (id: string) => {
+    const target = storeRef.current.userSubmissions.find((s) => s.id === id);
+    applyStoreUpdate((prev) => deleteSubmissionFromStore(prev, id));
+    const fbConfig = getFirebaseConfig();
+    if (fbConfig && adminSession?.mode === 'firebase' && adminSession.idToken) {
+      const year = storeRef.current.settings.campaignYear;
+      clearCachedSnapshot(`gdd-snapshot-map-${year}`);
+
+      if (target && target.moderationStatus !== 'hidden') {
+        setLiveMapSnapshot((prev) => {
+          if (!prev) return prev;
+          const nextCounts = { ...prev.countsByLocality };
+          const decremented = Math.max(0, (nextCounts[target.localityId] ?? 0) - 1);
+          if (decremented === 0) {
+            delete nextCounts[target.localityId];
+          } else {
+            nextCounts[target.localityId] = decremented;
+          }
+          const nextRecent = (Array.isArray(prev.recentDeeds) ? prev.recentDeeds : []).filter(
+            (item) => item.id !== target.id
+          );
+          const nextTotal = Object.values(nextCounts).reduce((sum, n) => sum + Number(n || 0), 0);
+          return {
+            ...prev,
+            countsByLocality: nextCounts,
+            totalDeeds: nextTotal,
+            recentDeeds: nextRecent,
+            updatedAt: new Date().toISOString(),
+          };
+        });
+      }
+
+      void deleteGoodDeedInFirestore(fbConfig, adminSession.idToken, id)
+        .then(() => {
+          setTimeout(() => {
+            void fetchMapSnapshot(fbConfig, year, { forceRefresh: true })
+              .then((snap) => {
+                if (snap) setLiveMapSnapshot(snap);
+              })
+              .catch(() => {});
+          }, 1500);
+        })
+        .catch(() => {
+          // Admin queue remains optimistic locally; retry on next refresh
+        });
+    }
+  };
+
   const addStatement = (input: Omit<StatementOfSupport, 'id' | 'displayOrder'>) => {
     applyStoreUpdate((prev) => addStatementToStore(prev, input));
   };
@@ -546,6 +597,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
         resetPrototypeData,
         updateSettings,
         moderateSubmission,
+        deleteSubmission,
         addStatement,
         setStatementStatus,
         deleteStatement,

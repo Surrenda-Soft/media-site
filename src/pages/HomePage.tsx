@@ -255,7 +255,7 @@ export function HomePage() {
                     Official campaign introduction video
                   </p>
                   <p style={{ color: 'rgba(255,255,255,0.72)', fontSize: '0.9rem', margin: 0 }}>
-                    Preview enabled in Prototype Admin. Hidden from public until official video is supplied.
+                    Video preview enabled in Admin. Add an official video URL in Admin Settings to display.
                   </p>
                 </div>
               )}

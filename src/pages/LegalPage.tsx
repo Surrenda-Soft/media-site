@@ -31,11 +31,11 @@ export function PrivacyPage() {
             endorsement, photograph, or organisation logo is published without explicit approval.
           </p>
 
-          <h2>3. Prototype Notice</h2>
+          <h2>3. Data Storage & Security</h2>
           <p>
-            In this local prototype build, submissions are stored in your browser&apos;s <code>localStorage</code> for
-            demonstration and review. In production on Google Firebase, submissions are validated by Cloud Functions
-            and stored securely in Cloud Firestore.
+            Submissions are validated and stored securely on Google Cloud / Firebase (Cloud Firestore) in Australia
+            (<code>australia-southeast1</code>). Public pages display only aggregated locality counts and approved
+            campaign content.
           </p>
         </div>
       </section>
