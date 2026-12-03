@@ -11,7 +11,11 @@ import {
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
-import { isSafeHttpUrl } from '../services/campaignRepository';
+import {
+  getVisibleMediaCoverage,
+  getVisibleMediaReleases,
+  isSafeHttpUrl,
+} from '../services/campaignRepository';
 import type { MediaRelease } from '../types/campaign';
 
 export function MediaPage() {
@@ -32,14 +36,9 @@ export function MediaPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeRelease]);
 
-  const releases = store.mediaReleases
-    .filter((rel) => rel.status === 'published')
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-
-  const publishedCoverage = store.mediaCoverage.filter((item) => item.status === 'published');
-  const filteredCoverage = publishedCoverage.filter(
-    (item) => coverageFilter === 'All' || item.mediaType === coverageFilter
-  );
+  const releases = getVisibleMediaReleases(store.mediaReleases);
+  const publishedCoverage = getVisibleMediaCoverage(store.mediaCoverage, 'All');
+  const filteredCoverage = getVisibleMediaCoverage(store.mediaCoverage, coverageFilter);
 
   const handleShareRelease = async (rel: MediaRelease) => {
     const text = `${rel.title} — Good Deed Day Australia (14 December) #GoodDeedDay`;

@@ -778,3 +778,27 @@ export function deleteResourceFromStore(state: PrototypeStoreState, id: string):
   saveStoreState(nextState);
   return nextState;
 }
+
+export function getVisibleResources(
+  resources: CampaignResource[],
+  selectedCategory = 'All'
+): CampaignResource[] {
+  return resources.filter(
+    (r) => r.status === 'published' && (selectedCategory === 'All' || r.category === selectedCategory)
+  );
+}
+
+export function getVisibleMediaReleases(releases: MediaRelease[]): MediaRelease[] {
+  return releases
+    .filter((rel) => rel.status === 'published')
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+}
+
+export function getVisibleMediaCoverage(
+  coverage: MediaCoverageItem[],
+  coverageFilter = 'All'
+): MediaCoverageItem[] {
+  return coverage.filter(
+    (item) => item.status === 'published' && (coverageFilter === 'All' || item.mediaType === coverageFilter)
+  );
+}

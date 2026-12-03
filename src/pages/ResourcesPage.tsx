@@ -10,7 +10,7 @@ import {
   VideoIcon,
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
-import { isSafeHttpUrl } from '../services/campaignRepository';
+import { getVisibleResources, isSafeHttpUrl } from '../services/campaignRepository';
 import { isSafeImageSrc } from '../services/mediaUpload';
 import type { CampaignResource } from '../types/campaign';
 
@@ -51,9 +51,7 @@ export function ResourcesPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
 
-  const visibleResources = store.resources.filter(
-    (r) => r.status === 'published' && (selectedCategory === 'All' || r.category === selectedCategory)
-  );
+  const visibleResources = getVisibleResources(store.resources, selectedCategory);
 
   const handleDownload = (res: CampaignResource) => {
     if (res.downloadUrl) {
