@@ -17,6 +17,15 @@ export function AustraliaMap({
   const { store, aggregates, stats, recentDeeds, isLiveFirebase, recentlyIlluminatedId } = useCampaign();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = aggregates.find((a) => a.localityId === selectedId) ?? null;
+  const selectedDeedTypes = selected
+    ? Array.from(
+        new Set(
+          recentDeeds
+            .filter((d) => d.localityId === selected.localityId)
+            .map((d) => d.category)
+        )
+      )
+    : [];
 
   useEffect(() => {
     if (!selected) return;
@@ -196,14 +205,29 @@ export function AustraliaMap({
         {/* Selected Locality Tooltip */}
         {selected && (
           <div style={styles.tooltip} role="status" aria-live="polite">
-            <div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               <strong style={{ color: '#FFF0C6' }}>
                 {selected.suburb}, {selected.state} {selected.postcode}
               </strong>
-              <div style={{ fontSize: '0.88rem', color: 'rgba(255,255,255,0.88)' }}>
-                {selected.count} {selected.count === 1 ? 'self-reported good deed' : 'self-reported good deeds'}
-                {selected.isDemo ? ' (demo seed)' : ''}
-              </div>
+              {selectedDeedTypes.length > 0 ? (
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem' }}>
+                  {selectedDeedTypes.map((cat) => (
+                    <span key={cat} className="badge badge-demo">
+                      {cat}
+                    </span>
+                  ))}
+                  {selected.count > 1 && (
+                    <span style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.78)' }}>
+                      · {selected.count} deeds
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <div style={{ fontSize: '0.88rem', color: 'rgba(255,255,255,0.88)' }}>
+                  {selected.count} {selected.count === 1 ? 'good deed' : 'good deeds'}
+                  {selected.isDemo ? ' (demo seed)' : ''}
+                </div>
+              )}
             </div>
             <button
               type="button"
