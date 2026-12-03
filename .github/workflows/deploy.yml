@@ -125,6 +125,11 @@ jobs:
             exit 1
           fi
 
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+
       - name: Download built dist artifact
         if: contains(needs.verify.outputs.targets, 'hosting')
         uses: actions/download-artifact@v4
@@ -138,16 +143,13 @@ jobs:
 
       - name: Deploy selected targets to good-deed-day-au
         env:
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           DEPLOY_TARGETS: ${{ needs.verify.outputs.targets }}
         run: |
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-sa.json"
-          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json" \
-            npx --yes firebase-tools deploy --only "$DEPLOY_TARGETS" --project good-deed-day-au --force
-
-      - name: Clean up service account file
-        if: always()
-        run: rm -f "$RUNNER_TEMP/firebase-sa.json"
+          npx --yes firebase-tools deploy \
+            --only "$DEPLOY_TARGETS" \
+            --project good-deed-day-au \
+            --force \
+            --non-interactive
 
       - name: Write deploy summary
         if: always()

@@ -54,4 +54,6 @@ test('deploy.yml workflow exists and uses scripts/detect-deploy-targets.mjs', ()
   assert.ok(content.includes('npm run test:uat'));
   assert.ok(content.includes('npm run lint'));
   assert.ok(content.includes('npm run build'));
+  assert.ok(content.includes('google-github-actions/auth@v2'));
+  assert.ok(content.includes('--non-interactive'));
 });
