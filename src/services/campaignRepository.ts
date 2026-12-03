@@ -599,6 +599,21 @@ export function addStatementToStore(
   return nextState;
 }
 
+export function updateStatementInStore(
+  state: PrototypeStoreState,
+  id: string,
+  partial: Partial<Omit<StatementOfSupport, 'id' | 'displayOrder'>>
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    statements: state.statements.map((item) =>
+      item.id === id ? { ...item, ...partial, id: item.id, displayOrder: item.displayOrder } : item
+    ),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
 export function setStatementStatusInStore(
   state: PrototypeStoreState,
   id: string,
@@ -633,6 +648,21 @@ export function addOrganisationToStore(
   const nextState: PrototypeStoreState = {
     ...state,
     organisations: [...state.organisations, nextItem],
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function updateOrganisationInStore(
+  state: PrototypeStoreState,
+  id: string,
+  partial: Partial<Omit<SupportingOrganisation, 'id' | 'displayOrder'>>
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    organisations: state.organisations.map((item) =>
+      item.id === id ? { ...item, ...partial, id: item.id, displayOrder: item.displayOrder } : item
+    ),
   };
   saveStoreState(nextState);
   return nextState;
@@ -682,6 +712,21 @@ export function addMediaReleaseToStore(
   return nextState;
 }
 
+export function updateMediaReleaseInStore(
+  state: PrototypeStoreState,
+  id: string,
+  partial: Partial<Omit<MediaRelease, 'id' | 'slug'>>
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    mediaReleases: state.mediaReleases.map((item) =>
+      item.id === id ? { ...item, ...partial, id: item.id, slug: item.slug } : item
+    ),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
 export function setMediaReleaseStatusInStore(
   state: PrototypeStoreState,
   id: string,
@@ -720,6 +765,21 @@ export function addMediaCoverageToStore(
   return nextState;
 }
 
+export function updateMediaCoverageInStore(
+  state: PrototypeStoreState,
+  id: string,
+  partial: Partial<Omit<MediaCoverageItem, 'id'>>
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    mediaCoverage: state.mediaCoverage.map((item) =>
+      item.id === id ? { ...item, ...partial, id: item.id } : item
+    ),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
 export function setMediaCoverageStatusInStore(
   state: PrototypeStoreState,
   id: string,
@@ -753,6 +813,21 @@ export function addResourceToStore(
   const nextState: PrototypeStoreState = {
     ...state,
     resources: [nextItem, ...state.resources],
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function updateResourceInStore(
+  state: PrototypeStoreState,
+  id: string,
+  partial: Partial<Omit<CampaignResource, 'id'>>
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    resources: state.resources.map((item) =>
+      item.id === id ? { ...item, ...partial, id: item.id } : item
+    ),
   };
   saveStoreState(nextState);
   return nextState;
