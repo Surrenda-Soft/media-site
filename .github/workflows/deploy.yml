@@ -4,11 +4,13 @@ on:
   push:
     branches:
       - main
+      - develop
     paths-ignore:
       - 'docs/**'
   pull_request:
     branches:
       - main
+      - develop
     paths-ignore:
       - 'docs/**'
   workflow_dispatch:
@@ -18,6 +20,11 @@ on:
         required: false
         default: 'auto'
         type: string
+      test_email_to:
+        description: 'Optional: send a test SMTP email to this address only (skips tests & Firebase deploy)'
+        required: false
+        default: ''
+        type: string
 
 concurrency:
   group: deploy-${{ github.ref }}
@@ -26,6 +33,7 @@ concurrency:
 jobs:
   verify:
     name: Test, Lint, UAT & Build
+    if: github.event_name != 'workflow_dispatch' || inputs.test_email_to == ''
     runs-on: ubuntu-latest
     env:
       VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY || 'AIzaSyCv8HaaaeBxTm_XepOMhe9l8lsyRM-afEo' }}
@@ -74,6 +82,20 @@ jobs:
         run: npm run test:uat
 
       - name: Build production bundle
+        if: github.ref != 'refs/heads/develop'
+        run: npm run build
+
+      - name: Build staging bundle
+        if: github.ref == 'refs/heads/develop'
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.STAGING_VITE_FIREBASE_API_KEY || '' }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.STAGING_VITE_FIREBASE_AUTH_DOMAIN || 'good-deed-day-au-staging.firebaseapp.com' }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.STAGING_VITE_FIREBASE_PROJECT_ID || 'good-deed-day-au-staging' }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.STAGING_VITE_FIREBASE_STORAGE_BUCKET || 'good-deed-day-au-staging.firebasestorage.app' }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.STAGING_VITE_FIREBASE_MESSAGING_SENDER_ID || '' }}
+          VITE_FIREBASE_APP_ID: ${{ vars.STAGING_VITE_FIREBASE_APP_ID || '' }}
+          VITE_FIREBASE_MEASUREMENT_ID: ${{ vars.STAGING_VITE_FIREBASE_MEASUREMENT_ID || '' }}
+          VITE_SITE_URL: ${{ vars.STAGING_VITE_SITE_URL || 'https://good-deed-day-au-staging.web.app' }}
         run: npm run build
 
       - name: Detect changed Firebase deploy targets
@@ -158,4 +180,140 @@ jobs:
         run: |
           echo "### Firebase Selective Deploy" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Project:** \`good-deed-day-au\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Targets:** \`$DEPLOY_TARGETS\`" >> "$GITHUB_STEP_SUMMARY"
+
+  notify_client_production:
+    name: Notify Client of Production Deployment
+    needs: [verify, deploy]
+    if: >-
+      success() &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check SMTP notification configuration
+        id: smtp_check
+        env:
+          HAS_HOST: ${{ secrets.SMTP_HOST != '' }}
+          HAS_USER: ${{ secrets.SMTP_USERNAME != '' }}
+          HAS_PASS: ${{ secrets.SMTP_PASSWORD != '' }}
+          HAS_TO: ${{ secrets.CLIENT_NOTIFY_EMAIL != '' }}
+        run: |
+          if [ "$HAS_HOST" = "true" ] && [ "$HAS_USER" = "true" ] && [ "$HAS_PASS" = "true" ] && [ "$HAS_TO" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping client production email notification because one or more GitHub Secrets (SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD, CLIENT_NOTIFY_EMAIL) are not configured."
+            echo "### Client Production Notification" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Status:** Skipped (configure \`SMTP_HOST\`, \`SMTP_USERNAME\`, \`SMTP_PASSWORD\`, and \`CLIENT_NOTIFY_EMAIL\` in repository Secrets to enable)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Send client production deployment email
+        if: steps.smtp_check.outputs.ready == 'true'
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ secrets.SMTP_HOST }}
+          server_port: ${{ secrets.SMTP_PORT || '587' }}
+          secure: ${{ secrets.SMTP_PORT == '465' }}
+          username: ${{ secrets.SMTP_USERNAME }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          subject: Good Deed Day production deployment completed successfully
+          to: ${{ secrets.CLIENT_NOTIFY_EMAIL }}
+          from: ${{ secrets.SMTP_FROM || 'Good Deed Day Deployments <admin@surrendasoft.com>' }}
+          body: |
+            Good Deed Day production deployment completed successfully.
+
+            Live site: ${{ vars.VITE_SITE_URL || 'https://gooddeed.day' }}
+            Deployed targets: ${{ needs.verify.outputs.targets }}
+            Release commit: ${{ github.sha }}
+            Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+      - name: Write client notification summary
+        if: steps.smtp_check.outputs.ready == 'true'
+        run: |
+          echo "### Client Production Notification" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Status:** Sent production deployment confirmation email to configured client recipient." >> "$GITHUB_STEP_SUMMARY"
+
+  test_client_email:
+    name: Test Client SMTP Email
+    if: github.event_name == 'workflow_dispatch' && inputs.test_email_to != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send test SMTP email
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ secrets.SMTP_HOST }}
+          server_port: ${{ secrets.SMTP_PORT || '587' }}
+          secure: ${{ secrets.SMTP_PORT == '465' }}
+          username: ${{ secrets.SMTP_USERNAME }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          subject: "[TEST] Good Deed Day production deployment email check"
+          to: ${{ inputs.test_email_to }}
+          from: ${{ secrets.SMTP_FROM || 'Good Deed Day Deployments <admin@surrendasoft.com>' }}
+          body: |
+            This is a manual SMTP test email from GitHub Actions for Good Deed Day.
+
+            Live site: ${{ vars.VITE_SITE_URL || 'https://gooddeed.day' }}
+            Branch: ${{ github.ref_name }}
+            Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  deploy_staging:
+    name: Deploy Changed Targets to Staging
+    needs: verify
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/develop' &&
+      needs.verify.outputs.targets != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Verify FIREBASE_STAGING_SERVICE_ACCOUNT_JSON secret
+        env:
+          HAS_SECRET: ${{ secrets.FIREBASE_STAGING_SERVICE_ACCOUNT_JSON != '' }}
+        run: |
+          if [ "$HAS_SECRET" != "true" ]; then
+            echo "::error::Missing repository secret FIREBASE_STAGING_SERVICE_ACCOUNT_JSON. Add it in GitHub Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Authenticate to Google Cloud (Staging)
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_STAGING_SERVICE_ACCOUNT_JSON }}
+
+      - name: Download built dist artifact
+        if: contains(needs.verify.outputs.targets, 'hosting')
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-bundle
+          path: dist/
+
+      - name: Install Cloud Functions dependencies
+        if: contains(needs.verify.outputs.targets, 'functions')
+        run: npm --prefix functions ci
+
+      - name: Deploy selected targets to good-deed-day-au-staging
+        env:
+          DEPLOY_TARGETS: ${{ needs.verify.outputs.targets }}
+        run: |
+          npx --yes firebase-tools deploy \
+            --config firebase.staging.json \
+            --only "$DEPLOY_TARGETS" \
+            --project good-deed-day-au-staging \
+            --force \
+            --non-interactive
+
+      - name: Write staging deploy summary
+        if: always()
+        env:
+          DEPLOY_TARGETS: ${{ needs.verify.outputs.targets }}
+        run: |
+          echo "### Firebase Staging Selective Deploy" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Project:** \`good-deed-day-au-staging\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Targets:** \`$DEPLOY_TARGETS\`" >> "$GITHUB_STEP_SUMMARY"
