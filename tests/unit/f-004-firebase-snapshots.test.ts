@@ -13,7 +13,7 @@ import {
   updateGoodDeedModerationInFirestore,
   type FirestoreValue,
   type MapSnapshotDocument,
-} from '../src/services/firebaseSnapshotAdapter.ts';
+} from '../../src/services/firebaseSnapshotAdapter.ts';
 
 const memoryStorage = new Map<string, string>();
 

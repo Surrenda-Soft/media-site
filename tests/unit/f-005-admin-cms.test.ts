@@ -17,8 +17,8 @@ import {
   setOrganisationStatusInStore,
   setResourceStatusInStore,
   setStatementStatusInStore,
-} from '../src/services/campaignRepository.ts';
-import { isSafeImageSrc, toEmbedVideoUrl, validateUploadFile } from '../src/services/mediaUpload.ts';
+} from '../../src/services/campaignRepository.ts';
+import { isSafeImageSrc, toEmbedVideoUrl, validateUploadFile } from '../../src/services/mediaUpload.ts';
 
 const memoryStorage = new Map<string, string>();
 
@@ -61,7 +61,7 @@ test('toEmbedVideoUrl converts YouTube and Vimeo links and rejects unsafe URLs',
 
 test('isSafeImageSrc allows safe URLs and image data URIs, rejects unsafe protocols', () => {
   assert.equal(isSafeImageSrc('https://cdn.example.org.au/logo.png'), true);
-  assert.equal(isSafeImageSrc('/assets/logos/good-deed-day-horizontal.svg'), true);
+  assert.equal(isSafeImageSrc('/assets/logos/GoodDeedLogo-Transparent-Horizontal.png'), true);
   assert.equal(isSafeImageSrc('data:image/png;base64,iVBORw0KGgo='), true);
   assert.equal(isSafeImageSrc('data:text/html;base64,PHNjcmlwdD4='), false);
   assert.equal(isSafeImageSrc('javascript:alert(1)'), false);
@@ -84,7 +84,6 @@ test('validateUploadFile enforces MIME types and size limits', () => {
 test('CMS repository helpers add, toggle status, and delete across all 5 content collections', () => {
   let state = loadStoreState();
 
-  // Statements
   state = addStatementToStore(state, {
     fullName: 'Dr Jane Smith',
     position: 'Director',
@@ -98,7 +97,6 @@ test('CMS repository helpers add, toggle status, and delete across all 5 content
   state = deleteStatementFromStore(state, state.statements[0].id);
   assert.equal(state.statements.length, 0);
 
-  // Organisations
   state = addOrganisationToStore(state, {
     name: 'Community Care',
     category: 'Charity',
@@ -110,7 +108,6 @@ test('CMS repository helpers add, toggle status, and delete across all 5 content
   state = deleteOrganisationFromStore(state, state.organisations[0].id);
   assert.equal(state.organisations.length, 0);
 
-  // Media Releases
   const baseReleases = state.mediaReleases.length;
   state = addMediaReleaseToStore(state, {
     title: 'National Launch Update',
@@ -125,7 +122,6 @@ test('CMS repository helpers add, toggle status, and delete across all 5 content
   state = deleteMediaReleaseFromStore(state, state.mediaReleases[0].id);
   assert.equal(state.mediaReleases.length, baseReleases);
 
-  // Media Coverage
   state = addMediaCoverageToStore(state, {
     title: 'Morning Interview',
     organisation: 'ABC',
@@ -140,7 +136,6 @@ test('CMS repository helpers add, toggle status, and delete across all 5 content
   state = deleteMediaCoverageFromStore(state, state.mediaCoverage[0].id);
   assert.equal(state.mediaCoverage.length, 0);
 
-  // Resources
   const baseResources = state.resources.length;
   state = addResourceToStore(state, {
     title: 'Campaign Video',
