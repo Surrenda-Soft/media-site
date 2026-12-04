@@ -4,7 +4,12 @@ param(
   [string]$BillingAccountId = "",
   [string]$AdminEmail = "",
   [string]$AdminPassword = "",
-  [string]$Region = "australia-southeast1"
+  [string]$Region = "australia-southeast1",
+  [string]$KeyPath = "service-account.json",
+  [string]$FirebaseConfig = "firebase.json",
+  [string]$EnvFile = ".env.local",
+  [string]$Alias = "default",
+  [string]$BuildMode = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -41,6 +46,7 @@ gcloud billing projects link $ProjectId --billing-account="$BillingAccountId" | 
 Write-Host "==> Enabling Firebase, Firestore, Identity Toolkit, Storage, and App Check APIs..."
 gcloud services enable `
   firebase.googleapis.com `
+  firebasehosting.googleapis.com `
   firestore.googleapis.com `
   identitytoolkit.googleapis.com `
   firebasestorage.googleapis.com `
@@ -75,19 +81,19 @@ foreach ($role in $roles) {
     --quiet | Out-Null
 }
 
-$keyPath = Join-Path (Get-Location) "service-account.json"
+$keyPath = if ([System.IO.Path]::IsPathRooted($KeyPath)) { $KeyPath } else { Join-Path (Get-Location) $KeyPath }
 if (-not (Test-Path $keyPath)) {
-  Write-Host "==> Creating git-ignored service-account.json..."
+  Write-Host "==> Creating git-ignored $KeyPath..."
   gcloud iam service-accounts keys create $keyPath `
     --iam-account=$saEmail `
     --project=$ProjectId | Out-Null
 } else {
-  Write-Host "==> Using existing service-account.json"
+  Write-Host "==> Using existing $KeyPath"
 }
 
 $env:GOOGLE_APPLICATION_CREDENTIALS = $keyPath
 
-$setupArgs = @("scripts/setup-firebase-backend.mjs", "--region", $Region)
+$setupArgs = @("scripts/setup-firebase-backend.mjs", "--region", $Region, "--out-env", $EnvFile, "--alias", $Alias)
 if ($AdminEmail) { $setupArgs += @("--admin-email", $AdminEmail) }
 if ($AdminPassword) { $setupArgs += @("--admin-password", $AdminPassword) }
 
@@ -95,5 +101,10 @@ Write-Host "==> Provisioning Firebase, Firestore, Auth, and initial snapshots...
 node @setupArgs
 
 Write-Host "==> Building frontend and deploying rules, indexes, storage, and hosting..."
-npm run build
-npx --yes firebase-tools@latest deploy --project $ProjectId
+if ($BuildMode) {
+  npx tsc -b
+  npx vite build --mode $BuildMode
+} else {
+  npm run build
+}
+npx --yes firebase-tools@latest deploy --project $ProjectId --config $FirebaseConfig
