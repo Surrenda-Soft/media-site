@@ -28,6 +28,8 @@ const adminEmail = getArg('--admin-email').trim();
 const adminPassword = getArg('--admin-password');
 const region = getArg('--region', 'australia-southeast1');
 const campaignYear = Number(getArg('--year', '2026'));
+const envFile = getArg('--out-env', '.env.local');
+const projectAlias = getArg('--alias', 'default');
 
 function loadServiceAccount() {
   if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
@@ -358,14 +360,22 @@ async function seedSnapshotsIfAbsent(projectId, token) {
 
 function writeLocalConfigs(projectId, webConfig) {
   const rcPath = path.resolve('.firebaserc');
-  fs.writeFileSync(
-    rcPath,
-    JSON.stringify({ projects: { default: projectId } }, null, 2) + '\n',
-    'utf8'
-  );
-  console.log('[ok] Wrote .firebaserc');
+  let existingRc = { projects: {} };
+  if (fs.existsSync(rcPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(rcPath, 'utf8'));
+      if (parsed && typeof parsed === 'object') {
+        existingRc = { ...parsed, projects: { ...(parsed.projects ?? {}) } };
+      }
+    } catch {
+      // Overwrite invalid .firebaserc
+    }
+  }
+  existingRc.projects[projectAlias] = projectId;
+  fs.writeFileSync(rcPath, JSON.stringify(existingRc, null, 2) + '\n', 'utf8');
+  console.log(`[ok] Updated .firebaserc (${projectAlias}: ${projectId})`);
 
-  const envPath = path.resolve('.env.local');
+  const envPath = path.resolve(envFile);
   const envLines = [
     `VITE_FIREBASE_API_KEY=${webConfig.apiKey || ''}`,
     `VITE_FIREBASE_AUTH_DOMAIN=${webConfig.authDomain || `${projectId}.firebaseapp.com`}`,
@@ -377,7 +387,7 @@ function writeLocalConfigs(projectId, webConfig) {
     `VITE_SITE_URL=https://${projectId}.web.app`,
   ];
   fs.writeFileSync(envPath, envLines.join('\n') + '\n', 'utf8');
-  console.log('[ok] Wrote git-ignored .env.local');
+  console.log(`[ok] Wrote git-ignored ${envFile}`);
 }
 
 async function main() {
