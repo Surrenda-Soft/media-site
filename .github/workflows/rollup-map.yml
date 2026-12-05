@@ -1,8 +1,6 @@
 name: Rollup Light Up Australia Map Snapshot
 
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 jobs:
@@ -33,4 +31,4 @@ jobs:
         if: steps.secret_check.outputs.ready == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-        run: node scripts/rollup-map-snapshot.mjs --year 2026
+        run: node scripts/rollup-map-snapshot.mjs --year 2026 --rebuild
