@@ -1,9 +1,14 @@
-**App version:** 0.3.0  
+**App version:** 0.3.1  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 0.3.1 notes
+
+- Added repo-native governance checklists (`.dev-console/project-rules.md`), repo hygiene & secret-guard integration tests (`tests/integ/f-000-repo-hygiene.test.ts`), Firebase rules contract tests (`tests/integ/f-000-firebase-rules.test.ts`), plan file validation (`tests/integ/f-000-feature-contract.test.ts`), and `.github/pull_request_template.md`.
+- Updated `.github/workflows/rollup-map.yml` to manual-only (`workflow_dispatch`) with `--rebuild`, stopping 15-minute scheduled runs and preventing double-counting alongside Blaze Cloud Functions.
 
 ### 0.3.0 notes
 
