@@ -159,6 +159,24 @@ jobs:
         if: contains(needs.verify.outputs.targets, 'functions')
         run: npm --prefix functions ci
 
+      - name: Write Cloud Functions runtime env
+        if: contains(needs.verify.outputs.targets, 'functions')
+        env:
+          SMTP_HOST: ${{ secrets.ENQUIRY_SMTP_HOST || secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.ENQUIRY_SMTP_PORT || secrets.SMTP_PORT || '587' }}
+          SMTP_USERNAME: ${{ secrets.ENQUIRY_SMTP_USERNAME || secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.ENQUIRY_SMTP_PASSWORD || secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.ENQUIRY_SMTP_FROM || 'Good Deed Day <contact@gooddeed.day>' }}
+          CLIENT_NOTIFY_EMAIL: ${{ secrets.CLIENT_NOTIFY_EMAIL }}
+          SITE_URL: ${{ vars.VITE_SITE_URL || 'https://gooddeed.day' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const keys = ["SMTP_HOST","SMTP_PORT","SMTP_USERNAME","SMTP_PASSWORD","SMTP_FROM","CLIENT_NOTIFY_EMAIL","SITE_URL"];
+            const lines = keys.filter((k) => process.env[k]).map((k) => `${k}=${JSON.stringify(process.env[k])}`);
+            fs.writeFileSync("functions/.env", lines.join("\n") + "\n");
+          '
+
       - name: Deploy selected targets to good-deed-day-au
         env:
           DEPLOY_TARGETS: ${{ needs.verify.outputs.targets }}
@@ -278,6 +296,24 @@ jobs:
       - name: Install Cloud Functions dependencies
         if: steps.secret_check.outputs.ready == 'true' && contains(needs.verify.outputs.targets, 'functions')
         run: npm --prefix functions ci
+
+      - name: Write Cloud Functions runtime env (Staging)
+        if: steps.secret_check.outputs.ready == 'true' && contains(needs.verify.outputs.targets, 'functions')
+        env:
+          SMTP_HOST: ${{ secrets.ENQUIRY_SMTP_HOST || secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.ENQUIRY_SMTP_PORT || secrets.SMTP_PORT || '587' }}
+          SMTP_USERNAME: ${{ secrets.ENQUIRY_SMTP_USERNAME || secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.ENQUIRY_SMTP_PASSWORD || secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.ENQUIRY_SMTP_FROM || 'Good Deed Day <contact@gooddeed.day>' }}
+          CLIENT_NOTIFY_EMAIL: ${{ secrets.CLIENT_NOTIFY_EMAIL }}
+          SITE_URL: ${{ vars.STAGING_VITE_SITE_URL || 'https://good-deed-day-au-staging.web.app' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const keys = ["SMTP_HOST","SMTP_PORT","SMTP_USERNAME","SMTP_PASSWORD","SMTP_FROM","CLIENT_NOTIFY_EMAIL","SITE_URL"];
+            const lines = keys.filter((k) => process.env[k]).map((k) => `${k}=${JSON.stringify(process.env[k])}`);
+            fs.writeFileSync("functions/.env", lines.join("\n") + "\n");
+          '
 
       - name: Deploy selected targets to good-deed-day-au-staging
         if: steps.secret_check.outputs.ready == 'true'

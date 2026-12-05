@@ -1,6 +1,9 @@
+import crypto from 'node:crypto';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated } from 'firebase-functions/v2/firestore';
+import { onRequest } from 'firebase-functions/v2/https';
+import { escapeHtml, getAdminAreaUrl, sendEnquiryEmails } from './enquiryMailer.js';
 import { containsProfanity } from './profanityFilter.js';
 
 initializeApp();
@@ -247,13 +250,6 @@ export const onContactEnquiryCreated = onDocumentCreated(
     const enquiry = snap.data();
     if (!enquiry) return;
 
-    const category = String(enquiry.category || '');
-    const isOrg = category === 'Supporting organisation';
-    const isLeader =
-      category === 'Statement of Support' || category === 'Faith and community leader participation';
-
-    if (!isOrg && !isLeader) return;
-
     const textToCheck = [
       enquiry.fullName,
       enquiry.organisation,
@@ -267,64 +263,276 @@ export const onContactEnquiryCreated = onDocumentCreated(
     }
 
     const enquiryId = event.params.enquiryId;
-    const draftsRef = db.doc('campaignSettings/admin-drafts');
-    const publicRef = db.doc('publicSnapshots/site-content');
+    const category = String(enquiry.category || '');
+    const isOrg = category === 'Supporting organisation';
+    const isLeader =
+      category === 'Statement of Support' || category === 'Faith and community leader participation';
 
-    await db.runTransaction(async (tx) => {
-      const draftsDoc = await tx.get(draftsRef);
-      let base = draftsDoc.exists ? draftsDoc.data() || {} : null;
+    const siteUrl = String(process.env.SITE_URL || 'https://gooddeed.day').replace(/\/+$/, '');
+    let approveUrl = null;
 
-      if (!base) {
-        const publicDoc = await tx.get(publicRef);
-        base = publicDoc.exists ? publicDoc.data() || {} : {};
-      }
+    if (isOrg || isLeader) {
+      const draftsRef = db.doc('campaignSettings/admin-drafts');
+      const publicRef = db.doc('publicSnapshots/site-content');
 
-      const statements = Array.isArray(base.statements) ? [...base.statements] : [];
-      const organisations = Array.isArray(base.organisations) ? [...base.organisations] : [];
+      let createdDraft = null;
 
-      if (isOrg) {
-        const id = `org-sub-${enquiryId}`;
-        if (organisations.some((o) => o && o.id === id)) return;
-        const name = String(enquiry.organisation || enquiry.fullName || 'Supporting Organisation').trim();
-        const orgCategory = String(enquiry.orgCategory || 'Community Organisation').trim();
-        const website = enquiry.websiteUrl ? String(enquiry.websiteUrl).trim() : '';
-        const logoUrl = enquiry.logoUrl ? String(enquiry.logoUrl).trim() : '';
-        organisations.push({
-          id,
-          name,
-          category: orgCategory || 'Community Organisation',
-          ...(website ? { website } : {}),
-          ...(logoUrl ? { logoUrl } : {}),
-          status: 'draft',
-          displayOrder: organisations.length + 1,
+      await db.runTransaction(async (tx) => {
+        const draftsDoc = await tx.get(draftsRef);
+        let base = draftsDoc.exists ? draftsDoc.data() || {} : null;
+
+        if (!base) {
+          const publicDoc = await tx.get(publicRef);
+          base = publicDoc.exists ? publicDoc.data() || {} : {};
+        }
+
+        const statements = Array.isArray(base.statements) ? [...base.statements] : [];
+        const organisations = Array.isArray(base.organisations) ? [...base.organisations] : [];
+
+        if (isOrg) {
+          const id = `org-sub-${enquiryId}`;
+          if (organisations.some((o) => o && o.id === id)) return;
+          const name = String(enquiry.organisation || enquiry.fullName || 'Supporting Organisation').trim();
+          const orgCategory = String(enquiry.orgCategory || 'Community Organisation').trim();
+          const website = enquiry.websiteUrl ? String(enquiry.websiteUrl).trim() : '';
+          const logoUrl = enquiry.logoUrl ? String(enquiry.logoUrl).trim() : '';
+          organisations.push({
+            id,
+            name,
+            category: orgCategory || 'Community Organisation',
+            ...(website ? { website } : {}),
+            ...(logoUrl ? { logoUrl } : {}),
+            status: 'draft',
+            displayOrder: organisations.length + 1,
+          });
+          createdDraft = { draftType: 'org', draftId: id, summary: `Supporting Organisation: ${name}` };
+        } else {
+          const id = `stmt-sub-${enquiryId}`;
+          if (statements.some((s) => s && s.id === id)) return;
+          const fullName = String(enquiry.fullName || 'Community Leader').trim();
+          const position = String(enquiry.position || 'Community Leader').trim();
+          const organisation = String(enquiry.organisation || 'Australia').trim();
+          const statement = String(enquiry.statementText || enquiry.message || '').trim();
+          const photoUrl = enquiry.photoUrl ? String(enquiry.photoUrl).trim() : '';
+          if (!statement) return;
+          statements.push({
+            id,
+            fullName,
+            position: position || 'Community Leader',
+            organisation: organisation || 'Australia',
+            statement,
+            ...(photoUrl ? { photoUrl } : {}),
+            status: 'draft',
+            displayOrder: statements.length + 1,
+          });
+          createdDraft = { draftType: 'statement', draftId: id, summary: `Leader Statement: ${fullName}` };
+        }
+
+        tx.set(draftsRef, {
+          ...base,
+          statements,
+          organisations,
+          updatedAt: new Date().toISOString(),
         });
-      } else {
-        const id = `stmt-sub-${enquiryId}`;
-        if (statements.some((s) => s && s.id === id)) return;
-        const fullName = String(enquiry.fullName || 'Community Leader').trim();
-        const position = String(enquiry.position || 'Community Leader').trim();
-        const organisation = String(enquiry.organisation || 'Australia').trim();
-        const statement = String(enquiry.statementText || enquiry.message || '').trim();
-        const photoUrl = enquiry.photoUrl ? String(enquiry.photoUrl).trim() : '';
-        if (!statement) return;
-        statements.push({
-          id,
-          fullName,
-          position: position || 'Community Leader',
-          organisation: organisation || 'Australia',
-          statement,
-          ...(photoUrl ? { photoUrl } : {}),
-          status: 'draft',
-          displayOrder: statements.length + 1,
-        });
-      }
-
-      tx.set(draftsRef, {
-        ...base,
-        statements,
-        organisations,
-        updatedAt: new Date().toISOString(),
       });
+
+      if (createdDraft) {
+        const rawToken = crypto.randomBytes(32).toString('hex');
+        const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+        const nowMs = Date.now();
+        await db.doc(`systemMeta/approval-tokens-${tokenHash}`).set({
+          ...createdDraft,
+          enquiryId,
+          createdAt: new Date(nowMs).toISOString(),
+          expiresAt: new Date(nowMs + 14 * 24 * 60 * 60 * 1000).toISOString(),
+          usedAt: null,
+        });
+        approveUrl = `${siteUrl}/api/approve-submission?token=${encodeURIComponent(rawToken)}`;
+      }
+    }
+
+    await sendEnquiryEmails({
+      enquiry,
+      enquiryId,
+      approveUrl,
+      env: process.env,
     });
   }
 );
+
+function renderApprovalHtml(title, bodyHtml) {
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${escapeHtml(title)} — Good Deed Day</title>
+  </head>
+  <body style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#faf8f2;color:#073e48;margin:0;padding:32px 16px;">
+    <main style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;padding:32px;">
+      <h1 style="margin-top:0;font-size:24px;">${escapeHtml(title)}</h1>
+      ${bodyHtml}
+    </main>
+  </body>
+</html>`;
+}
+
+export const approveSubmission = onRequest({ region: 'australia-southeast1' }, async (req, res) => {
+  res.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  const rawToken = String(req.method === 'POST' ? req.body?.token ?? req.query?.token ?? '' : req.query?.token ?? '').trim();
+  if (!rawToken || !/^[a-f0-9]{64}$/i.test(rawToken)) {
+    res.status(400).send(renderApprovalHtml('Invalid Approval Link', '<p>This approval link is missing or malformed.</p>'));
+    return;
+  }
+
+  const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+  const tokenRef = db.doc(`systemMeta/approval-tokens-${tokenHash}`);
+  const siteUrl = String(process.env.SITE_URL || 'https://gooddeed.day').replace(/\/+$/, '');
+  const adminSupportersUrl = getAdminAreaUrl(siteUrl, 'Supporting organisation');
+
+  if (req.method === 'GET') {
+    const tokenSnap = await tokenRef.get();
+    if (!tokenSnap.exists) {
+      res.status(404).send(renderApprovalHtml('Approval Link Not Found', '<p>This approval link was not found.</p>'));
+      return;
+    }
+    const data = tokenSnap.data() || {};
+    if (data.usedAt) {
+      res.status(410).send(
+        renderApprovalHtml(
+          'Already Approved',
+          `<p>This submission (${escapeHtml(data.summary || '')}) has already been approved and published.</p><p><a href="${escapeHtml(
+            adminSupportersUrl
+          )}">Open Admin Console</a></p>`
+        )
+      );
+      return;
+    }
+    if (data.expiresAt && Date.now() > Date.parse(String(data.expiresAt))) {
+      res.status(410).send(
+        renderApprovalHtml(
+          'Approval Link Expired',
+          `<p>This approval link has expired. You can still publish this item in <a href="${escapeHtml(
+            adminSupportersUrl
+          )}">Admin Console</a>.</p>`
+        )
+      );
+      return;
+    }
+
+    res.status(200).send(
+      renderApprovalHtml(
+        'Confirm Approve & Publish',
+        `<p>You are about to publish:</p><p style="padding:12px 16px;background:#faf8f2;border-radius:8px;"><strong>${escapeHtml(
+          data.summary || 'Supporter submission'
+        )}</strong></p><form method="POST" action="/api/approve-submission" style="margin-top:20px;"><input type="hidden" name="token" value="${escapeHtml(
+          rawToken
+        )}" /><button type="submit" style="padding:12px 22px;background:#f5ae13;color:#073e48;font-weight:700;border:none;border-radius:8px;cursor:pointer;font-size:15px;">Confirm Approve &amp; Publish</button></form><p style="margin-top:16px;font-size:14px;">Need edits instead? <a href="${escapeHtml(
+          adminSupportersUrl
+        )}">Open Admin Console</a></p>`
+      )
+    );
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    res.status(405).send(renderApprovalHtml('Method Not Allowed', '<p>Use GET or POST.</p>'));
+    return;
+  }
+
+  try {
+    const result = await db.runTransaction(async (tx) => {
+      const tokenSnap = await tx.get(tokenRef);
+      if (!tokenSnap.exists) return { status: 404, title: 'Approval Link Not Found', msg: 'This approval link was not found.' };
+
+      const tokenData = tokenSnap.data() || {};
+      if (tokenData.usedAt) {
+        return { status: 410, title: 'Already Approved', msg: 'This submission has already been approved and published.' };
+      }
+      if (tokenData.expiresAt && Date.now() > Date.parse(String(tokenData.expiresAt))) {
+        return { status: 410, title: 'Approval Link Expired', msg: 'This approval link has expired.' };
+      }
+
+      const draftsRef = db.doc('campaignSettings/admin-drafts');
+      const publicRef = db.doc('publicSnapshots/site-content');
+      const [draftsDoc, publicDoc] = await Promise.all([tx.get(draftsRef), tx.get(publicRef)]);
+
+      const drafts = draftsDoc.exists ? draftsDoc.data() || {} : publicDoc.exists ? publicDoc.data() || {} : {};
+      const statements = Array.isArray(drafts.statements) ? [...drafts.statements] : [];
+      const organisations = Array.isArray(drafts.organisations) ? [...drafts.organisations] : [];
+      const mediaReleases = Array.isArray(drafts.mediaReleases) ? drafts.mediaReleases : [];
+      const mediaCoverage = Array.isArray(drafts.mediaCoverage) ? drafts.mediaCoverage : [];
+      const resources = Array.isArray(drafts.resources) ? drafts.resources : [];
+
+      let found = false;
+      if (tokenData.draftType === 'org') {
+        for (let i = 0; i < organisations.length; i++) {
+          if (organisations[i] && organisations[i].id === tokenData.draftId) {
+            organisations[i] = { ...organisations[i], status: 'published' };
+            found = true;
+          }
+        }
+      } else if (tokenData.draftType === 'statement') {
+        for (let i = 0; i < statements.length; i++) {
+          if (statements[i] && statements[i].id === tokenData.draftId) {
+            statements[i] = { ...statements[i], status: 'published' };
+            found = true;
+          }
+        }
+      }
+
+      if (!found) {
+        return {
+          status: 404,
+          title: 'Draft Not Found',
+          msg: 'The draft submission could not be found (it may have been deleted in Admin).',
+        };
+      }
+
+      const nowIso = new Date().toISOString();
+      tx.set(draftsRef, {
+        ...drafts,
+        statements,
+        organisations,
+        mediaReleases,
+        mediaCoverage,
+        resources,
+        updatedAt: nowIso,
+      });
+      tx.set(publicRef, {
+        ...(drafts.settings ? { settings: drafts.settings } : {}),
+        statements: statements.filter((s) => s && s.status === 'published'),
+        organisations: organisations.filter((o) => o && o.status === 'published'),
+        mediaReleases: mediaReleases.filter((r) => r && r.status === 'published'),
+        mediaCoverage: mediaCoverage.filter((c) => c && c.status === 'published'),
+        resources: resources.filter((r) => r && r.status === 'published'),
+        updatedAt: nowIso,
+      });
+      tx.update(tokenRef, { usedAt: nowIso });
+
+      return { status: 200, summary: tokenData.summary || 'Submission' };
+    });
+
+    if (result.status !== 200) {
+      res.status(result.status).send(renderApprovalHtml(result.title, `<p>${escapeHtml(result.msg)}</p>`));
+      return;
+    }
+
+    res.status(200).send(
+      renderApprovalHtml(
+        'Approved & Published',
+        `<p><strong>${escapeHtml(
+          result.summary
+        )}</strong> is now published on the live Good Deed Day website.</p><p style="margin-top:20px;"><a href="${escapeHtml(
+          siteUrl
+        )}" style="display:inline-block;padding:10px 18px;background:#073e48;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">View Live Site</a> <a href="${escapeHtml(
+          adminSupportersUrl
+        )}" style="margin-left:12px;color:#073e48;font-weight:600;">Open Admin Console</a></p>`
+      )
+    );
+  } catch (err) {
+    console.error('Failed to approve submission:', err);
+    res.status(500).send(renderApprovalHtml('Approval Failed', '<p>An unexpected error occurred while publishing.</p>'));
+  }
+});
