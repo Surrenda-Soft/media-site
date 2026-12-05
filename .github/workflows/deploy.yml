@@ -50,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -107,6 +107,8 @@ jobs:
             else
               TARGETS="${{ inputs.targets }}"
             fi
+          elif [ "${{ github.event_name }}" = "push" ] && [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then
+            TARGETS=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" | node scripts/detect-deploy-targets.mjs --stdin)
           elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
             TARGETS=$(git diff --name-only HEAD~1 HEAD | node scripts/detect-deploy-targets.mjs --stdin)
           else

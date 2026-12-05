@@ -110,7 +110,7 @@ test('Admin Auth lifecycle, Settings & Video, and Logos & Supporters propagate t
   await expect(page.getByText('UAT Draft Org')).toBeVisible();
 
   // Inline Edit on UAT Partner Org -> Save Changes -> Save & Publish changes
-  await page.getByText('UAT Partner Org', { exact: true }).locator('xpath=../..').getByRole('button', { name: 'Edit' }).click();
+  await page.getByText('UAT Partner Org', { exact: true }).locator('xpath=../../..').getByRole('button', { name: 'Edit' }).click();
   await page.locator('#org-name').fill('UAT Partner Org Updated');
   await page.getByRole('button', { name: 'Save Changes' }).click();
   await expect(page.getByText('UAT Partner Org Updated')).toBeVisible();

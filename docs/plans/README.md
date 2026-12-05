@@ -29,3 +29,4 @@ Store durable planning notes for product slices here as markdown files.
 | [20261203-1632-selective-firebase-deploy-ci.md](./20261203-1632-selective-firebase-deploy-ci.md) | `F-008` ([F-008-selective-firebase-deploy-ci.md](../../tests/acceptance/F-008-selective-firebase-deploy-ci.md)) | 2026-12-03 | Complete |
 | [20261203-1704-social-og-badge-sharing.md](./20261203-1704-social-og-badge-sharing.md) | `F-006` ([F-006-socials-page.md](../../tests/acceptance/F-006-socials-page.md)) | 2026-12-03 | Complete |
 | [20261203-2001-audit-remediation-020.md](./20261203-2001-audit-remediation-020.md) | `F-010` (acceptance at implementation start) | 2026-12-03 | Planned |
+| [20261205-0928-hidden-supporter-intake.md](./20261205-0928-hidden-supporter-intake.md) | `F-011` ([F-011-hidden-supporter-intake.md](../../tests/acceptance/F-011-hidden-supporter-intake.md)) | 2026-12-05 | In Progress |
