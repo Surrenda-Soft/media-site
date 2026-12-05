@@ -222,6 +222,39 @@ export function HomePage() {
               <ArrowRightIcon size={18} />
             </a>
           </div>
+          <div style={styles.foundingMembersBlock}>
+            <h3 style={styles.foundingMembersHeading}>Founding Members</h3>
+            <div style={styles.foundingMembersGrid}>
+              <div style={styles.foundingMemberCol}>
+                <div style={styles.foundingLogoBox}>
+                  <img
+                    src="/assets/logos/christian-alliance-council-logo.png"
+                    alt="Christian Alliance Council"
+                    style={styles.foundingLogoImg}
+                  />
+                </div>
+              </div>
+              <div style={styles.foundingMemberCol}>
+                <div style={styles.foundingLogoBox}>
+                  <img
+                    src="/assets/logos/rabbinical-association-of-australasia-logo.png"
+                    alt="Rabbinical Association of Australasia"
+                    style={styles.foundingLogoImg}
+                  />
+                </div>
+                <a
+                  href="/documents/RAA_Statement_of_Support_14_December.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-secondary"
+                  style={{ marginTop: '1rem' }}
+                >
+                  <FileTextIcon size={16} />
+                  Statement of Support
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1024,5 +1057,45 @@ const styles: Record<string, CSSProperties> = {
     padding: '0.9rem 1.15rem',
     backgroundColor: 'var(--pure-white)',
     borderTop: '1px solid var(--border-subtle)',
+  },
+  foundingMembersBlock: {
+    marginTop: '3rem',
+    paddingTop: '2.5rem',
+    borderTop: '1px solid var(--border-subtle)',
+  },
+  foundingMembersHeading: {
+    fontSize: 'clamp(1.5rem, 3vw, 2rem)',
+    fontWeight: 700,
+    color: 'var(--deep-teal)',
+    margin: '0 0 1.75rem',
+  },
+  foundingMembersGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+    gap: '2.5rem',
+    alignItems: 'start',
+    maxWidth: 720,
+    margin: '0 auto',
+  },
+  foundingMemberCol: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    textAlign: 'center',
+  },
+  foundingLogoBox: {
+    height: 150,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+  },
+  foundingLogoImg: {
+    maxHeight: '100%',
+    maxWidth: '100%',
+    width: 'auto',
+    height: 'auto',
+    objectFit: 'contain',
+    display: 'block',
   },
 };
