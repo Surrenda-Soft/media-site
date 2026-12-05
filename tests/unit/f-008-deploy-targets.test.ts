@@ -57,3 +57,16 @@ test('deploy.yml workflow exists and uses scripts/detect-deploy-targets.mjs', ()
   assert.ok(content.includes('google-github-actions/auth@v2'));
   assert.ok(content.includes('--non-interactive'));
 });
+
+test('rollup-map.yml avoids job-level secrets in if and ci:watch script exists', () => {
+  const rollupPath = path.resolve(process.cwd(), '.github/workflows/rollup-map.yml');
+  const rollupContent = fs.readFileSync(rollupPath, 'utf8');
+  assert.equal(/^\s*if:\s*.*secrets\./m.test(rollupContent), false);
+  assert.ok(rollupContent.includes('id: secret_check'));
+
+  const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8')) as {
+    scripts?: Record<string, string>;
+  };
+  assert.equal(pkg.scripts?.['ci:watch'], 'node scripts/ci-watch.mjs');
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'scripts/ci-watch.mjs')), true);
+});

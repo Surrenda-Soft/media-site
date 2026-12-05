@@ -1,7 +1,7 @@
 {
   "name": "good-deed-day",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,8 @@
     "test": "node --test tests/unit/*.test.ts",
     "test:integ": "node --test tests/integ/*.test.ts",
     "test:uat": "playwright test",
-    "emulators:start": "firebase emulators:start"
+    "emulators:start": "firebase emulators:start",
+    "ci:watch": "node scripts/ci-watch.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
