@@ -17,21 +17,19 @@ export function Footer() {
                 <div
                     style={{
                         ...styles.brandCol,
-                        display: 'flex',
-                        flexDirection: 'column',
                         alignItems: 'center',
                         textAlign: 'center',
                     }}
                 >
                     <img
-                        src="/assets/logos/GoodDeedLogo-Transparent-White.png"
-                        alt="Good Deed Day — 14 December — Be the Light. Do Good."
-                        style={{ height: 180, width: 'auto', display: 'block' }}
+                        src="/assets/logos/christian-alliance-council-logo-white.png"
+                        alt="Christian Alliance Council"
+                        style={{ height: 150, width: 'auto', maxWidth: '100%', objectFit: 'contain', display: 'block' }}
                     />
-                    <p style={styles.foundational}>
-                        <em>Where good overcomes evil and light overcomes darkness.</em>
+                    <p style={styles.attribution}>
+                        Initiated by the Christian Alliance Council of NSW, bringing together faith leaders, community
+                        organisations and people across Australia.
                     </p>
-                    <p style={styles.attribution}>{store.settings.initiatingAttribution}</p>
                 </div>
 
                 <div style={styles.linksGrid}>
@@ -95,6 +93,24 @@ export function Footer() {
                         </p>
                     </div>
                 </div>
+
+                <div
+                    style={{
+                        ...styles.brandCol,
+                        alignItems: 'center',
+                        textAlign: 'center',
+                    }}
+                >
+                    <img
+                        src="/assets/logos/GoodDeedLogo-Transparent-White.png"
+                        alt="Good Deed Day — 14 December — Be the Light. Do Good."
+                        style={{ height: 165, width: 'auto', display: 'block' }}
+                    />
+                    <p style={styles.foundational}>
+                        <em>Where good overcomes evil and light overcomes darkness.</em>
+                    </p>
+                    <p style={styles.attribution}>{store.settings.initiatingAttribution}</p>
+                </div>
             </div>
 
             <div style={styles.bottomBar}>
@@ -133,8 +149,9 @@ const styles: Record<string, CSSProperties> = {
     },
     inner: {
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
         gap: '2.5rem',
+        alignItems: 'start',
         paddingBottom: '2.5rem',
     },
     brandCol: {
@@ -154,7 +171,7 @@ const styles: Record<string, CSSProperties> = {
     },
     linksGrid: {
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+        gridTemplateColumns: 'repeat(2, minmax(130px, 1fr))',
         gap: '2rem',
     },
     colTitle: {

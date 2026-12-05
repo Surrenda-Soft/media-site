@@ -1074,7 +1074,7 @@ const styles: Record<string, CSSProperties> = {
     gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
     gap: '2.5rem',
     alignItems: 'start',
-    maxWidth: 720,
+    maxWidth: 780,
     margin: '0 auto',
   },
   foundingMemberCol: {
@@ -1084,7 +1084,7 @@ const styles: Record<string, CSSProperties> = {
     textAlign: 'center',
   },
   foundingLogoBox: {
-    height: 150,
+    height: 165,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
