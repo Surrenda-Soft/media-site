@@ -7,6 +7,14 @@ on:
         description: 'Recipient email address for the manual SMTP test email'
         required: true
         type: string
+      sender:
+        description: 'Which SMTP sender credentials to test (deploy or enquiry)'
+        required: false
+        default: 'deploy'
+        type: choice
+        options:
+          - deploy
+          - enquiry
 
 jobs:
   test_client_email:
@@ -14,6 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Send test SMTP email
+        if: ${{ inputs.sender != 'enquiry' }}
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: ${{ secrets.SMTP_HOST }}
@@ -26,6 +35,24 @@ jobs:
           from: ${{ secrets.SMTP_FROM || 'Good Deed Day Deployments <admin@surrendasoft.com>' }}
           body: |
             This is a manual SMTP test email from GitHub Actions for Good Deed Day.
+
+            Live site: ${{ vars.VITE_SITE_URL || 'https://gooddeed.day' }}
+            Branch: ${{ github.ref_name }}
+            Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Send test SMTP email (enquiry sender)
+        if: ${{ inputs.sender == 'enquiry' }}
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ secrets.SMTP_HOST }}
+          server_port: ${{ secrets.SMTP_PORT || '587' }}
+          secure: ${{ secrets.SMTP_PORT == '465' }}
+          username: ${{ secrets.ENQUIRY_SMTP_USERNAME }}
+          password: ${{ secrets.ENQUIRY_SMTP_PASSWORD }}
+          subject: "[TEST] Good Deed Day enquiry email check (contact@gooddeed.day)"
+          to: ${{ inputs.test_email_to }}
+          from: ${{ secrets.ENQUIRY_SMTP_FROM || 'Good Deed Day <contact@gooddeed.day>' }}
+          body: |
+            This is a manual SMTP test email from GitHub Actions for Good Deed Day using the enquiry sender (contact@gooddeed.day).
 
             Live site: ${{ vars.VITE_SITE_URL || 'https://gooddeed.day' }}
             Branch: ${{ github.ref_name }}
