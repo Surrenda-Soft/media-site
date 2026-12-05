@@ -102,20 +102,23 @@ export function Footer() {
                     <span>
                         Good Deed Day — 14 December · Australia · Free national participation
                     </span>
-                    <a
-                        href="https://surrendasoft.com"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={styles.poweredBy}
-                        aria-label="Powered by SurrendaSoft — opens in a new tab"
-                    >
-                        <span>Powered by</span>
-                        <img
-                            src="/assets/logos/surrendasoft-signature-horizontal-white.png"
-                            alt="SurrendaSoft"
-                            style={styles.poweredByLogo}
-                        />
-                    </a>
+                    <div style={styles.poweredByCol}>
+                        <a
+                            href="https://surrendasoft.com"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={styles.poweredBy}
+                            aria-label="Powered by SurrendaSoft — opens in a new tab"
+                        >
+                            <span>Powered by</span>
+                            <img
+                                src="/assets/logos/surrendasoft-signature-horizontal-white.png"
+                                alt="SurrendaSoft"
+                                style={styles.poweredByLogo}
+                            />
+                        </a>
+                        <span style={styles.version}>Version: {__APP_VERSION__}</span>
+                    </div>
                 </div>
             </div>
         </footer>
@@ -193,6 +196,18 @@ const styles: Record<string, CSSProperties> = {
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '0.75rem',
+    },
+    poweredByCol: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-end',
+        gap: '0.25rem',
+    },
+    version: {
+        color: 'rgba(255, 255, 255, 0.56)',
+        fontSize: '0.75rem',
+        letterSpacing: '0.03em',
+        textAlign: 'right',
     },
     poweredBy: {
         display: 'inline-flex',

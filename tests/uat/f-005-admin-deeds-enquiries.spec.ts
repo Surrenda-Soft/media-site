@@ -27,6 +27,15 @@ test('Admin Good Deeds moderation and Contact Enquiries end-to-end flow', async 
   await page.getByRole('button', { name: 'Submit Statement of Support' }).click();
   await expect(page.getByText('Thank you for submitting your Statement of Support.')).toBeVisible();
 
+  // 2b. Public visitor submits a regular general enquiry on /contact
+  await page.goto('/contact');
+  await page.locator('#contact-name').fill('General UAT Visitor');
+  await page.locator('#contact-email').fill('visitor@example.org.au');
+  await page.locator('#contact-message').fill('Could you please share more details about participating?');
+  await page.getByRole('checkbox', { name: /I consent to the/i }).check();
+  await page.getByRole('button', { name: 'Send Enquiry' }).click();
+  await expect(page.getByText('Thank you for connecting with Good Deed Day.')).toBeVisible();
+
   // 3. Admin signs in and checks Good Deeds & Enquiries tabs
   await page.goto('/admin');
   await page.locator('#admin-email').fill('admin@gooddeedday.org.au');
@@ -47,12 +56,18 @@ test('Admin Good Deeds moderation and Contact Enquiries end-to-end flow', async 
   await hidePatch;
   await expect(page.getByText('hidden', { exact: true })).toBeVisible();
 
+  await page.goto('/');
+  await expect(
+    page.getByText('No good deeds logged yet — be the first to log a good deed and light up your community.')
+  ).toBeVisible();
+  await expect(page.getByText('Bondi, NSW 2026')).toHaveCount(0);
+
   await page.goto('/light-up-australia');
   await expect(
     page.getByText('No good deeds logged yet — be the first to log a good deed and light up your community.')
   ).toBeVisible();
 
-  // Return to Admin, Approve the deed, verify restored
+  // Return to Admin, Approve the deed, verify restored on / and /light-up-australia
   await page.goto('/admin');
   await page.getByRole('tab', { name: 'Good Deeds' }).click();
   const approvePatch = page.waitForResponse(
@@ -62,10 +77,13 @@ test('Admin Good Deeds moderation and Contact Enquiries end-to-end flow', async 
   await approvePatch;
   await expect(page.getByText('approved', { exact: true })).toBeVisible();
 
+  await page.goto('/');
+  await expect(page.getByText('Bondi, NSW 2026').first()).toBeVisible();
+
   await page.goto('/light-up-australia');
   await expect(page.getByText('Bondi, NSW 2026').first()).toBeVisible();
 
-  // Return to Admin, permanently Delete the deed via the alertdialog modal
+  // Return to Admin, permanently Delete the deed via the alertdialog modal, verify / and /light-up-australia
   await page.goto('/admin');
   await page.getByRole('tab', { name: 'Good Deeds' }).click();
   await page.getByRole('button', { name: /Delete deed in .*2026/i }).click();
@@ -74,20 +92,49 @@ test('Admin Good Deeds moderation and Contact Enquiries end-to-end flow', async 
   await confirmDialog.getByRole('button', { name: 'Confirm Delete' }).click();
   await expect(page.getByText('No good deeds submitted yet.')).toBeVisible();
 
-  // Tab 6: Enquiries — verify Reply via Email + Promote to Draft Statement
+  await page.goto('/');
+  await expect(
+    page.getByText('No good deeds logged yet — be the first to log a good deed and light up your community.')
+  ).toBeVisible();
+  await expect(page.getByText('Bondi, NSW 2026')).toHaveCount(0);
+
+  await page.goto('/light-up-australia');
+  await expect(
+    page.getByText('No good deeds logged yet — be the first to log a good deed and light up your community.')
+  ).toBeVisible();
+
+  // Tab 6: Enquiries — verify regular contact enquiry, Leader Statement, Reply via Email + Promote to Draft Statement
+  await page.goto('/admin');
   await page.getByRole('tab', { name: 'Enquiries' }).click();
+  await expect(page.getByText('General UAT Visitor')).toBeVisible();
+  await expect(page.getByText('visitor@example.org.au')).toBeVisible();
+  await expect(page.getByText('Could you please share more details about participating?')).toBeVisible();
+
   await expect(page.getByText('UAT Community Leader')).toBeVisible();
   await expect(page.getByText('leader@example.org.au')).toBeVisible();
   await expect(page.getByText('Coordinator · Bondi Kindness Network')).toBeVisible();
   await expect(page.getByText('We would love to host a local gathering.')).toBeVisible();
 
-  const replyLink = page.getByRole('link', { name: 'Reply via Email' });
+  const leaderEnquiryCard = page.locator('strong', { hasText: /^UAT Community Leader$/ }).locator('xpath=ancestor::div[2]');
+  const replyLink = leaderEnquiryCard.getByRole('link', { name: 'Reply via Email' });
   await expect(replyLink).toHaveAttribute('href', /^mailto:leader@example\.org\.au\?/);
 
   await page.getByRole('button', { name: 'Promote to Draft Statement' }).click();
 
-  // Verify the promoted draft statement appears in Tab 2 (Logos & Supporters)
+  // Verify the promoted draft statement appears in Tab 2 (Logos & Supporters), Publish it, and verify on HomePage §08
   await page.getByRole('tab', { name: 'Logos & Supporters' }).click();
   await expect(page.getByText('UAT Community Leader', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Coordinator · Bondi Kindness Network').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Publish', exact: true }).first().click();
+  await expect(page.getByText('published', { exact: true }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Save & Publish changes' }).click();
+  await expect(page.getByText('Published publicSnapshots/site-content.')).toBeVisible();
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Standing Together as a Nation' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'UAT Community Leader' })).toBeVisible();
+  await expect(page.getByText('Coordinator · Bondi Kindness Network')).toBeVisible();
+  await expect(page.getByText('Kindness builds stronger neighbourhoods across Australia.')).toBeVisible();
 });

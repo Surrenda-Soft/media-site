@@ -203,10 +203,99 @@ test('Admin uploads every resource & media type to simulated bucket and publishe
     await expect(page.getByRole('heading', { name: `UAT ${mediaType} Story` })).toBeVisible();
   }
 
-  // 7. Unpublish, Delete & Reload Persistence
+  // 7. Inline Edit (Save Changes) & Unpublish / Republish for Media Releases, Media Coverage & Resources
   await page.goto('/admin');
   await page.getByRole('tab', { name: 'Media & Press' }).click();
-  await page.getByRole('button', { name: 'Delete UAT Published National Launch Release' }).click();
+
+  // Inline Edit Media Release
+  const releaseRow = page.locator('strong', { hasText: /^UAT Published National Launch Release$/ }).locator('xpath=ancestor::div[2]');
+  await releaseRow.getByRole('button', { name: 'Edit' }).click();
+  await expect(page.locator('#rel-title')).toHaveValue('UAT Published National Launch Release');
+  await page.locator('#rel-title').fill('UAT Updated National Launch Release');
+  await page.locator('#rel-summary').fill('Updated summary for the published UAT media release.');
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(page.getByText('UAT Updated National Launch Release')).toBeVisible();
+
+  // Unpublish Media Release
+  const updatedReleaseRow = page.locator('strong', { hasText: /^UAT Updated National Launch Release$/ }).locator('xpath=ancestor::div[2]');
+  await updatedReleaseRow.getByRole('button', { name: 'Unpublish', exact: true }).click();
+  await expect(updatedReleaseRow.getByText('draft', { exact: true })).toBeVisible();
+
+  // Inline Edit Media Coverage
+  const radioCoverageRow = page.locator('strong', { hasText: /^UAT Radio Story$/ }).locator('xpath=ancestor::div[2]');
+  await radioCoverageRow.getByRole('button', { name: 'Edit' }).click();
+  await expect(page.locator('#cov-title')).toHaveValue('UAT Radio Story');
+  await page.locator('#cov-title').fill('UAT Updated Radio Story');
+  await page.locator('#cov-org').fill('AU Updated Radio Network');
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(page.getByText('UAT Updated Radio Story')).toBeVisible();
+
+  // Unpublish Media Coverage
+  const newspaperCoverageRow = page.locator('strong', { hasText: /^UAT Newspaper Story$/ }).locator('xpath=ancestor::div[2]');
+  await newspaperCoverageRow.getByRole('button', { name: 'Unpublish', exact: true }).click();
+  await expect(newspaperCoverageRow.getByText('draft', { exact: true })).toBeVisible();
+
+  // Switch to Resources & Videos tab: Inline Edit & Unpublish Resource
+  await page.getByRole('tab', { name: 'Resources & Videos' }).click();
+
+  const logoResourceRow = page.locator('strong', { hasText: /^UAT Official Logo PNG$/ }).locator('xpath=ancestor::div[2]');
+  await logoResourceRow.getByRole('button', { name: 'Edit' }).click();
+  await expect(page.locator('#res-title')).toHaveValue('UAT Official Logo PNG');
+  await page.locator('#res-title').fill('UAT Updated Official Logo PNG');
+  await page.locator('#res-desc').fill('Updated description for official horizontal logo.');
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(page.getByText('UAT Updated Official Logo PNG')).toBeVisible();
+
+  const socialTileRow = page.locator('strong', { hasText: /^UAT Social Tile PNG$/ }).locator('xpath=ancestor::div[2]');
+  await socialTileRow.getByRole('button', { name: 'Unpublish', exact: true }).click();
+  await expect(socialTileRow.getByText('draft', { exact: true })).toBeVisible();
+
+  // Publish snapshot and verify edits + unpublishes propagated to /media and /resources
+  await page.getByRole('button', { name: 'Save & Publish changes' }).click();
+  await expect(page.getByText('Published publicSnapshots/site-content.')).toBeVisible();
+
+  await page.goto('/media');
+  await expect(page.getByRole('heading', { name: 'UAT Updated National Launch Release' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'UAT Newspaper Story' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'UAT Updated Radio Story' })).toBeVisible();
+  await expect(page.getByText(/AU Updated Radio Network/)).toBeVisible();
+
+  await page.goto('/resources');
+  await expect(page.getByRole('heading', { name: 'UAT Updated Official Logo PNG' })).toBeVisible();
+  await expect(page.getByText('Updated description for official horizontal logo.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'UAT Social Tile PNG' })).toHaveCount(0);
+
+  // Republish items in Admin and verify they reappear on /media and /resources
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Media & Press' }).click();
+  const republishReleaseRow = page.locator('strong', { hasText: /^UAT Updated National Launch Release$/ }).locator('xpath=ancestor::div[2]');
+  await republishReleaseRow.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(republishReleaseRow.getByText('published', { exact: true })).toBeVisible();
+
+  const republishNewspaperRow = page.locator('strong', { hasText: /^UAT Newspaper Story$/ }).locator('xpath=ancestor::div[2]');
+  await republishNewspaperRow.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(republishNewspaperRow.getByText('published', { exact: true })).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Resources & Videos' }).click();
+  const republishSocialTileRow = page.locator('strong', { hasText: /^UAT Social Tile PNG$/ }).locator('xpath=ancestor::div[2]');
+  await republishSocialTileRow.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(republishSocialTileRow.getByText('published', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Save & Publish changes' }).click();
+  await expect(page.getByText('Published publicSnapshots/site-content.')).toBeVisible();
+
+  await page.goto('/media');
+  await expect(page.getByRole('heading', { name: 'UAT Updated National Launch Release' })).toBeVisible();
+  await expect(page.getByText('Updated summary for the published UAT media release.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'UAT Newspaper Story' })).toBeVisible();
+
+  await page.goto('/resources');
+  await expect(page.getByRole('heading', { name: 'UAT Social Tile PNG' })).toBeVisible();
+
+  // 8. Delete & Reload Persistence
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Media & Press' }).click();
+  await page.getByRole('button', { name: 'Delete UAT Updated National Launch Release' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm Delete' }).click();
 
   await page.getByRole('button', { name: 'Delete UAT Television Story' }).click();
@@ -221,12 +310,12 @@ test('Admin uploads every resource & media type to simulated bucket and publishe
 
   await page.goto('/media');
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'UAT Published National Launch Release' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'UAT Updated National Launch Release' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'UAT Television Story' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'UAT Radio Story' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'UAT Updated Radio Story' })).toBeVisible();
 
   await page.goto('/resources');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'UAT Campaign Video' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'UAT Official Logo PNG' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'UAT Updated Official Logo PNG' })).toBeVisible();
 });

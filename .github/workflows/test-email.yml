@@ -1,0 +1,32 @@
+name: Send Test SMTP Email
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_email_to:
+        description: 'Recipient email address for the manual SMTP test email'
+        required: true
+        type: string
+
+jobs:
+  test_client_email:
+    name: Send Test SMTP Email
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send test SMTP email
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ secrets.SMTP_HOST }}
+          server_port: ${{ secrets.SMTP_PORT || '587' }}
+          secure: ${{ secrets.SMTP_PORT == '465' }}
+          username: ${{ secrets.SMTP_USERNAME }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          subject: "[TEST] Good Deed Day production deployment email check"
+          to: ${{ inputs.test_email_to }}
+          from: ${{ secrets.SMTP_FROM || 'Good Deed Day Deployments <admin@surrendasoft.com>' }}
+          body: |
+            This is a manual SMTP test email from GitHub Actions for Good Deed Day.
+
+            Live site: ${{ vars.VITE_SITE_URL || 'https://gooddeed.day' }}
+            Branch: ${{ github.ref_name }}
+            Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

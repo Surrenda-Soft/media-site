@@ -5,10 +5,12 @@ import test from 'node:test';
 
 const deployWorkflowPath = path.resolve(process.cwd(), '.github/workflows/deploy.yml');
 const deployWorkflow = fs.readFileSync(deployWorkflowPath, 'utf8');
+const testEmailWorkflowPath = path.resolve(process.cwd(), '.github/workflows/test-email.yml');
+const testEmailWorkflow = fs.readFileSync(testEmailWorkflowPath, 'utf8');
 
-function getJobBlock(yml: string, jobName: string): string {
+function getJobBlock(yml: string, jobName: string, fileLabel = '.github/workflows/deploy.yml'): string {
   const start = yml.indexOf(`  ${jobName}:`);
-  assert.notEqual(start, -1, `Expected ${jobName} job in .github/workflows/deploy.yml`);
+  assert.notEqual(start, -1, `Expected ${jobName} job in ${fileLabel}`);
   const nextJobMatch = yml.slice(start + 1).search(/\n {2}[a-zA-Z0-9_-]+:\s*\n/);
   return nextJobMatch === -1 ? yml.slice(start) : yml.slice(start, start + 1 + nextJobMatch);
 }
@@ -35,9 +37,12 @@ test('notify_client_production uses dawidd6/action-send-mail@v3 with GitHub Secr
   assert.match(block, /subject:\s*Good Deed Day production deployment completed successfully/);
 });
 
-test('test_client_email runs only on workflow_dispatch with test_email_to and never touches CLIENT_NOTIFY_EMAIL', () => {
-  const block = getJobBlock(deployWorkflow, 'test_client_email');
-  assert.match(block, /if:\s*github\.event_name\s*==\s*'workflow_dispatch'\s*&&\s*inputs\.test_email_to\s*!=\s*''/);
+test('test_client_email lives in workflow_dispatch-only test-email.yml and never touches CLIENT_NOTIFY_EMAIL', () => {
+  assert.doesNotMatch(deployWorkflow, /test_client_email|test_email_to/);
+  assert.match(testEmailWorkflow, /\bworkflow_dispatch:/);
+  assert.doesNotMatch(testEmailWorkflow, /\bpush:/);
+  assert.doesNotMatch(testEmailWorkflow, /\bpull_request:/);
+  const block = getJobBlock(testEmailWorkflow, 'test_client_email', '.github/workflows/test-email.yml');
   assert.match(block, /to:\s*\$\{\{\s*inputs\.test_email_to\s*\}\}/);
   assert.doesNotMatch(block, /CLIENT_NOTIFY_EMAIL/);
 });
