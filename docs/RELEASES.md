@@ -1,9 +1,14 @@
-**App version:** 0.1.2  
+**App version:** 0.2.0  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 0.2.0 notes
+
+- Added the **Founding Members** section to the landing page featuring the Christian Alliance Council and Rabbinical Association of Australasia logos.
+- Added the **Statement of Support** button under the Rabbinical Association of Australasia logo opening the PDF statement in a new browser tab.
 
 ### 0.1.2 notes
 
