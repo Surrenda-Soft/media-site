@@ -9,6 +9,7 @@ import {
   UploadIcon,
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
+import { useRouter } from '../router';
 import { getAllLoadedLocations, getLocationById } from '../data/australianLocations';
 import { isSafeHttpUrl, normalizeWebsiteUrl } from '../services/campaignRepository';
 import { getFirebaseConfig } from '../services/firebaseSnapshotAdapter';
@@ -97,7 +98,12 @@ export function AdminPage() {
     publishLiveSnapshot,
   } = useCampaign();
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('settings');
+  const { search } = useRouter();
+  const [activeTab, setActiveTab] = useState<AdminTab>(() => {
+    const requested = new URLSearchParams(search).get('tab');
+    const validTabs: readonly AdminTab[] = ['settings', 'supporters', 'media', 'resources', 'deeds', 'enquiries'];
+    return requested && (validTabs as readonly string[]).includes(requested) ? (requested as AdminTab) : 'settings';
+  });
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
