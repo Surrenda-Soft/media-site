@@ -12,6 +12,7 @@
     "test:integ": "node --test tests/integ/*.test.ts",
     "test:uat": "playwright test",
     "emulators:start": "firebase emulators:start",
+    "test:rules:emulator": "firebase emulators:exec --only firestore,storage \"node --test tests/integ/f-000-firebase-rules.test.ts\"",
     "ci:watch": "node scripts/ci-watch.mjs"
   },
   "dependencies": {
