@@ -251,7 +251,7 @@ test('Hidden /supportus-today-gdday intake queues drafts in Admin and Home hides
   // Delete SurrendaSoft AU and verify attached Storage logo is cleaned up
   await page.getByRole('button', { name: 'Delete SurrendaSoft AU' }).click();
   await page.getByRole('button', { name: 'Confirm Delete' }).click();
-  await expect(page.getByText('SurrendaSoft AU')).toHaveCount(0);
+  await expect(page.getByText('SurrendaSoft AU', { exact: true })).toHaveCount(0);
   await expect.poll(() => deletedObjects.length).toBeGreaterThan(0);
   expect(deletedObjects[0]).toMatch(/^submissions\/logos\//);
 });

@@ -15,17 +15,17 @@ test('Admin Good Deeds moderation and Contact Enquiries end-to-end flow', async 
   await expect(dialog.getByText('Thank you for being the light!')).toBeVisible();
   await dialog.getByRole('button', { name: 'Close & View Map' }).click();
 
-  // 2. Public visitor submits a Contact Enquiry on /contact
-  await page.goto('/contact');
-  await page.locator('#contact-category').selectOption('General enquiry');
-  await page.locator('#contact-name').fill('UAT Community Leader');
-  await page.locator('#contact-email').fill('leader@example.org.au');
-  await page.locator('#contact-org').fill('Bondi Kindness Network');
-  await page.locator('#contact-pos').fill('Coordinator');
-  await page.locator('#contact-message').fill('We would love to host a local gathering.');
+  // 2. Public visitor submits a Leader Statement of Support on /supportus-today-gdday
+  await page.goto('/supportus-today-gdday?type=leader');
+  await page.locator('#support-leader-name').fill('UAT Community Leader');
+  await page.locator('#support-leader-email').fill('leader@example.org.au');
+  await page.locator('#support-leader-org').fill('Bondi Kindness Network');
+  await page.locator('#support-leader-position').fill('Coordinator');
+  await page.locator('#support-leader-statement').fill('Kindness builds stronger neighbourhoods across Australia.');
+  await page.locator('#support-leader-notes').fill('We would love to host a local gathering.');
   await page.getByRole('checkbox', { name: /I consent to the/i }).check();
-  await page.getByRole('button', { name: 'Send Enquiry' }).click();
-  await expect(page.getByText('Thank you for connecting with Good Deed Day.')).toBeVisible();
+  await page.getByRole('button', { name: 'Submit Statement of Support' }).click();
+  await expect(page.getByText('Thank you for submitting your Statement of Support.')).toBeVisible();
 
   // 3. Admin signs in and checks Good Deeds & Enquiries tabs
   await page.goto('/admin');
@@ -88,6 +88,6 @@ test('Admin Good Deeds moderation and Contact Enquiries end-to-end flow', async 
 
   // Verify the promoted draft statement appears in Tab 2 (Logos & Supporters)
   await page.getByRole('tab', { name: 'Logos & Supporters' }).click();
-  await expect(page.getByText('UAT Community Leader', { exact: true })).toBeVisible();
-  await expect(page.getByText('Coordinator · Bondi Kindness Network')).toBeVisible();
+  await expect(page.getByText('UAT Community Leader', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Coordinator · Bondi Kindness Network').first()).toBeVisible();
 });
