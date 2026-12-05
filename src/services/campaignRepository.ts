@@ -699,19 +699,6 @@ export function setStatementStatusInStore(
   return nextState;
 }
 
-export function updateStatementInStore(
-  state: PrototypeStoreState,
-  id: string,
-  partial: Partial<Omit<StatementOfSupport, 'id' | 'displayOrder'>>
-): PrototypeStoreState {
-  const nextState: PrototypeStoreState = {
-    ...state,
-    statements: state.statements.map((item) => (item.id === id ? { ...item, ...partial } : item)),
-  };
-  saveStoreState(nextState);
-  return nextState;
-}
-
 export function deleteStatementFromStore(state: PrototypeStoreState, id: string): PrototypeStoreState {
   const nextState: PrototypeStoreState = {
     ...state,
@@ -761,19 +748,6 @@ export function setOrganisationStatusInStore(
   const nextState: PrototypeStoreState = {
     ...state,
     organisations: state.organisations.map((item) => (item.id === id ? { ...item, status } : item)),
-  };
-  saveStoreState(nextState);
-  return nextState;
-}
-
-export function updateOrganisationInStore(
-  state: PrototypeStoreState,
-  id: string,
-  partial: Partial<Omit<SupportingOrganisation, 'id' | 'displayOrder'>>
-): PrototypeStoreState {
-  const nextState: PrototypeStoreState = {
-    ...state,
-    organisations: state.organisations.map((item) => (item.id === id ? { ...item, ...partial } : item)),
   };
   saveStoreState(nextState);
   return nextState;
