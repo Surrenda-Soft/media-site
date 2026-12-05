@@ -42,6 +42,24 @@
       "tests": [
         "tests/unit/f-005-admin-cms.test.ts"
       ]
+    },
+    {
+      "id": "5.6",
+      "text": "Given all 6 Admin Console tabs (Settings & Video, Logos & Supporters, Media & Press, Resources & Videos, Good Deeds, Enquiries), when an authenticated Admin edits settings, uploads assets, moderates deeds, or promotes enquiries and saves, then changes propagate accurately to Header, HomePage, MediaPage, ResourcesPage, LightUpAustraliaPage, and Footer while drafts stay hidden.",
+      "tests": [
+        "tests/uat/f-005-admin-settings-supporters.spec.ts",
+        "tests/uat/f-005-admin-media-resources.spec.ts",
+        "tests/uat/f-005-admin-deeds-enquiries.spec.ts"
+      ]
+    },
+    {
+      "id": "5.7",
+      "text": "Given draft-safe admin persistence (campaignSettings/admin-drafts), unsaved-changes tracking, inline Edit, unified delete confirmation modal, ARIA tabpanel semantics, and mobile 390px layout, when an Admin reloads or edits on mobile or desktop, then drafts persist, unsaved changes are guarded, and zero horizontal overflow occurs.",
+      "tests": [
+        "tests/unit/f-004-firebase-snapshots.test.ts",
+        "tests/unit/f-005-admin-cms.test.ts",
+        "tests/uat/f-005-admin-settings-supporters.spec.ts"
+      ]
     }
   ]
 }
@@ -77,3 +95,13 @@ This file is the UAT specification. Linked unit / integ / UAT files prove the AC
 - **Given** `CampaignSettings.showUnderConstructionBanner` (default `true`)
 - **When** toggled in Admin Settings and published
 - **Then** the slim red "Under Construction" banner at the top of the site shows or hides accordingly
+
+### 5.6
+- **Given** all 6 Admin Console tabs (`Settings & Video`, `Logos & Supporters`, `Media & Press`, `Resources & Videos`, `Good Deeds`, `Enquiries`)
+- **When** an authenticated Admin edits settings, uploads assets, moderates deeds, or promotes enquiries and saves
+- **Then** changes propagate accurately to `Header`, `HomePage`, `MediaPage`, `ResourcesPage`, `LightUpAustraliaPage`, and `Footer` while drafts stay hidden
+
+### 5.7
+- **Given** draft-safe admin persistence (`campaignSettings/admin-drafts`), unsaved-changes tracking, inline Edit, unified delete confirmation modal, ARIA tabpanel semantics, and mobile `390px` layout
+- **When** an Admin reloads or edits on mobile or desktop
+- **Then** drafts persist, unsaved changes are guarded, and zero horizontal overflow occurs

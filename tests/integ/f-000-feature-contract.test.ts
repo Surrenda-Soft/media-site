@@ -108,3 +108,22 @@ test('Feature File Contract: all F-001..F-008 acceptance specs are valid and lin
     }
   }
 });
+
+test('Plan File Contract: all docs/plans/*.md files follow YYYYMMDD-HHMM-<slug>.md with a top-level heading', () => {
+  const plansDir = path.join(REPO_ROOT, 'docs', 'plans');
+  const planFiles = fs
+    .readdirSync(plansDir)
+    .filter((name) => name.endsWith('.md') && name !== 'README.md')
+    .sort();
+
+  assert.ok(planFiles.length > 0, 'Expected at least one plan file under docs/plans/');
+  for (const name of planFiles) {
+    assert.match(
+      name,
+      /^\d{8}-\d{4}-[a-z0-9-]+\.md$/,
+      `Plan file "${name}" must match YYYYMMDD-HHMM-<slug>.md`
+    );
+    const content = fs.readFileSync(path.join(plansDir, name), 'utf8').trim();
+    assert.match(content, /^#\s+/m, `Plan file "${name}" must contain a top-level "# " heading`);
+  }
+});
