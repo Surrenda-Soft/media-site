@@ -1,4 +1,5 @@
 import { AUSTRALIAN_LOCATIONS, resolveLocation, type AustralianState } from '../data/australianLocations.ts';
+import { isSafeImageSrc } from './mediaUpload.ts';
 import { containsProfanity, findProfanityInFields, PROFANITY_ERROR_MESSAGE } from './profanityFilter.ts';
 import type {
   CampaignResource,
@@ -27,6 +28,24 @@ export function isSafeHttpUrl(url: string): boolean {
     return parsed.protocol === 'http:' || parsed.protocol === 'https:';
   } catch {
     return false;
+  }
+}
+
+export function normalizeWebsiteUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    return isSafeHttpUrl(trimmed) ? trimmed : null;
+  }
+  if (/\s/.test(trimmed)) return null;
+  try {
+    const parsed = new URL(`https://${trimmed}`);
+    if (!parsed.hostname.includes('.') || parsed.hostname.startsWith('.') || parsed.hostname.endsWith('.')) {
+      return null;
+    }
+    return `https://${trimmed}`;
+  } catch {
+    return null;
   }
 }
 
@@ -487,6 +506,9 @@ export interface SubmitEnquiryInput {
   message: string;
   statementText?: string;
   websiteUrl?: string;
+  orgCategory?: string;
+  logoUrl?: string;
+  photoUrl?: string;
   consentAccepted: boolean;
   honeypot?: string;
 }
@@ -508,8 +530,18 @@ export async function submitEnquiryToStore(
   if (!EMAIL_REGEX.test(input.email.trim())) {
     return { ok: false, error: 'Please enter a valid email address.' };
   }
-  if (input.websiteUrl?.trim() && !isSafeHttpUrl(input.websiteUrl)) {
-    return { ok: false, error: 'Please enter a valid website URL starting with http:// or https://.' };
+  const normalizedWebsite = normalizeWebsiteUrl(input.websiteUrl ?? '');
+  if (normalizedWebsite === null) {
+    return {
+      ok: false,
+      error: 'Please enter a valid website address (e.g. example.org.au or https://example.org.au).',
+    };
+  }
+  if (input.logoUrl?.trim() && !isSafeImageSrc(input.logoUrl)) {
+    return { ok: false, error: 'Please provide a valid logo image URL or upload an image file.' };
+  }
+  if (input.photoUrl?.trim() && !isSafeImageSrc(input.photoUrl)) {
+    return { ok: false, error: 'Please provide a valid photo URL or upload an image file.' };
   }
   if (!input.message.trim()) {
     return { ok: false, error: 'Please enter your message.' };
@@ -524,6 +556,7 @@ export async function submitEnquiryToStore(
       input.position,
       input.message,
       input.statementText,
+      input.orgCategory,
     ])
   ) {
     return { ok: false, error: PROFANITY_ERROR_MESSAGE };
@@ -540,13 +573,52 @@ export async function submitEnquiryToStore(
     category: input.category,
     message: input.message.trim(),
     statementText: input.statementText?.trim() || undefined,
-    websiteUrl: input.websiteUrl?.trim() || undefined,
+    websiteUrl: normalizedWebsite || undefined,
+    orgCategory: input.orgCategory?.trim() || undefined,
+    logoUrl: input.logoUrl?.trim() || undefined,
+    photoUrl: input.photoUrl?.trim() || undefined,
     consentAccepted: true,
   };
+
+  let nextOrganisations = state.organisations;
+  let nextStatements = state.statements;
+
+  if (enquiry.category === 'Supporting organisation') {
+    const newOrg: SupportingOrganisation = {
+      id: `org-sub-${enquiry.id}`,
+      name: enquiry.organisation || enquiry.fullName,
+      category: enquiry.orgCategory || 'Community Organisation',
+      website: enquiry.websiteUrl,
+      logoUrl: enquiry.logoUrl,
+      status: 'draft',
+      displayOrder: state.organisations.length + 1,
+    };
+    nextOrganisations = [...state.organisations, newOrg];
+  } else if (
+    enquiry.category === 'Statement of Support' ||
+    enquiry.category === 'Faith and community leader participation'
+  ) {
+    const statementBody = enquiry.statementText || enquiry.message;
+    if (statementBody) {
+      const newStmt: StatementOfSupport = {
+        id: `stmt-sub-${enquiry.id}`,
+        fullName: enquiry.fullName,
+        position: enquiry.position || 'Community Leader',
+        organisation: enquiry.organisation || 'Australia',
+        statement: statementBody,
+        photoUrl: enquiry.photoUrl,
+        status: 'draft',
+        displayOrder: state.statements.length + 1,
+      };
+      nextStatements = [...state.statements, newStmt];
+    }
+  }
 
   const nextState: PrototypeStoreState = {
     ...state,
     enquiries: [enquiry, ...state.enquiries],
+    organisations: nextOrganisations,
+    statements: nextStatements,
   };
   saveStoreState(nextState);
 

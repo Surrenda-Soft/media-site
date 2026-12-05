@@ -149,6 +149,9 @@ export interface ContactEnquiry {
   message: string;
   statementText?: string;
   websiteUrl?: string;
+  orgCategory?: string;
+  logoUrl?: string;
+  photoUrl?: string;
   consentAccepted: boolean;
 }
 

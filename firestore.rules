@@ -38,6 +38,9 @@ rules_version = '2';
 //   - phone: string (optional, <= 40 chars)
 //   - statementText: string (optional, <= 2000 chars)
 //   - websiteUrl: string (optional, <= 500 chars)
+//   - orgCategory: string (optional, <= 120 chars)
+//   - logoUrl: string (optional, <= 1000 chars)
+//   - photoUrl: string (optional, <= 1000 chars)
 // Access: Public create with strict schema validation; admin/editor read/update/delete.
 //
 // CMS Source Collections:
@@ -161,6 +164,9 @@ service cloud.firestore {
                'message',
                'statementText',
                'websiteUrl',
+               'orgCategory',
+               'logoUrl',
+               'photoUrl',
                'consentAccepted'
              ]) &&
              hasRequiredFields(data, [
@@ -195,7 +201,10 @@ service cloud.firestore {
              isValidOptionalString(data, 'position', 0, 200) &&
              isValidOptionalString(data, 'phone', 0, 40) &&
              isValidOptionalString(data, 'statementText', 0, 2000) &&
-             isValidOptionalString(data, 'websiteUrl', 0, 500);
+             isValidOptionalString(data, 'websiteUrl', 0, 500) &&
+             isValidOptionalString(data, 'orgCategory', 0, 120) &&
+             isValidOptionalString(data, 'logoUrl', 0, 1000) &&
+             isValidOptionalString(data, 'photoUrl', 0, 1000);
     }
 
     // ===============================================================

@@ -8,6 +8,7 @@ export type AppRoute =
   | '/socials'
   | '/light-up-australia'
   | '/contact'
+  | '/supportus-today-gdday'
   | '/vision'
   | '/privacy'
   | '/terms'
@@ -16,6 +17,7 @@ export type AppRoute =
 interface RouteMeta {
   title: string;
   description: string;
+  noIndex?: boolean;
 }
 
 const ROUTE_META: Record<AppRoute, RouteMeta> = {
@@ -46,7 +48,13 @@ const ROUTE_META: Record<AppRoute, RouteMeta> = {
   '/contact': {
     title: 'Connect With Us | Good Deed Day Australia — 14 December',
     description:
-      'Submit general, faith leader, supporting organisation, media or partnership enquiries to the Good Deed Day campaign.',
+      'Submit general, media, campaign resource or partnership enquiries to the Good Deed Day campaign.',
+  },
+  '/supportus-today-gdday': {
+    title: 'Supporter & Leader Intake | Good Deed Day Australia',
+    description:
+      'Private invitation intake for Supporting Organisations and Community Leaders to submit details and artwork for review.',
+    noIndex: true,
   },
   '/vision': {
     title: 'National Vision and Statement | Good Deed Day Australia',
@@ -64,6 +72,7 @@ const ROUTE_META: Record<AppRoute, RouteMeta> = {
   '/admin': {
     title: 'Campaign Administration (Prototype) | Good Deed Day Australia',
     description: 'Prototype administration console for managing Good Deed Day content and moderation.',
+    noIndex: true,
   },
 };
 
@@ -133,6 +142,19 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     const ogDescTag = document.querySelector('meta[property="og:description"]');
     if (ogDescTag) {
       ogDescTag.setAttribute('content', meta.description);
+    }
+    const existingRobotsTag = document.querySelector('meta[name="robots"]');
+    if (meta.noIndex) {
+      if (existingRobotsTag) {
+        existingRobotsTag.setAttribute('content', 'noindex, nofollow');
+      } else {
+        const robotsMeta = document.createElement('meta');
+        robotsMeta.setAttribute('name', 'robots');
+        robotsMeta.setAttribute('content', 'noindex, nofollow');
+        document.head.appendChild(robotsMeta);
+      }
+    } else if (existingRobotsTag) {
+      existingRobotsTag.remove();
     }
     trackPageView(locationState.route, meta.title);
   }, [locationState.route]);

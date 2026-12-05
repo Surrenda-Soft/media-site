@@ -109,6 +109,108 @@ export async function uploadCmsAsset(
   return { ok: true, url: dataUrl, fileFormat: formatLabel };
 }
 
+export async function uploadPublicSupporterAsset(
+  file: File,
+  folder: 'logos' | 'photos'
+): Promise<{ ok: true; url: string; fileFormat: string } | { ok: false; error: string }> {
+  const check = validateUploadFile(file);
+  if (!check.ok) return check;
+  if (check.kind !== 'image') {
+    return {
+      ok: false,
+      error: 'Please upload an image file (PNG, JPG, WebP, or SVG).',
+    };
+  }
+
+  const formatLabel =
+    file.type === 'image/svg+xml'
+      ? 'SVG'
+      : file.type === 'image/png'
+        ? 'PNG'
+        : file.type === 'image/jpeg'
+          ? 'JPG'
+          : 'WEBP';
+
+  const bucket = getStorageBucket();
+  if (bucket) {
+    const rand = Math.random().toString(36).slice(2, 8);
+    const objectPath = `submissions/${folder}/${Date.now()}-${rand}-${sanitizeFileName(file.name)}`;
+    const uploadUrl = `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(bucket)}/o?uploadType=media&name=${encodeURIComponent(objectPath)}`;
+    const res = await fetch(uploadUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': file.type,
+      },
+      body: file,
+    });
+    if (!res.ok) {
+      return { ok: false, error: `Upload failed (${res.status}). Please try again or paste an image URL.` };
+    }
+    const meta = (await res.json()) as { downloadTokens?: string };
+    const tokenParam = meta.downloadTokens ? `&token=${encodeURIComponent(meta.downloadTokens)}` : '';
+    const publicUrl = `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(objectPath)}?alt=media${tokenParam}`;
+    return { ok: true, url: publicUrl, fileFormat: formatLabel };
+  }
+
+  const dataUrl = await readFileAsDataUrl(file);
+  return { ok: true, url: dataUrl, fileFormat: formatLabel };
+}
+
+export function extractManagedStorageObjectPath(rawUrl: string, bucket: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed || !bucket) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (parsed.hostname !== 'firebasestorage.googleapis.com') {
+    return null;
+  }
+  const match = parsed.pathname.match(/^\/v0\/b\/([^/]+)\/o\/(.+)$/);
+  if (!match) return null;
+  let urlBucket: string;
+  let objectPath: string;
+  try {
+    urlBucket = decodeURIComponent(match[1]);
+    objectPath = decodeURIComponent(match[2]);
+  } catch {
+    return null;
+  }
+  if (urlBucket !== bucket) return null;
+  if (!/^(cms|submissions)\/(logos|photos|resources)\/[^/]+$/.test(objectPath)) {
+    return null;
+  }
+  return objectPath;
+}
+
+export async function deleteStorageAssetByUrl(
+  rawUrl: string | undefined,
+  session: AdminSession | null
+): Promise<boolean> {
+  if (!rawUrl || session?.mode !== 'firebase' || !session.idToken) {
+    return false;
+  }
+  const bucket = getStorageBucket();
+  if (!bucket) return false;
+  const objectPath = extractManagedStorageObjectPath(rawUrl, bucket);
+  if (!objectPath) return false;
+
+  const deleteUrl = `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(objectPath)}`;
+  try {
+    const res = await fetch(deleteUrl, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${session.idToken}`,
+      },
+    });
+    return res.ok || res.status === 404;
+  } catch {
+    return false;
+  }
+}
+
 type VideoRef =
   | { provider: 'youtube'; id: string }
   | { provider: 'vimeo'; id: string };

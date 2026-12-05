@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getLocationById, loadFullAustralianLocations } from '../data/australianLocations';
 import { getAdminSession, signInAdmin, signOutAdmin, type AdminSession } from '../services/adminAuth';
+import { deleteStorageAssetByUrl } from '../services/mediaUpload';
 import {
   addMediaCoverageToStore,
   addMediaReleaseToStore,
@@ -406,6 +407,9 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
           message: enq.message,
           statementText: enq.statementText,
           websiteUrl: enq.websiteUrl,
+          orgCategory: enq.orgCategory,
+          logoUrl: enq.logoUrl,
+          photoUrl: enq.photoUrl,
           consentAccepted: enq.consentAccepted,
         });
       } catch (err) {
@@ -604,8 +608,15 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     setUnsavedChangeCount((c) => c + 1);
   };
   const deleteStatement = (id: string) => {
+    const target = storeRef.current.statements.find((s) => s.id === id);
+    const isShared =
+      Boolean(target?.photoUrl) &&
+      storeRef.current.statements.some((s) => s.id !== id && s.photoUrl === target?.photoUrl);
     applyStoreUpdate((prev) => deleteStatementFromStore(prev, id));
     setUnsavedChangeCount((c) => c + 1);
+    if (target?.photoUrl && !isShared) {
+      void deleteStorageAssetByUrl(target.photoUrl, adminSession);
+    }
   };
 
   const addOrganisation = (input: Omit<SupportingOrganisation, 'id' | 'displayOrder'>) => {
@@ -621,8 +632,15 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     setUnsavedChangeCount((c) => c + 1);
   };
   const deleteOrganisation = (id: string) => {
+    const target = storeRef.current.organisations.find((o) => o.id === id);
+    const isShared =
+      Boolean(target?.logoUrl) &&
+      storeRef.current.organisations.some((o) => o.id !== id && o.logoUrl === target?.logoUrl);
     applyStoreUpdate((prev) => deleteOrganisationFromStore(prev, id));
     setUnsavedChangeCount((c) => c + 1);
+    if (target?.logoUrl && !isShared) {
+      void deleteStorageAssetByUrl(target.logoUrl, adminSession);
+    }
   };
 
   const addMediaRelease = (input: Omit<MediaRelease, 'id' | 'slug'>) => {

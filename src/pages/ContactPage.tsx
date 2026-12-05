@@ -1,21 +1,24 @@
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import {
-  BuildingIcon,
   CheckCircleIcon,
   MessageHeartIcon,
   NewspaperIcon,
-  UsersIcon,
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
 import { trackEvent } from '../services/analytics';
-import { ENQUIRY_CATEGORIES, type EnquiryCategory } from '../types/campaign';
+import { type EnquiryCategory } from '../types/campaign';
 import { findProfanityInFields, PROFANITY_ERROR_MESSAGE } from '../services/profanityFilter';
 
-const QUICK_CARDS: ReadonlyArray<{ label: string; category: EnquiryCategory; Icon: typeof UsersIcon }> = [
+const CONTACT_ENQUIRY_CATEGORIES = [
+  'General enquiry',
+  'Media enquiry',
+  'Campaign resources',
+  'Volunteer or partnership enquiry',
+] as const;
+
+const QUICK_CARDS: ReadonlyArray<{ label: string; category: EnquiryCategory; Icon: typeof MessageHeartIcon }> = [
   { label: 'General Enquiries', category: 'General enquiry', Icon: MessageHeartIcon },
-  { label: 'Leader Support', category: 'Statement of Support', Icon: UsersIcon },
-  { label: 'Organisations', category: 'Supporting organisation', Icon: BuildingIcon },
   { label: 'Media Enquiries', category: 'Media enquiry', Icon: NewspaperIcon },
 ];
 
@@ -26,7 +29,7 @@ export function ContactPage() {
   const [category, setCategory] = useState<EnquiryCategory>(() => {
     const params = new URLSearchParams(search);
     const catParam = params.get('category');
-    if (catParam && (ENQUIRY_CATEGORIES as readonly string[]).includes(catParam)) {
+    if (catParam && (CONTACT_ENQUIRY_CATEGORIES as readonly string[]).includes(catParam)) {
       return catParam as EnquiryCategory;
     }
     return 'General enquiry';
@@ -37,8 +40,6 @@ export function ContactPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
-  const [statementText, setStatementText] = useState('');
-  const [websiteUrl, setWebsiteUrl] = useState('');
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [honeypot, setHoneypot] = useState('');
 
@@ -46,12 +47,9 @@ export function ContactPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
-  const isStatement = category === 'Statement of Support' || category === 'Faith and community leader participation';
-  const isOrg = category === 'Supporting organisation';
-
   const hasProfanity = useMemo(
-    () => findProfanityInFields([fullName, organisation, position, message, statementText]),
-    [fullName, organisation, position, message, statementText]
+    () => findProfanityInFields([fullName, organisation, position, message]),
+    [fullName, organisation, position, message]
   );
 
   const handleSubmit = async (e: FormEvent) => {
@@ -67,8 +65,6 @@ export function ContactPage() {
       phone,
       category,
       message,
-      statementText: isStatement ? statementText : undefined,
-      websiteUrl: isOrg ? websiteUrl : undefined,
       consentAccepted,
       honeypot,
     });
@@ -88,8 +84,6 @@ export function ContactPage() {
     setEmail('');
     setPhone('');
     setMessage('');
-    setStatementText('');
-    setWebsiteUrl('');
     setConsentAccepted(false);
   };
 
@@ -179,7 +173,7 @@ export function ContactPage() {
                   onChange={(e) => setCategory(e.target.value as EnquiryCategory)}
                   style={styles.input}
                 >
-                  {ENQUIRY_CATEGORIES.map((cat) => (
+                  {CONTACT_ENQUIRY_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>
@@ -255,38 +249,6 @@ export function ContactPage() {
                   style={styles.input}
                 />
               </div>
-
-              {isStatement && (
-                <div style={styles.conditionalBox}>
-                  <label htmlFor="contact-statement" style={styles.label}>
-                    Proposed Statement of Support
-                  </label>
-                  <textarea
-                    id="contact-statement"
-                    rows={3}
-                    placeholder="Share your proposed statement of support for review and approval before publication."
-                    value={statementText}
-                    onChange={(e) => setStatementText(e.target.value)}
-                    style={styles.textarea}
-                  />
-                </div>
-              )}
-
-              {isOrg && (
-                <div style={styles.conditionalBox}>
-                  <label htmlFor="contact-website" style={styles.label}>
-                    Organisation Website URL
-                  </label>
-                  <input
-                    id="contact-website"
-                    type="url"
-                    placeholder="https://example.org.au"
-                    value={websiteUrl}
-                    onChange={(e) => setWebsiteUrl(e.target.value)}
-                    style={styles.input}
-                  />
-                </div>
-              )}
 
               <div style={styles.fieldGroup}>
                 <label htmlFor="contact-message" style={styles.label}>

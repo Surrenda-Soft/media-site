@@ -10,9 +10,9 @@ import {
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
 import { getAllLoadedLocations, getLocationById } from '../data/australianLocations';
-import { isSafeHttpUrl } from '../services/campaignRepository';
+import { isSafeHttpUrl, normalizeWebsiteUrl } from '../services/campaignRepository';
 import { getFirebaseConfig } from '../services/firebaseSnapshotAdapter';
-import { toEmbedVideoUrl, uploadCmsAsset } from '../services/mediaUpload';
+import { isSafeImageSrc, toEmbedVideoUrl, uploadCmsAsset } from '../services/mediaUpload';
 import type { CampaignResource, MediaCoverageItem, ModerationStatus, PublicationStatus } from '../types/campaign';
 
 type AdminTab = 'settings' | 'supporters' | 'media' | 'resources' | 'deeds' | 'enquiries';
@@ -761,10 +761,15 @@ export function AdminPage() {
                         notify('Organisation name is required.', 'error');
                         return;
                       }
+                      const normalizedWebsite = normalizeWebsiteUrl(orgWebsite);
+                      if (normalizedWebsite === null) {
+                        notify('Please enter a valid website address (e.g. example.org.au or https://example.org.au).', 'error');
+                        return;
+                      }
                       const payload = {
                         name: orgName.trim(),
                         category: orgCategory.trim() || 'Community',
-                        website: orgWebsite.trim() || undefined,
+                        website: normalizedWebsite || undefined,
                         logoUrl: orgLogoUrl.trim() || undefined,
                         status: orgStatus,
                       };
@@ -827,8 +832,9 @@ export function AdminPage() {
                       </label>
                       <input
                         id="org-website"
-                        type="url"
-                        placeholder="https://example.org.au"
+                        type="text"
+                        inputMode="url"
+                        placeholder="example.org.au or https://example.org.au"
                         value={orgWebsite}
                         onChange={(e) => setOrgWebsite(e.target.value)}
                         style={styles.input}
@@ -861,6 +867,33 @@ export function AdminPage() {
                           style={{ ...styles.input, flex: '1 1 180px', minWidth: 0 }}
                         />
                       </div>
+                      {orgLogoUrl && isSafeImageSrc(orgLogoUrl) && (
+                        <div
+                          style={{
+                            marginTop: '0.4rem',
+                            padding: '0.5rem',
+                            borderRadius: 'var(--radius-sm)',
+                            backgroundColor: 'var(--warm-ivory)',
+                            border: '1px solid var(--border-subtle)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.65rem',
+                          }}
+                        >
+                          <img
+                            src={orgLogoUrl}
+                            alt="Organisation logo preview"
+                            style={{ maxHeight: 52, maxWidth: 120, width: 'auto', objectFit: 'contain' }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setOrgLogoUrl('')}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      )}
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <button type="submit" className="btn btn-primary btn-sm">
@@ -878,9 +911,27 @@ export function AdminPage() {
                   <div style={styles.itemList}>
                     {store.organisations.map((org) => (
                       <div key={org.id} style={styles.queueItem}>
-                        <div style={styles.queueItemContent}>
-                          <strong>{org.name}</strong> · <span className="badge badge-provisional">{org.status}</span>
-                          <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>{org.category}</div>
+                        <div style={{ ...styles.queueItemContent, display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                          {org.logoUrl && isSafeImageSrc(org.logoUrl) && (
+                            <img
+                              src={org.logoUrl}
+                              alt={`${org.name} logo`}
+                              style={{
+                                width: 52,
+                                height: 36,
+                                objectFit: 'contain',
+                                borderRadius: 'var(--radius-sm)',
+                                backgroundColor: '#FFFFFF',
+                                border: '1px solid var(--border-subtle)',
+                                padding: '2px',
+                                flexShrink: 0,
+                              }}
+                            />
+                          )}
+                          <div>
+                            <strong>{org.name}</strong> · <span className="badge badge-provisional">{org.status}</span>
+                            <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>{org.category}</div>
+                          </div>
                         </div>
                         <div style={styles.queueActions}>
                           <button
@@ -1056,6 +1107,33 @@ export function AdminPage() {
                           style={{ ...styles.input, flex: '1 1 180px', minWidth: 0 }}
                         />
                       </div>
+                      {stmtPhotoUrl && isSafeImageSrc(stmtPhotoUrl) && (
+                        <div
+                          style={{
+                            marginTop: '0.4rem',
+                            padding: '0.5rem',
+                            borderRadius: 'var(--radius-sm)',
+                            backgroundColor: 'var(--warm-ivory)',
+                            border: '1px solid var(--border-subtle)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.65rem',
+                          }}
+                        >
+                          <img
+                            src={stmtPhotoUrl}
+                            alt="Leader headshot preview"
+                            style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover' }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setStmtPhotoUrl('')}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      )}
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <button type="submit" className="btn btn-primary btn-sm">
@@ -1073,10 +1151,26 @@ export function AdminPage() {
                   <div style={styles.itemList}>
                     {store.statements.map((st) => (
                       <div key={st.id} style={styles.queueItem}>
-                        <div style={styles.queueItemContent}>
-                          <strong>{st.fullName}</strong> · <span className="badge badge-provisional">{st.status}</span>
-                          <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>
-                            {st.position} · {st.organisation}
+                        <div style={{ ...styles.queueItemContent, display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                          {st.photoUrl && isSafeImageSrc(st.photoUrl) && (
+                            <img
+                              src={st.photoUrl}
+                              alt={`${st.fullName} headshot`}
+                              style={{
+                                width: 44,
+                                height: 44,
+                                borderRadius: '50%',
+                                objectFit: 'cover',
+                                border: '1px solid var(--border-subtle)',
+                                flexShrink: 0,
+                              }}
+                            />
+                          )}
+                          <div>
+                            <strong>{st.fullName}</strong> · <span className="badge badge-provisional">{st.status}</span>
+                            <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)' }}>
+                              {st.position} · {st.organisation}
+                            </div>
                           </div>
                         </div>
                         <div style={styles.queueActions}>

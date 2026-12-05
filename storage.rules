@@ -16,12 +16,27 @@ service firebase.storage {
         );
     }
 
+    function isAllowedPublicSupporterImage() {
+      return request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|webp|svg\\+xml)');
+    }
+
     // Approved CMS assets uploaded via /admin (logos, headshots, printable PDFs)
     match /cms/{folder}/{fileName} {
       allow read: if folder in ['logos', 'photos', 'resources'];
       allow write: if folder in ['logos', 'photos', 'resources']
         && isAdminOrEditor()
         && isAllowedCmsAsset();
+    }
+
+    // Public supporter intake uploads via /supportus-today-gdday (create-only, images <= 5 MB)
+    match /submissions/{folder}/{fileName} {
+      allow read: if folder in ['logos', 'photos'];
+      allow create: if folder in ['logos', 'photos']
+        && isAllowedPublicSupporterImage();
+      allow update, delete: if folder in ['logos', 'photos']
+        && isAdminOrEditor();
     }
 
     // Default deny-all
