@@ -130,7 +130,7 @@ export async function sendEnquiryEmails({
   }
 
   const port = Number(env.SMTP_PORT || 587);
-  const from = String(env.SMTP_FROM || 'Good Deed Day <admin@surrendasoft.com>').trim();
+  const from = String(env.SMTP_FROM || 'Good Deed Day <contact@gooddeed.day>').trim();
   const clientEmail = String(env.CLIENT_NOTIFY_EMAIL || '').trim();
   const siteUrl = String(env.SITE_URL || 'https://gooddeed.day').trim();
 

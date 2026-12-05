@@ -162,11 +162,11 @@ jobs:
       - name: Write Cloud Functions runtime env
         if: contains(needs.verify.outputs.targets, 'functions')
         env:
-          SMTP_HOST: ${{ secrets.SMTP_HOST }}
-          SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
-          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
-          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          SMTP_FROM: ${{ secrets.SMTP_FROM || 'Good Deed Day <admin@surrendasoft.com>' }}
+          SMTP_HOST: ${{ secrets.ENQUIRY_SMTP_HOST || secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.ENQUIRY_SMTP_PORT || secrets.SMTP_PORT || '587' }}
+          SMTP_USERNAME: ${{ secrets.ENQUIRY_SMTP_USERNAME || secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.ENQUIRY_SMTP_PASSWORD || secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.ENQUIRY_SMTP_FROM || 'Good Deed Day <contact@gooddeed.day>' }}
           CLIENT_NOTIFY_EMAIL: ${{ secrets.CLIENT_NOTIFY_EMAIL }}
           SITE_URL: ${{ vars.VITE_SITE_URL || 'https://gooddeed.day' }}
         run: |
@@ -300,11 +300,11 @@ jobs:
       - name: Write Cloud Functions runtime env (Staging)
         if: steps.secret_check.outputs.ready == 'true' && contains(needs.verify.outputs.targets, 'functions')
         env:
-          SMTP_HOST: ${{ secrets.SMTP_HOST }}
-          SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
-          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
-          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          SMTP_FROM: ${{ secrets.SMTP_FROM || 'Good Deed Day <admin@surrendasoft.com>' }}
+          SMTP_HOST: ${{ secrets.ENQUIRY_SMTP_HOST || secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.ENQUIRY_SMTP_PORT || secrets.SMTP_PORT || '587' }}
+          SMTP_USERNAME: ${{ secrets.ENQUIRY_SMTP_USERNAME || secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.ENQUIRY_SMTP_PASSWORD || secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.ENQUIRY_SMTP_FROM || 'Good Deed Day <contact@gooddeed.day>' }}
           CLIENT_NOTIFY_EMAIL: ${{ secrets.CLIENT_NOTIFY_EMAIL }}
           SITE_URL: ${{ vars.STAGING_VITE_SITE_URL || 'https://good-deed-day-au-staging.web.app' }}
         run: |
