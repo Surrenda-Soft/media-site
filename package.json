@@ -11,7 +11,8 @@
     "test": "node --test tests/unit/*.test.ts",
     "test:integ": "node --test tests/integ/*.test.ts",
     "test:uat": "playwright test",
-    "emulators:start": "firebase emulators:start"
+    "emulators:start": "firebase emulators:start",
+    "ci:watch": "node scripts/ci-watch.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
