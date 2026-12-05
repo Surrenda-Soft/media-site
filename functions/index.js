@@ -234,3 +234,97 @@ export const onGoodDeedDeleted = onDocumentDeleted(
     });
   }
 );
+
+export const onContactEnquiryCreated = onDocumentCreated(
+  {
+    document: 'contactEnquiries/{enquiryId}',
+    region: 'australia-southeast1',
+  },
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+
+    const enquiry = snap.data();
+    if (!enquiry) return;
+
+    const category = String(enquiry.category || '');
+    const isOrg = category === 'Supporting organisation';
+    const isLeader =
+      category === 'Statement of Support' || category === 'Faith and community leader participation';
+
+    if (!isOrg && !isLeader) return;
+
+    const textToCheck = [
+      enquiry.fullName,
+      enquiry.organisation,
+      enquiry.position,
+      enquiry.message,
+      enquiry.statementText,
+      enquiry.orgCategory,
+    ];
+    if (textToCheck.some((val) => typeof val === 'string' && containsProfanity(val))) {
+      return;
+    }
+
+    const enquiryId = event.params.enquiryId;
+    const draftsRef = db.doc('campaignSettings/admin-drafts');
+    const publicRef = db.doc('publicSnapshots/site-content');
+
+    await db.runTransaction(async (tx) => {
+      const draftsDoc = await tx.get(draftsRef);
+      let base = draftsDoc.exists ? draftsDoc.data() || {} : null;
+
+      if (!base) {
+        const publicDoc = await tx.get(publicRef);
+        base = publicDoc.exists ? publicDoc.data() || {} : {};
+      }
+
+      const statements = Array.isArray(base.statements) ? [...base.statements] : [];
+      const organisations = Array.isArray(base.organisations) ? [...base.organisations] : [];
+
+      if (isOrg) {
+        const id = `org-sub-${enquiryId}`;
+        if (organisations.some((o) => o && o.id === id)) return;
+        const name = String(enquiry.organisation || enquiry.fullName || 'Supporting Organisation').trim();
+        const orgCategory = String(enquiry.orgCategory || 'Community Organisation').trim();
+        const website = enquiry.websiteUrl ? String(enquiry.websiteUrl).trim() : '';
+        const logoUrl = enquiry.logoUrl ? String(enquiry.logoUrl).trim() : '';
+        organisations.push({
+          id,
+          name,
+          category: orgCategory || 'Community Organisation',
+          ...(website ? { website } : {}),
+          ...(logoUrl ? { logoUrl } : {}),
+          status: 'draft',
+          displayOrder: organisations.length + 1,
+        });
+      } else {
+        const id = `stmt-sub-${enquiryId}`;
+        if (statements.some((s) => s && s.id === id)) return;
+        const fullName = String(enquiry.fullName || 'Community Leader').trim();
+        const position = String(enquiry.position || 'Community Leader').trim();
+        const organisation = String(enquiry.organisation || 'Australia').trim();
+        const statement = String(enquiry.statementText || enquiry.message || '').trim();
+        const photoUrl = enquiry.photoUrl ? String(enquiry.photoUrl).trim() : '';
+        if (!statement) return;
+        statements.push({
+          id,
+          fullName,
+          position: position || 'Community Leader',
+          organisation: organisation || 'Australia',
+          statement,
+          ...(photoUrl ? { photoUrl } : {}),
+          status: 'draft',
+          displayOrder: statements.length + 1,
+        });
+      }
+
+      tx.set(draftsRef, {
+        ...base,
+        statements,
+        organisations,
+        updatedAt: new Date().toISOString(),
+      });
+    });
+  }
+);

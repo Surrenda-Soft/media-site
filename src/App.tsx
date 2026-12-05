@@ -9,6 +9,7 @@ import { LightUpAustraliaPage } from './pages/LightUpAustraliaPage';
 import { MediaPage } from './pages/MediaPage';
 import { ResourcesPage } from './pages/ResourcesPage';
 import { SocialsPage } from './pages/SocialsPage';
+import { SupportUsPage } from './pages/SupportUsPage';
 import { VisionPage } from './pages/VisionPage';
 import { RouterProvider, useRouter } from './router';
 
@@ -29,6 +30,8 @@ function AppShell() {
         return <LightUpAustraliaPage />;
       case '/contact':
         return <ContactPage key={search} />;
+      case '/supportus-today-gdday':
+        return <SupportUsPage key={search} />;
       case '/vision':
         return <VisionPage />;
       case '/privacy':

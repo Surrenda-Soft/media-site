@@ -15,14 +15,13 @@ test('Admin Good Deeds moderation and Contact Enquiries end-to-end flow', async 
   await expect(dialog.getByText('Thank you for being the light!')).toBeVisible();
   await dialog.getByRole('button', { name: 'Close & View Map' }).click();
 
-  // 2. Public visitor submits a Contact Enquiry (with a Statement of Support) on /contact
+  // 2. Public visitor submits a Contact Enquiry on /contact
   await page.goto('/contact');
-  await page.locator('#contact-category').selectOption('Statement of Support');
+  await page.locator('#contact-category').selectOption('General enquiry');
   await page.locator('#contact-name').fill('UAT Community Leader');
   await page.locator('#contact-email').fill('leader@example.org.au');
   await page.locator('#contact-org').fill('Bondi Kindness Network');
   await page.locator('#contact-pos').fill('Coordinator');
-  await page.locator('#contact-statement').fill('Kindness builds stronger neighbourhoods across Australia.');
   await page.locator('#contact-message').fill('We would love to host a local gathering.');
   await page.getByRole('checkbox', { name: /I consent to the/i }).check();
   await page.getByRole('button', { name: 'Send Enquiry' }).click();

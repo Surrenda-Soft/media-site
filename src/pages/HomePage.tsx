@@ -2,7 +2,6 @@ import { useState, type CSSProperties } from 'react';
 import { AustraliaMap } from '../components/AustraliaMap';
 import {
   ArrowRightIcon,
-  BuildingIcon,
   CalendarIcon,
   DownloadIcon,
   FileTextIcon,
@@ -495,17 +494,17 @@ export function HomePage() {
       </section>
 
       {/* SECTION 08 — STATEMENTS OF SUPPORT */}
-      <section className="section section-white">
-        <div className="container">
-          <div className="section-header">
-            <span className="eyebrow">Statements of Support</span>
-            <h2>Standing Together as a Nation</h2>
-            <p className="section-lead">
-              Faith and community leaders united in encouraging Australians to be the light and do good.
-            </p>
-          </div>
+      {publishedStatements.length > 0 && (
+        <section className="section section-white">
+          <div className="container">
+            <div className="section-header">
+              <span className="eyebrow">Statements of Support</span>
+              <h2>Standing Together as a Nation</h2>
+              <p className="section-lead">
+                Faith and community leaders united in encouraging Australians to be the light and do good.
+              </p>
+            </div>
 
-          {publishedStatements.length > 0 ? (
             <div className="grid-3">
               {publishedStatements.map((st) => (
                 <article key={st.id} className="card">
@@ -530,47 +529,19 @@ export function HomePage() {
                 </article>
               ))}
             </div>
-          ) : (
-            <div className="grid-2" style={{ maxWidth: 860, margin: '0 auto' }}>
-              {[1, 2].map((slot) => (
-                <div key={slot} className="card" style={styles.placeholderSlot}>
-                  <div style={styles.avatarPlaceholder}>
-                    <UsersIcon size={26} color="#073E48" />
-                  </div>
-                  <span className="badge badge-provisional">Awaiting Approved Statement</span>
-                  <p style={{ marginTop: '0.75rem', fontSize: '0.95rem', marginBottom: 0 }}>
-                    Approved leader statements, photographs, and video messages will appear here once submitted and
-                    verified.
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div style={{ textAlign: 'center', marginTop: '2rem' }}>
-            <a
-              href="/contact?category=Statement+of+Support"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/contact?category=Statement+of+Support');
-              }}
-              className="btn btn-secondary"
-            >
-              Provide a Statement of Support
-            </a>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* SECTION 09 — SUPPORTING ORGANISATIONS */}
-      <section className="section section-ivory">
-        <div className="container">
-          <div className="section-header">
-            <span className="eyebrow">Supporting Organisations</span>
-            <h2>United for the Good of Our Nation</h2>
-          </div>
+      {publishedOrganisations.length > 0 && (
+        <section className="section section-ivory">
+          <div className="container">
+            <div className="section-header">
+              <span className="eyebrow">Supporting Organisations</span>
+              <h2>United for the Good of Our Nation</h2>
+            </div>
 
-          {publishedOrganisations.length > 0 ? (
             <div className="grid-4">
               {publishedOrganisations.map((org) => (
                 <div
@@ -595,33 +566,9 @@ export function HomePage() {
                 </div>
               ))}
             </div>
-          ) : (
-            <div className="grid-3" style={{ maxWidth: 880, margin: '0 auto' }}>
-              {[1, 2, 3].map((slot) => (
-                <div key={slot} className="card" style={styles.orgPlaceholder}>
-                  <BuildingIcon size={24} color="#43575B" />
-                  <span style={{ fontSize: '0.92rem', color: 'var(--slate-teal)' }}>
-                    Confirmed organisation logo slot
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div style={{ textAlign: 'center', marginTop: '2rem' }}>
-            <a
-              href="/contact?category=Supporting+organisation"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/contact?category=Supporting+organisation');
-              }}
-              className="btn btn-secondary"
-            >
-              Become a Supporting Organisation
-            </a>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* SECTION 10 — NATIONAL MEDIA LAUNCH */}
       <section className="section section-white">
