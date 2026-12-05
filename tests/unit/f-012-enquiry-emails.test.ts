@@ -87,9 +87,8 @@ test('sendEnquiryEmails skips cleanly when SMTP credentials are absent and sends
     env: {
       SMTP_HOST: 'smtp.example.com',
       SMTP_PORT: '587',
-      SMTP_USERNAME: 'mailer@example.com',
+      SMTP_USERNAME: 'contact@gooddeed.day',
       SMTP_PASSWORD: 'secret',
-      SMTP_FROM: 'Good Deed Day <admin@surrendasoft.com>',
       CLIENT_NOTIFY_EMAIL: 'client@example.org.au',
       SITE_URL: 'https://gooddeed.day',
     },
@@ -102,9 +101,11 @@ test('sendEnquiryEmails skips cleanly when SMTP credentials are absent and sends
 
   assert.deepEqual(res, { sentAdmin: true, sentSubmitter: true, skipped: false });
   assert.equal(sent.length, 2);
+  assert.equal(sent[0].from, 'Good Deed Day <contact@gooddeed.day>');
   assert.equal(sent[0].to, 'client@example.org.au');
   assert.equal(sent[0].replyTo, 'andrew@example.org.au');
   assert.ok(sent[0].html.includes('https://gooddeed.day/admin?tab=enquiries'));
+  assert.equal(sent[1].from, 'Good Deed Day <contact@gooddeed.day>');
   assert.equal(sent[1].to, 'andrew@example.org.au');
   assert.equal(sent[1].subject, 'Thank you for Supporting Good Deed Day');
 });
