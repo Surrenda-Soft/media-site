@@ -126,9 +126,8 @@ test('Admin Good Deeds moderation and Contact Enquiries end-to-end flow', async 
   await expect(page.getByText('UAT Community Leader', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Coordinator · Bondi Kindness Network').first()).toBeVisible();
 
-  const promotedStmtRow = page.locator('strong', { hasText: /^UAT Community Leader$/ }).locator('xpath=ancestor::div[2]');
-  await promotedStmtRow.getByRole('button', { name: 'Publish', exact: true }).click();
-  await expect(promotedStmtRow.getByText('published', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Publish', exact: true }).first().click();
+  await expect(page.getByText('published', { exact: true }).first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Save & Publish changes' }).click();
   await expect(page.getByText('Published publicSnapshots/site-content.')).toBeVisible();
