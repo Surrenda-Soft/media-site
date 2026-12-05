@@ -1,5 +1,3 @@
-import nodemailer from 'nodemailer';
-
 export function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -121,7 +119,7 @@ export async function sendEnquiryEmails({
   enquiryId,
   approveUrl = null,
   env = process.env,
-  createTransport = nodemailer.createTransport,
+  createTransport = null,
 }) {
   const host = String(env.SMTP_HOST || '').trim();
   const user = String(env.SMTP_USERNAME || '').trim();
@@ -136,7 +134,9 @@ export async function sendEnquiryEmails({
   const clientEmail = String(env.CLIENT_NOTIFY_EMAIL || '').trim();
   const siteUrl = String(env.SITE_URL || 'https://gooddeed.day').trim();
 
-  const transporter = createTransport({
+  const transportFactory =
+    createTransport ?? (await import('nodemailer')).default.createTransport;
+  const transporter = transportFactory({
     host,
     port,
     secure: port === 465,
