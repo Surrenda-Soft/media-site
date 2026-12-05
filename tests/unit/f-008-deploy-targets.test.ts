@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { detectDeployTargets } from '../../scripts/detect-deploy-targets.mjs';
+import { parseServiceAccountJson } from '../../scripts/service-account.mjs';
 
 test('detectDeployTargets maps frontend/config changes to hosting only', () => {
   assert.deepEqual(detectDeployTargets(['src/pages/HomePage.tsx', 'public/images/bondi-hero.jpg']), [
@@ -69,4 +70,18 @@ test('rollup-map.yml avoids job-level secrets in if and ci:watch script exists',
   };
   assert.equal(pkg.scripts?.['ci:watch'], 'node scripts/ci-watch.mjs');
   assert.equal(fs.existsSync(path.resolve(process.cwd(), 'scripts/ci-watch.mjs')), true);
+});
+
+test('parseServiceAccountJson handles plain JSON, UTF-8 BOM, base64, and invalid payloads safely', () => {
+  const sample = { type: 'service_account', project_id: 'good-deed-day-au', client_email: 'sa@test.iam.gserviceaccount.com' };
+  const json = JSON.stringify(sample);
+
+  assert.deepEqual(parseServiceAccountJson(json), sample);
+  assert.deepEqual(parseServiceAccountJson(`\uFEFF  ${json}\n`), sample);
+
+  const b64 = Buffer.from(`\uFEFF${json}`, 'utf8').toString('base64');
+  assert.deepEqual(parseServiceAccountJson(b64), sample);
+
+  assert.throws(() => parseServiceAccountJson('not-valid-secret-payload'), /Invalid service account JSON payload/);
+  assert.throws(() => parseServiceAccountJson('   '), /empty/);
 });

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseServiceAccountJson } from './service-account.mjs';
 
 /**
  * Prod-Safe Staging Seed Script (zero external npm dependencies).
@@ -32,13 +33,13 @@ export function assertStagingProjectId(projectId, allowCustomProject = false) {
 
 function loadServiceAccount() {
   if (process.env.FIREBASE_STAGING_SERVICE_ACCOUNT_JSON) {
-    return JSON.parse(process.env.FIREBASE_STAGING_SERVICE_ACCOUNT_JSON);
+    return parseServiceAccountJson(process.env.FIREBASE_STAGING_SERVICE_ACCOUNT_JSON);
   }
   if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-    return JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    return parseServiceAccountJson(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
   }
   if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-    return JSON.parse(fs.readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS, 'utf8'));
+    return parseServiceAccountJson(fs.readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS, 'utf8'));
   }
   throw new Error('Missing GOOGLE_APPLICATION_CREDENTIALS or FIREBASE_STAGING_SERVICE_ACCOUNT_JSON');
 }

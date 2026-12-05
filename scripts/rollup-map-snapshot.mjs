@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { parseServiceAccountJson } from './service-account.mjs';
 
 /**
  * Spark-compatible incremental rollup script:
@@ -26,10 +27,10 @@ if (!Number.isInteger(campaignYear) || campaignYear < 2026 || campaignYear > 210
 
 function loadServiceAccount() {
   if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-    return JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    return parseServiceAccountJson(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
   }
   if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-    return JSON.parse(fs.readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS, 'utf8'));
+    return parseServiceAccountJson(fs.readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS, 'utf8'));
   }
   throw new Error('Missing FIREBASE_SERVICE_ACCOUNT_JSON or GOOGLE_APPLICATION_CREDENTIALS');
 }
