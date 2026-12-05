@@ -1,8 +1,10 @@
 import type { CSSProperties } from 'react';
+import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
 
 export function Footer() {
     const { navigate } = useRouter();
+    const { store } = useCampaign();
 
     const linkClick = (to: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
         e.preventDefault();
@@ -107,6 +109,7 @@ export function Footer() {
                     <p style={styles.foundational}>
                         <em>Where good overcomes evil and light overcomes darkness.</em>
                     </p>
+                    <p style={styles.attribution}>{store.settings.initiatingAttribution}</p>
                 </div>
             </div>
 
