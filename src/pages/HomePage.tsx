@@ -529,6 +529,19 @@ export function HomePage() {
                 </article>
               ))}
             </div>
+
+            <div style={{ textAlign: 'center', marginTop: '2rem' }}>
+              <a
+                href="/contact?category=General+enquiry"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/contact?category=General+enquiry');
+                }}
+                className="btn btn-secondary"
+              >
+                Become a Support Leader
+              </a>
+            </div>
           </div>
         </section>
       )}
@@ -565,6 +578,19 @@ export function HomePage() {
                   )}
                 </div>
               ))}
+            </div>
+
+            <div style={{ textAlign: 'center', marginTop: '2rem' }}>
+              <a
+                href="/contact?category=General+enquiry"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/contact?category=General+enquiry');
+                }}
+                className="btn btn-secondary"
+              >
+                Become a Support Organisation
+              </a>
             </div>
           </div>
         </section>
