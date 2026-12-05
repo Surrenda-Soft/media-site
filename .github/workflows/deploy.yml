@@ -20,11 +20,6 @@ on:
         required: false
         default: 'auto'
         type: string
-      test_email_to:
-        description: 'Optional: send a test SMTP email to this address only (skips tests & Firebase deploy)'
-        required: false
-        default: ''
-        type: string
 
 concurrency:
   group: deploy-${{ github.ref }}
@@ -33,7 +28,6 @@ concurrency:
 jobs:
   verify:
     name: Test, Lint, UAT & Build
-    if: github.event_name != 'workflow_dispatch' || inputs.test_email_to == ''
     runs-on: ubuntu-latest
     env:
       VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY || 'AIzaSyCv8HaaaeBxTm_XepOMhe9l8lsyRM-afEo' }}
@@ -235,29 +229,6 @@ jobs:
         run: |
           echo "### Client Production Notification" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Status:** Sent production deployment confirmation email to configured client recipient." >> "$GITHUB_STEP_SUMMARY"
-
-  test_client_email:
-    name: Test Client SMTP Email
-    if: github.event_name == 'workflow_dispatch' && inputs.test_email_to != ''
-    runs-on: ubuntu-latest
-    steps:
-      - name: Send test SMTP email
-        uses: dawidd6/action-send-mail@v3
-        with:
-          server_address: ${{ secrets.SMTP_HOST }}
-          server_port: ${{ secrets.SMTP_PORT || '587' }}
-          secure: ${{ secrets.SMTP_PORT == '465' }}
-          username: ${{ secrets.SMTP_USERNAME }}
-          password: ${{ secrets.SMTP_PASSWORD }}
-          subject: "[TEST] Good Deed Day production deployment email check"
-          to: ${{ inputs.test_email_to }}
-          from: ${{ secrets.SMTP_FROM || 'Good Deed Day Deployments <admin@surrendasoft.com>' }}
-          body: |
-            This is a manual SMTP test email from GitHub Actions for Good Deed Day.
-
-            Live site: ${{ vars.VITE_SITE_URL || 'https://gooddeed.day' }}
-            Branch: ${{ github.ref_name }}
-            Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
   deploy_staging:
     name: Deploy Changed Targets to Staging

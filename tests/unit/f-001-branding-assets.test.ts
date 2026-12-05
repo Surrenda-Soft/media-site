@@ -30,3 +30,11 @@ test('onemitzvah-live-preview.png and bondi-hero-with-logo-dropshadow.jpg exist 
   assert.ok(fs.existsSync(path.resolve('public/images/onemitzvah-live-preview.png')));
   assert.ok(fs.existsSync(path.resolve('public/images/bondi-hero-with-logo-dropshadow.jpg')));
 });
+
+test('Footer renders right-justified software version from package.json under Powered by SurrendaSoft', () => {
+  const viteConfig = fs.readFileSync(path.resolve('vite.config.ts'), 'utf8');
+  const footer = fs.readFileSync(path.resolve('src/components/Footer.tsx'), 'utf8');
+  assert.match(viteConfig, /__APP_VERSION__:\s*JSON\.stringify\(pkg\.version\)/);
+  assert.match(footer, /alignItems:\s*'flex-end'/);
+  assert.match(footer, /Powered by[\s\S]*Version:\s*\{__APP_VERSION__\}/);
+});
