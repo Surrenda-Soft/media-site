@@ -209,17 +209,24 @@ export function HomePage() {
               and all those affected.
             </p>
           </div>
-          <div style={{ marginTop: '2rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.85rem', marginTop: '2rem' }}>
             <a
-              href="/vision"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/vision');
-              }}
+              href="/documents/Good%20Deed%20Day%20%E2%80%93%20Foundational%20Vision%20and%20PurposeV4.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
               className="btn btn-secondary"
             >
               Read Our National Vision and Statement
               <ArrowRightIcon size={18} />
+            </a>
+            <a
+              href="/documents/Good%20Deed%20Day%20%E2%80%93%20The%20Story%20Behind%20the%20National%20Initiative%20%E2%80%93%20Michael%20J%20SmithV2.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary"
+            >
+              The Story Behind the National Initiative
+              <FileTextIcon size={18} />
             </a>
           </div>
           <div style={styles.foundingMembersBlock}>
@@ -584,7 +591,7 @@ export function HomePage() {
         <section className="section section-ivory">
           <div className="container">
             <div className="section-header">
-              <span className="eyebrow">Supporting Organisations</span>
+              <span className="eyebrow">Partners and Supporting Organisations</span>
               <h2>United for the Good of Our Nation</h2>
             </div>
 
