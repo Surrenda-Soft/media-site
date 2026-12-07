@@ -527,6 +527,48 @@ export async function fetchAdminEnquiries(
       return {
         ...data,
         id: extractDocId(row.document?.name),
+        done: data.done === true,
       };
     });
+}
+
+export async function updateEnquiryDoneInFirestore(
+  config: FirebaseRuntimeConfig,
+  idToken: string,
+  id: string,
+  done: boolean
+): Promise<void> {
+  const url = `${firestoreDocUrl(config, `contactEnquiries/${encodeURIComponent(id)}`)}&updateMask.fieldPaths=done`;
+  const res = await fetch(url, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({
+      fields: {
+        done: encodeFirestoreValue(done),
+      },
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to update enquiry status (${res.status})`);
+  }
+}
+
+export async function deleteEnquiryInFirestore(
+  config: FirebaseRuntimeConfig,
+  idToken: string,
+  id: string
+): Promise<void> {
+  const url = firestoreDocUrl(config, `contactEnquiries/${encodeURIComponent(id)}`);
+  const res = await fetch(url, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+    },
+  });
+  if (!res.ok && res.status !== 404) {
+    throw new Error(`Failed to delete enquiry (${res.status})`);
+  }
 }

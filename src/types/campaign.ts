@@ -153,6 +153,7 @@ export interface ContactEnquiry {
   logoUrl?: string;
   photoUrl?: string;
   consentAccepted: boolean;
+  done?: boolean;
 }
 
 export interface CampaignSettings {

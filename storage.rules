@@ -22,10 +22,10 @@ service firebase.storage {
         && request.resource.contentType.matches('image/(png|jpeg|webp|svg\\+xml)');
     }
 
-    // Approved CMS assets uploaded via /admin (logos, headshots, printable PDFs)
+    // Approved CMS assets uploaded via /admin (logos, headshots, printable PDFs, media releases)
     match /cms/{folder}/{fileName} {
-      allow read: if folder in ['logos', 'photos', 'resources'];
-      allow write: if folder in ['logos', 'photos', 'resources']
+      allow read: if folder in ['logos', 'photos', 'resources', 'media-releases'];
+      allow write: if folder in ['logos', 'photos', 'resources', 'media-releases']
         && isAdminOrEditor()
         && isAllowedCmsAsset();
     }
