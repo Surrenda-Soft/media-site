@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { CampaignProvider } from './context/CampaignContext';
@@ -12,9 +13,14 @@ import { SocialsPage } from './pages/SocialsPage';
 import { SupportUsPage } from './pages/SupportUsPage';
 import { VisionPage } from './pages/VisionPage';
 import { RouterProvider, useRouter } from './router';
+import { applyRouteSeo } from './services/seo';
 
 function AppShell() {
   const { route, search } = useRouter();
+
+  useEffect(() => {
+    applyRouteSeo(route);
+  }, [route]);
 
   const renderPage = () => {
     switch (route) {
