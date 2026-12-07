@@ -43,6 +43,9 @@ export function MediaPage() {
   const publishedCoverage = getVisibleMediaCoverage(store.mediaCoverage, 'All');
   const filteredCoverage = getVisibleMediaCoverage(store.mediaCoverage, coverageFilter);
 
+  const isSafeReleasePdfUrl = (url?: string): url is string =>
+    Boolean(url && (isSafeHttpUrl(url) || url.startsWith('data:application/pdf')));
+
   const handleShareRelease = async (rel: MediaRelease) => {
     const text = `${rel.title} — Good Deed Day Australia (14 December) #GoodDeedDay`;
     try {
@@ -89,16 +92,29 @@ export function MediaPage() {
                 <h3 style={{ marginTop: '0.6rem' }}>{rel.title}</h3>
                 <p style={{ flex: 1 }}>{rel.summary}</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', marginTop: '0.75rem' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveRelease(rel);
-                      trackEvent('media_release_open', { title: rel.title });
-                    }}
-                    className="btn btn-primary btn-sm"
-                  >
-                    Read Full Release
-                  </button>
+                  {!rel.fullContent && isSafeReleasePdfUrl(rel.pdfUrl) ? (
+                    <a
+                      href={rel.pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackEvent('media_release_open', { title: rel.title })}
+                      className="btn btn-primary btn-sm"
+                    >
+                      <FileTextIcon size={15} />
+                      Read Full Release (PDF)
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveRelease(rel);
+                        trackEvent('media_release_open', { title: rel.title });
+                      }}
+                      className="btn btn-primary btn-sm"
+                    >
+                      Read Full Release
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleShareRelease(rel)}
@@ -332,6 +348,17 @@ export function MediaPage() {
               {activeRelease.fullContent}
             </div>
             <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+              {isSafeReleasePdfUrl(activeRelease.pdfUrl) && (
+                <a
+                  href={activeRelease.pdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-secondary btn-sm"
+                >
+                  <FileTextIcon size={15} />
+                  View PDF
+                </a>
+              )}
               <button type="button" onClick={() => window.print()} className="btn btn-secondary btn-sm">
                 Print / Save PDF
               </button>
