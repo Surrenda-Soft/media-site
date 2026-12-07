@@ -32,3 +32,4 @@ Store durable planning notes for product slices here as markdown files.
 | [20261205-0928-hidden-supporter-intake.md](./20261205-0928-hidden-supporter-intake.md) | `F-011` ([F-011-hidden-supporter-intake.md](../../tests/acceptance/F-011-hidden-supporter-intake.md)) | 2026-12-05 | Complete |
 | [20261205-1240-enquiry-email-notifications.md](./20261205-1240-enquiry-email-notifications.md) | `F-012` ([F-012-enquiry-email-notifications.md](../../tests/acceptance/F-012-enquiry-email-notifications.md)) | 2026-12-05 | In Progress |
 | [20261208-0955-admin-enquiries-media-and-vision-pdfs.md](./20261208-0955-admin-enquiries-media-and-vision-pdfs.md) | `F-013` (Admin enquiries, media releases & vision PDFs) | 2026-12-08 | Complete |
+| [20261208-1018-google-seo-sitemap-and-route-metadata.md](./20261208-1018-google-seo-sitemap-and-route-metadata.md) | `F-014` (acceptance at implementation start) | 2026-12-08 | Complete |
