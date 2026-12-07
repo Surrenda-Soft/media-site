@@ -650,6 +650,31 @@ export function deleteSubmissionFromStore(
   return nextState;
 }
 
+export function setEnquiryDoneInStore(
+  state: PrototypeStoreState,
+  id: string,
+  done: boolean
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    enquiries: state.enquiries.map((e) => (e.id === id ? { ...e, done } : e)),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
+export function deleteEnquiryFromStore(
+  state: PrototypeStoreState,
+  id: string
+): PrototypeStoreState {
+  const nextState: PrototypeStoreState = {
+    ...state,
+    enquiries: state.enquiries.filter((e) => e.id !== id),
+  };
+  saveStoreState(nextState);
+  return nextState;
+}
+
 function makeCmsId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }

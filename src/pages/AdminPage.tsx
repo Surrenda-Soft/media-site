@@ -87,6 +87,8 @@ export function AdminPage() {
     updateMediaRelease,
     setMediaReleaseStatus,
     deleteMediaRelease,
+    setEnquiryDone,
+    deleteEnquiry,
     addMediaCoverage,
     updateMediaCoverage,
     setMediaCoverageStatus,
@@ -152,7 +154,10 @@ export function AdminPage() {
   const [relTitle, setRelTitle] = useState('');
   const [relDate, setRelDate] = useState(getTodayIsoDate);
   const [relSummary, setRelSummary] = useState('');
+  const [relInputMode, setRelInputMode] = useState<'text' | 'document'>('text');
   const [relContent, setRelContent] = useState('');
+  const [relPdfUrl, setRelPdfUrl] = useState('');
+  const [relUploading, setRelUploading] = useState(false);
   const [relStatus, setRelStatus] = useState<PublicationStatus>('published');
 
   // Media Coverage form state
@@ -242,7 +247,10 @@ export function AdminPage() {
     setRelTitle('');
     setRelDate(getTodayIsoDate());
     setRelSummary('');
+    setRelInputMode('text');
     setRelContent('');
+    setRelPdfUrl('');
+    setRelUploading(false);
     setRelStatus('published');
   };
 
@@ -330,6 +338,19 @@ export function AdminPage() {
     }
     setStmtPhotoUrl(res.url);
     notify(`Uploaded photo (${res.fileFormat}).`);
+  };
+
+  const handleMediaReleasePdfUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setRelUploading(true);
+    const res = await uploadCmsAsset(file, 'media-releases', adminSession);
+    setRelUploading(false);
+    if (!res.ok) {
+      notify(res.error, 'error');
+      return;
+    }
+    setRelPdfUrl(res.url);
+    notify(`Uploaded media release PDF (${res.fileFormat}).`);
   };
 
   const handleResourceUpload = async (file: File | undefined) => {
@@ -1239,15 +1260,23 @@ export function AdminPage() {
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
-                      if (!relTitle.trim() || !relSummary.trim() || !relContent.trim()) {
-                        notify('Title, summary, and full content are required.', 'error');
+                      const hasBody =
+                        relInputMode === 'text' ? Boolean(relContent.trim()) : Boolean(relPdfUrl.trim());
+                      if (!relTitle.trim() || !relSummary.trim() || !hasBody) {
+                        notify(
+                          relInputMode === 'text'
+                            ? 'Title, summary, and full release text are required.'
+                            : 'Title, summary, and an uploaded PDF document are required.',
+                          'error'
+                        );
                         return;
                       }
                       const payload = {
                         title: relTitle.trim(),
                         publishedAt: relDate,
                         summary: relSummary.trim(),
-                        fullContent: relContent.trim(),
+                        fullContent: relInputMode === 'text' ? relContent.trim() : '',
+                        pdfUrl: relInputMode === 'document' ? relPdfUrl.trim() : undefined,
                         status: relStatus,
                       };
                       if (editingRelId) {
@@ -1317,18 +1346,73 @@ export function AdminPage() {
                       />
                     </div>
                     <div style={styles.fieldGroup}>
-                      <label htmlFor="rel-content" style={styles.label}>
-                        Full Release Text *
-                      </label>
-                      <textarea
-                        id="rel-content"
-                        rows={4}
-                        required
-                        value={relContent}
-                        onChange={(e) => setRelContent(e.target.value)}
-                        style={styles.textarea}
-                      />
+                      <span style={styles.label}>Release Format *</span>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => setRelInputMode('text')}
+                          className={relInputMode === 'text' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+                        >
+                          Full Release Text
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRelInputMode('document')}
+                          className={relInputMode === 'document' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+                        >
+                          Upload a Document
+                        </button>
+                      </div>
                     </div>
+                    {relInputMode === 'text' ? (
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="rel-content" style={styles.label}>
+                          Full Release Text *
+                        </label>
+                        <textarea
+                          id="rel-content"
+                          rows={4}
+                          required
+                          value={relContent}
+                          onChange={(e) => setRelContent(e.target.value)}
+                          style={styles.textarea}
+                        />
+                      </div>
+                    ) : (
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="rel-pdf" style={styles.label}>
+                          Media Release PDF *
+                        </label>
+                        <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer', width: '100%' }}>
+                          <UploadIcon size={15} />
+                          {relUploading ? 'Uploading...' : 'Upload PDF Document'}
+                          <input
+                            id="rel-pdf"
+                            type="file"
+                            accept="application/pdf"
+                            style={{ display: 'none' }}
+                            onChange={(e) => {
+                              void handleMediaReleasePdfUpload(e.target.files?.[0]);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                        {relPdfUrl && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem', fontSize: '0.85rem' }}>
+                            <a href={relPdfUrl} target="_blank" rel="noopener noreferrer">
+                              View uploaded PDF
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => setRelPdfUrl('')}
+                              className="btn btn-secondary btn-sm"
+                            >
+                              Clear
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <button type="submit" className="btn btn-primary btn-sm">
                         {!editingRelId && <PlusIcon size={16} />}
@@ -1358,6 +1442,8 @@ export function AdminPage() {
                               setRelDate(rel.publishedAt);
                               setRelSummary(rel.summary);
                               setRelContent(rel.fullContent);
+                              setRelPdfUrl(rel.pdfUrl ?? '');
+                              setRelInputMode(rel.pdfUrl && !rel.fullContent ? 'document' : 'text');
                               setRelStatus(rel.status);
                             }}
                             className="btn btn-secondary btn-sm"
@@ -1900,10 +1986,29 @@ export function AdminPage() {
                 ) : (
                   <div style={styles.itemList}>
                     {store.enquiries.map((enq) => (
-                      <div key={enq.id} style={styles.queueItem}>
+                      <div
+                        key={enq.id}
+                        style={{
+                          ...styles.queueItem,
+                          ...(enq.done
+                            ? { backgroundColor: '#E8F7EE', borderColor: '#A7DFC0' }
+                            : {}),
+                        }}
+                      >
                         <div style={styles.queueItemContent}>
                           <strong>{enq.fullName}</strong> ({enq.email}) ·{' '}
                           <span className="badge badge-provisional">{enq.category}</span>
+                          {enq.done && (
+                            <>
+                              {' '}
+                              <span
+                                className="badge"
+                                style={{ backgroundColor: '#A7DFC0', color: '#065F46' }}
+                              >
+                                Done
+                              </span>
+                            </>
+                          )}
                           {(enq.organisation || enq.position || enq.phone) && (
                             <div style={{ fontSize: '0.85rem', color: 'var(--slate-teal)', marginTop: '0.25rem' }}>
                               {[enq.position, enq.organisation, enq.phone].filter(Boolean).join(' · ')}
@@ -1949,6 +2054,47 @@ export function AdminPage() {
                               Promote to Draft Statement
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const nextDone = !enq.done;
+                              const res = await setEnquiryDone(enq.id, nextDone);
+                              if (res.ok) {
+                                notify(
+                                  nextDone
+                                    ? `Marked enquiry from ${enq.fullName} as done.`
+                                    : `Reopened enquiry from ${enq.fullName}.`
+                                );
+                              } else {
+                                notify(res.error, 'error');
+                              }
+                            }}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            {enq.done ? 'Undo Done' : 'Done'}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete enquiry from ${enq.fullName}`}
+                            onClick={() =>
+                              setConfirmDialog({
+                                title: 'Delete Enquiry',
+                                message: `Delete contact enquiry from "${enq.fullName}"?`,
+                                confirmLabel: 'Confirm Delete',
+                                onConfirm: async () => {
+                                  const res = await deleteEnquiry(enq.id);
+                                  if (res.ok) {
+                                    notify(`Deleted enquiry from ${enq.fullName}.`);
+                                  } else {
+                                    notify(res.error, 'error');
+                                  }
+                                },
+                              })
+                            }
+                            className="btn btn-secondary btn-sm"
+                          >
+                            <TrashIcon size={14} />
+                          </button>
                         </div>
                       </div>
                     ))}
