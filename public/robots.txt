@@ -1,3 +1,6 @@
 User-agent: *
 Disallow: /supportus-today-gdday
 Disallow: /admin
+
+Sitemap: https://gooddeed.day/sitemap.xml
+
