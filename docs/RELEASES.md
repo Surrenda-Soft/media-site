@@ -1,9 +1,15 @@
-**App version:** 0.3.1  
+**App version:** 0.4.0  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 0.4.0 notes
+
+- Added Google SEO & crawlability suite (`F-014`): `public/sitemap.xml`, `Sitemap:` in `public/robots.txt`, and `X-Robots-Tag: noindex, nofollow, noarchive` for `/admin{,/**}` plus `/documents/**` cache headers in `firebase.json`.
+- Added per-route `<title>`, `<meta description>`, `robots`, `<link rel="canonical">`, Open Graph, and Twitter/X metadata (`src/services/seo.ts`, wired in `src/App.tsx`), plus JSON-LD structured data (`Organization`, `WebSite`, `Event`) and hero preload in `index.html`.
+- Added build-time static route metadata HTML generation (`scripts/generate-route-meta.mjs`) in `npm run build` for all 8 non-root public routes.
 
 ### 0.3.1 notes
 
