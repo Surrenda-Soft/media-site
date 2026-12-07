@@ -9,6 +9,7 @@ import {
   addResourceToStore,
   addStatementToStore,
   buildDashboardData,
+  deleteEnquiryFromStore,
   deleteMediaCoverageFromStore,
   deleteMediaReleaseFromStore,
   deleteOrganisationFromStore,
@@ -18,6 +19,7 @@ import {
   loadStoreState,
   resetStoreState,
   saveStoreState,
+  setEnquiryDoneInStore,
   setMediaCoverageStatusInStore,
   setMediaReleaseStatusInStore,
   setOrganisationStatusInStore,
@@ -39,6 +41,7 @@ import {
   clearCachedSnapshot,
   createContactEnquiryDocument,
   createGoodDeedDocument,
+  deleteEnquiryInFirestore,
   deleteGoodDeedInFirestore,
   fetchAdminDraftsSnapshot,
   fetchAdminEnquiries,
@@ -49,6 +52,7 @@ import {
   mapSnapshotToDashboard,
   publishSiteContentSnapshot,
   saveAdminDraftsSnapshot,
+  updateEnquiryDoneInFirestore,
   updateGoodDeedModerationInFirestore,
   type MapSnapshotDocument,
 } from '../services/firebaseSnapshotAdapter';
@@ -91,6 +95,8 @@ interface CampaignContextValue {
   updateSettings: (partial: Partial<CampaignSettings>) => void;
   moderateSubmission: (id: string, status: ModerationStatus) => Promise<{ ok: true } | { ok: false; error: string }>;
   deleteSubmission: (id: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  setEnquiryDone: (id: string, done: boolean) => Promise<{ ok: true } | { ok: false; error: string }>;
+  deleteEnquiry: (id: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   addStatement: (input: Omit<StatementOfSupport, 'id' | 'displayOrder'>) => void;
   updateStatement: (id: string, partial: Partial<Omit<StatementOfSupport, 'id' | 'displayOrder'>>) => void;
   setStatementStatus: (id: string, status: PublicationStatus) => void;
@@ -595,6 +601,58 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
+  const setEnquiryDone = async (
+    id: string,
+    done: boolean
+  ): Promise<{ ok: true } | { ok: false; error: string }> => {
+    const target = storeRef.current.enquiries.find((e) => e.id === id);
+    const previousDone = target?.done === true;
+    applyStoreUpdate((prev) => setEnquiryDoneInStore(prev, id, done));
+    const fbConfig = getFirebaseConfig();
+    if (fbConfig && adminSession?.mode === 'firebase' && adminSession.idToken) {
+      try {
+        await updateEnquiryDoneInFirestore(fbConfig, adminSession.idToken, id, done);
+        return { ok: true };
+      } catch (err) {
+        if (target) {
+          applyStoreUpdate((prev) => setEnquiryDoneInStore(prev, id, previousDone));
+        }
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Failed to update enquiry status.',
+        };
+      }
+    }
+    return { ok: true };
+  };
+
+  const deleteEnquiry = async (id: string): Promise<{ ok: true } | { ok: false; error: string }> => {
+    const prevEnquiries = storeRef.current.enquiries;
+    const target = prevEnquiries.find((e) => e.id === id);
+    applyStoreUpdate((prev) => deleteEnquiryFromStore(prev, id));
+    const fbConfig = getFirebaseConfig();
+    if (fbConfig && adminSession?.mode === 'firebase' && adminSession.idToken) {
+      try {
+        await deleteEnquiryInFirestore(fbConfig, adminSession.idToken, id);
+        return { ok: true };
+      } catch (err) {
+        if (target) {
+          applyStoreUpdate((prev) => {
+            if (prev.enquiries.some((e) => e.id === id)) return prev;
+            const next: PrototypeStoreState = { ...prev, enquiries: prevEnquiries };
+            saveStoreState(next);
+            return next;
+          });
+        }
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Failed to delete enquiry.',
+        };
+      }
+    }
+    return { ok: true };
+  };
+
   const addStatement = (input: Omit<StatementOfSupport, 'id' | 'displayOrder'>) => {
     applyStoreUpdate((prev) => addStatementToStore(prev, input));
     setUnsavedChangeCount((c) => c + 1);
@@ -753,6 +811,8 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
         updateSettings,
         moderateSubmission,
         deleteSubmission,
+        setEnquiryDone,
+        deleteEnquiry,
         addStatement,
         updateStatement,
         setStatementStatus,

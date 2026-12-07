@@ -1,6 +1,6 @@
 import type { AdminSession } from './adminAuth.ts';
 
-export type CmsAssetFolder = 'logos' | 'photos' | 'resources';
+export type CmsAssetFolder = 'logos' | 'photos' | 'resources' | 'media-releases';
 
 const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']);
 const ALLOWED_DOC_TYPES = new Set(['application/pdf']);
@@ -179,7 +179,7 @@ export function extractManagedStorageObjectPath(rawUrl: string, bucket: string):
     return null;
   }
   if (urlBucket !== bucket) return null;
-  if (!/^(cms|submissions)\/(logos|photos|resources)\/[^/]+$/.test(objectPath)) {
+  if (!/^(cms\/(logos|photos|resources|media-releases)|submissions\/(logos|photos))\/[^/]+$/.test(objectPath)) {
     return null;
   }
   return objectPath;
