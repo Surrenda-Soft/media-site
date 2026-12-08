@@ -637,57 +637,59 @@ export function HomePage() {
       )}
 
       {/* SECTION 10 — NATIONAL MEDIA LAUNCH */}
-      <section className="section section-white">
-        <div className="container-narrow">
-          <div className="card-ivory" style={styles.launchCard}>
-            {store.settings.launchIsProvisional ? (
-              <span className="badge badge-provisional">Provisional — Subject to Confirmation</span>
-            ) : (
-              <span className="badge badge-provisional">Confirmed Launch Details</span>
-            )}
-            <span className="eyebrow" style={{ display: 'block', marginTop: '1rem' }}>
-              {store.settings.launchIsProvisional ? 'Proposed National Media Launch' : 'National Media Launch'}
-            </span>
-            <h2>Standing Together at Bondi</h2>
-            <p style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--deep-teal)' }}>
-              {store.settings.launchDateLabel} · {store.settings.launchTimeLabel}
-            </p>
-            <p style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600 }}>
-              <MapPinIcon size={18} color="#F5AE13" />
-              {store.settings.launchLocationLabel}
-            </p>
-            <p style={{ maxWidth: 620, margin: '0.75rem auto 1.5rem' }}>
-              Faith and community leaders standing together in remembrance, goodness and unity.
-              {store.settings.launchIsProvisional
-                ? ' All launch arrangements remain provisional until confirmed by the organisers.'
-                : ''}
-            </p>
-            <div style={styles.heroActions}>
-              <a
-                href="/media"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate('/media');
-                }}
-                className="btn btn-secondary"
-              >
-                <CalendarIcon size={18} />
-                Launch & Media Information
-              </a>
-              <a
-                href="/contact?category=Media+enquiry"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate('/contact?category=Media+enquiry');
-                }}
-                className="btn btn-primary"
-              >
-                Media Enquiries
-              </a>
+      {store.settings.showHomeMediaLaunch !== false && (
+        <section className="section section-white">
+          <div className="container-narrow">
+            <div className="card-ivory" style={styles.launchCard}>
+              {store.settings.launchIsProvisional ? (
+                <span className="badge badge-provisional">Provisional — Subject to Confirmation</span>
+              ) : (
+                <span className="badge badge-provisional">Confirmed Launch Details</span>
+              )}
+              <span className="eyebrow" style={{ display: 'block', marginTop: '1rem' }}>
+                {store.settings.launchIsProvisional ? 'Proposed National Media Launch' : 'National Media Launch'}
+              </span>
+              <h2>Standing Together at Bondi</h2>
+              <p style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--deep-teal)' }}>
+                {store.settings.launchDateLabel} · {store.settings.launchTimeLabel}
+              </p>
+              <p style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600 }}>
+                <MapPinIcon size={18} color="#F5AE13" />
+                {store.settings.launchLocationLabel}
+              </p>
+              <p style={{ maxWidth: 620, margin: '0.75rem auto 1.5rem' }}>
+                Faith and community leaders standing together in remembrance, goodness and unity.
+                {store.settings.launchIsProvisional
+                  ? ' All launch arrangements remain provisional until confirmed by the organisers.'
+                  : ''}
+              </p>
+              <div style={styles.heroActions}>
+                <a
+                  href="/media"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/media');
+                  }}
+                  className="btn btn-secondary"
+                >
+                  <CalendarIcon size={18} />
+                  Launch & Media Information
+                </a>
+                <a
+                  href="/contact?category=Media+enquiry"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate('/contact?category=Media+enquiry');
+                  }}
+                  className="btn btn-primary"
+                >
+                  Media Enquiries
+                </a>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* SECTION 11 — NATIONAL VISION AND STATEMENT */}
       <section className="section section-ivory">
