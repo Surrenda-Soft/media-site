@@ -22,7 +22,7 @@ import {
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
 import { isSafeHttpUrl } from '../services/campaignRepository';
-import { isSafeImageSrc, toEmbedVideoUrl } from '../services/mediaUpload';
+import { isPortraitVideoUrl, isSafeImageSrc, toEmbedVideoUrl } from '../services/mediaUpload';
 
 const CHOICE_PAIRS = [
   { darkness: 'Hatred', light: 'Love' },
@@ -89,6 +89,7 @@ export function HomePage() {
     .filter((org) => org.status === 'published')
     .sort((a, b) => a.displayOrder - b.displayOrder);
   const storyEmbedUrl = toEmbedVideoUrl(store.settings.storyVideoUrl);
+  const isPortraitStoryVideo = isPortraitVideoUrl(store.settings.storyVideoUrl);
   const configuredSocialLinks = (
     [
       { label: 'Facebook', url: store.settings.socialLinks.facebook },
@@ -271,7 +272,7 @@ export function HomePage() {
           <div className="container-narrow" style={{ textAlign: 'center' }}>
             <span className="eyebrow">Campaign Film</span>
             <h2>The Good Deed Day Story</h2>
-            <div style={styles.videoFrame}>
+            <div style={storyEmbedUrl && isPortraitStoryVideo ? { ...styles.videoFrame, ...styles.videoFramePortrait } : styles.videoFrame}>
               {storyEmbedUrl ? (
                 <iframe
                   src={storyEmbedUrl}
@@ -934,6 +935,11 @@ const styles: Record<string, CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: 'var(--shadow-md)',
+  },
+  videoFramePortrait: {
+    aspectRatio: '9 / 16',
+    maxWidth: 380,
+    margin: '1.5rem auto 0',
   },
   videoIframe: {
     width: '100%',

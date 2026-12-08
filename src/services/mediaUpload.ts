@@ -271,9 +271,34 @@ export function toEmbedVideoUrl(rawUrl: string): string | null {
   const ref = extractVideoRef(rawUrl);
   if (!ref) return null;
   if (ref.provider === 'youtube') {
-    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ref.id)}`;
+    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ref.id)}?rel=0`;
   }
   return `https://player.vimeo.com/video/${ref.id}`;
+}
+
+/**
+ * Returns true when a supported video URL is a vertical/portrait format
+ * (currently YouTube Shorts `/shorts/<id>`).
+ */
+export function isPortraitVideoUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return false;
+  }
+  const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+  if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+    if (parsed.pathname.startsWith('/shorts/')) {
+      return Boolean(parsed.pathname.split('/')[2]);
+    }
+  }
+  return false;
 }
 
 /**
