@@ -449,11 +449,11 @@ export function HomePage() {
 
           <div style={{ maxWidth: 880, margin: '0 auto' }}>
             <a
-              href="https://onemitzvah.org/"
+              href="https://onemitzvah.org/more"
               target="_blank"
               rel="noopener noreferrer"
               className="preview-card-link"
-              aria-label="Visit One Mitzvah (onemitzvah.org) — opens in a new tab"
+              aria-label="Visit One Mitzvah (onemitzvah.org/more) — opens in a new tab"
             >
               {/* Browser Window Chrome */}
               <div style={styles.previewChrome}>
@@ -462,7 +462,7 @@ export function HomePage() {
                   <span style={styles.previewDot} />
                   <span style={styles.previewDot} />
                 </div>
-                <span style={styles.previewUrlPill}>https://onemitzvah.org</span>
+                <span style={styles.previewUrlPill}>https://onemitzvah.org/more</span>
                 <span style={{ fontSize: '0.8rem', color: 'var(--slate-teal)', fontWeight: 600 }} aria-hidden="true">
                   Open live site ↗
                 </span>
