@@ -48,7 +48,7 @@ test('Admin Auth lifecycle, Settings & Video, and Logos & Supporters propagate t
   await page.locator('#set-video-url').fill('https://vimeo.com/123456789');
   await expect(page.getByText('Valid embed detected: https://player.vimeo.com/video/123456789')).toBeVisible();
   await page.locator('#set-video-url').fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-  await expect(page.getByText('Valid embed detected: https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')).toBeVisible();
+  await expect(page.getByText('Valid embed detected: https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0')).toBeVisible();
 
   // Enable Social section and configure all 4 social links
   await page.getByLabel(/Show Homepage §13/i).check();
@@ -152,7 +152,7 @@ test('Admin Auth lifecycle, Settings & Video, and Logos & Supporters propagate t
   // §03 Story Video iframe
   const videoIframe = page.locator('iframe[title="The Good Deed Day Story"]');
   await expect(videoIframe).toBeVisible();
-  await expect(videoIframe).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+  await expect(videoIframe).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0');
 
   // §08 Statements of Support (published visible with updated text, draft hidden)
   await expect(page.getByRole('heading', { name: 'Dr. UAT Leader' })).toBeVisible();
