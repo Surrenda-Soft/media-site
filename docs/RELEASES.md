@@ -1,9 +1,14 @@
-**App version:** 0.4.1  
+**App version:** 0.4.2  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 0.4.2 notes
+
+- Auto-detected YouTube Shorts (`/shorts/<id>`) in `HomePage` Section 03 ("The Good Deed Day Story") to render a centered `9:16` portrait frame (`max-width: 380px`) without black sidebars, while keeping `16:9` for landscape YouTube/Vimeo links.
+- Appended `?rel=0` to `youtube-nocookie.com/embed/` URLs in `toEmbedVideoUrl()` so paused and end-screen suggestions stay scoped to the Good Deed Day channel.
 
 ### 0.4.1 notes
 

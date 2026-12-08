@@ -27,6 +27,7 @@ import {
 } from '../../src/services/campaignRepository.ts';
 import {
   getVideoThumbnailUrl,
+  isPortraitVideoUrl,
   isSafeImageSrc,
   toEmbedVideoUrl,
   validateUploadFile,
@@ -57,11 +58,15 @@ beforeEach(() => {
 test('toEmbedVideoUrl converts YouTube and Vimeo links and rejects unsafe URLs', () => {
   assert.equal(
     toEmbedVideoUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
-    'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'
+    'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0'
   );
   assert.equal(
     toEmbedVideoUrl('https://youtu.be/dQw4w9WgXcQ'),
-    'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'
+    'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0'
+  );
+  assert.equal(
+    toEmbedVideoUrl('https://www.youtube.com/shorts/5T2wWJ6v12k'),
+    'https://www.youtube-nocookie.com/embed/5T2wWJ6v12k?rel=0'
   );
   assert.equal(
     toEmbedVideoUrl('https://vimeo.com/123456789'),
@@ -69,6 +74,16 @@ test('toEmbedVideoUrl converts YouTube and Vimeo links and rejects unsafe URLs',
   );
   assert.equal(toEmbedVideoUrl('javascript:alert(1)'), null);
   assert.equal(toEmbedVideoUrl('https://example.com/video.mp4'), null);
+});
+
+test('isPortraitVideoUrl detects YouTube Shorts and excludes landscape/invalid URLs', () => {
+  assert.equal(isPortraitVideoUrl('https://www.youtube.com/shorts/5T2wWJ6v12k'), true);
+  assert.equal(isPortraitVideoUrl('https://m.youtube.com/shorts/5T2wWJ6v12k'), true);
+  assert.equal(isPortraitVideoUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), false);
+  assert.equal(isPortraitVideoUrl('https://youtu.be/dQw4w9WgXcQ'), false);
+  assert.equal(isPortraitVideoUrl('https://vimeo.com/123456789'), false);
+  assert.equal(isPortraitVideoUrl('https://www.youtube.com/shorts/'), false);
+  assert.equal(isPortraitVideoUrl('javascript:alert(1)'), false);
 });
 
 test('getVideoThumbnailUrl derives YouTube and Vimeo thumbnails and rejects unsafe URLs', () => {
