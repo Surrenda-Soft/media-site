@@ -9,6 +9,7 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __LAST_PUBLISHED_AT__: JSON.stringify(new Date().toISOString()),
   },
   devtools: {
     // Remove this `apply` property to enable devtools for build as well

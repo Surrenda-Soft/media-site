@@ -2,6 +2,21 @@ import type { CSSProperties } from 'react';
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
 
+function formatPublishedDate(iso: string): string {
+    const parsed = new Date(iso);
+    if (Number.isNaN(parsed.getTime())) return iso;
+    return new Intl.DateTimeFormat('en-AU', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: 'Australia/Sydney',
+        timeZoneName: 'short',
+    }).format(parsed);
+}
+
 export function Footer() {
     const { navigate } = useRouter();
     const { store } = useCampaign();
@@ -134,6 +149,9 @@ export function Footer() {
                             />
                         </a>
                         <span style={styles.version}>Version: {__APP_VERSION__}</span>
+                        <span style={styles.version} title={__LAST_PUBLISHED_AT__}>
+                            Last Published: {formatPublishedDate(__LAST_PUBLISHED_AT__)}
+                        </span>
                     </div>
                 </div>
             </div>
