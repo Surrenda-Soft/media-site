@@ -131,45 +131,47 @@ export function MediaPage() {
       </section>
 
       {/* National Media Launch */}
-      <section className="section section-ivory">
-        <div className="container">
-          <div className="card" style={{ padding: '2rem' }}>
-            {store.settings.launchIsProvisional ? (
-              <span className="badge badge-provisional">Provisional — Subject to Confirmation</span>
-            ) : (
-              <span className="badge badge-provisional">Confirmed Launch Details</span>
-            )}
-            <h2 style={{ marginTop: '0.85rem' }}>National Media Launch — Standing Together at Bondi</h2>
-            <div style={styles.launchMeta}>
-              <span style={styles.metaItem}>
-                <CalendarIcon size={18} color="#F5AE13" />
-                {store.settings.launchDateLabel} · {store.settings.launchTimeLabel}
-              </span>
-              <span style={styles.metaItem}>
-                <MapPinIcon size={18} color="#F5AE13" />
-                {store.settings.launchLocationLabel}
-              </span>
+      {store.settings.showMediaPageLaunch !== false && (
+        <section className="section section-ivory">
+          <div className="container">
+            <div className="card" style={{ padding: '2rem' }}>
+              {store.settings.launchIsProvisional ? (
+                <span className="badge badge-provisional">Provisional — Subject to Confirmation</span>
+              ) : (
+                <span className="badge badge-provisional">Confirmed Launch Details</span>
+              )}
+              <h2 style={{ marginTop: '0.85rem' }}>National Media Launch — Standing Together at Bondi</h2>
+              <div style={styles.launchMeta}>
+                <span style={styles.metaItem}>
+                  <CalendarIcon size={18} color="#F5AE13" />
+                  {store.settings.launchDateLabel} · {store.settings.launchTimeLabel}
+                </span>
+                <span style={styles.metaItem}>
+                  <MapPinIcon size={18} color="#F5AE13" />
+                  {store.settings.launchLocationLabel}
+                </span>
+              </div>
+              <p style={{ marginTop: '1rem', maxWidth: 740 }}>
+                Faith and community leaders standing together in remembrance, goodness and unity. Media outlets seeking
+                accreditation, interview scheduling, or advance briefing packs are invited to contact the campaign team.
+                {store.settings.launchIsProvisional
+                  ? ' All launch arrangements remain provisional until confirmed by the organisers.'
+                  : ''}
+              </p>
+              <a
+                href="/contact?category=Media+enquiry"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/contact?category=Media+enquiry');
+                }}
+                className="btn btn-primary btn-sm"
+              >
+                Request Media Accreditation
+              </a>
             </div>
-            <p style={{ marginTop: '1rem', maxWidth: 740 }}>
-              Faith and community leaders standing together in remembrance, goodness and unity. Media outlets seeking
-              accreditation, interview scheduling, or advance briefing packs are invited to contact the campaign team.
-              {store.settings.launchIsProvisional
-                ? ' All launch arrangements remain provisional until confirmed by the organisers.'
-                : ''}
-            </p>
-            <a
-              href="/contact?category=Media+enquiry"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/contact?category=Media+enquiry');
-              }}
-              className="btn btn-primary btn-sm"
-            >
-              Request Media Accreditation
-            </a>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Media Coverage & Interviews */}
       <section className="section section-white">

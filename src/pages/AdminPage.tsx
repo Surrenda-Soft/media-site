@@ -610,6 +610,22 @@ export function AdminPage() {
                         />
                         <span>Mark National Media Launch as Provisional</span>
                       </label>
+                      <label style={styles.toggleRow}>
+                        <input
+                          type="checkbox"
+                          checked={store.settings.showHomeMediaLaunch !== false}
+                          onChange={(e) => updateSettings({ showHomeMediaLaunch: e.target.checked })}
+                        />
+                        <span>Publish National Media Launch section on Home page</span>
+                      </label>
+                      <label style={styles.toggleRow}>
+                        <input
+                          type="checkbox"
+                          checked={store.settings.showMediaPageLaunch !== false}
+                          onChange={(e) => updateSettings({ showMediaPageLaunch: e.target.checked })}
+                        />
+                        <span>Publish National Media Launch section on Media Centre page</span>
+                      </label>
                       <div className="grid-2">
                         <div style={styles.fieldGroup}>
                           <label htmlFor="set-launch-date" style={styles.label}>

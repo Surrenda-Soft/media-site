@@ -1,9 +1,13 @@
-**App version:** 0.4.0  
+**App version:** 0.4.1  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 0.4.1 notes
+
+- Added independent Admin publish checkboxes (`showHomeMediaLaunch` and `showMediaPageLaunch`) under **Launch & Section Visibility** to control publishing of the National Media Launch sections on the Home page and Media Centre page.
 
 ### 0.4.0 notes
 

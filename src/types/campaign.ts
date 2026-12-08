@@ -163,6 +163,8 @@ export interface CampaignSettings {
   launchTimeLabel: string;
   launchLocationLabel: string;
   launchIsProvisional: boolean;
+  showHomeMediaLaunch?: boolean;
+  showMediaPageLaunch?: boolean;
   showUnderConstructionBanner: boolean;
   showStoryVideo: boolean;
   storyVideoUrl: string;
