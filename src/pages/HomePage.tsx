@@ -90,11 +90,14 @@ export function HomePage() {
     .sort((a, b) => a.displayOrder - b.displayOrder);
   const storyEmbedUrl = toEmbedVideoUrl(store.settings.storyVideoUrl);
   const isPortraitStoryVideo = isPortraitVideoUrl(store.settings.storyVideoUrl);
+  const storyCaption1 = (store.settings.storyVideoCaption ?? '').trim();
   const storyEmbedUrl2 = toEmbedVideoUrl(store.settings.storyVideoUrl2 ?? '');
   const isPortraitStoryVideo2 = isPortraitVideoUrl(store.settings.storyVideoUrl2 ?? '');
+  const storyCaption2 = (store.settings.storyVideoCaption2 ?? '').trim();
   const hasTwoStoryVideos = Boolean(storyEmbedUrl && storyEmbedUrl2);
   const singleStoryEmbed = storyEmbedUrl || storyEmbedUrl2;
   const isSinglePortraitVideo = storyEmbedUrl ? isPortraitStoryVideo : isPortraitStoryVideo2;
+  const singleStoryCaption = storyEmbedUrl ? storyCaption1 : storyCaption2;
   const configuredSocialLinks = (
     [
       { label: 'Facebook', url: store.settings.socialLinks.facebook },
@@ -279,62 +282,71 @@ export function HomePage() {
             <h2>The Good Deed Day Story</h2>
             {hasTwoStoryVideos ? (
               <div style={styles.videoGrid}>
-                <div
-                  style={
-                    isPortraitStoryVideo
-                      ? { ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }
-                      : styles.videoFrameGridItem
-                  }
-                >
-                  <iframe
-                    src={storyEmbedUrl!}
-                    title="The Good Deed Day Story"
-                    style={styles.videoIframe}
-                    allowFullScreen
-                  />
+                <div style={styles.videoGridCol}>
+                  <div
+                    style={
+                      isPortraitStoryVideo
+                        ? { ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }
+                        : styles.videoFrameGridItem
+                    }
+                  >
+                    <iframe
+                      src={storyEmbedUrl!}
+                      title="The Good Deed Day Story"
+                      style={styles.videoIframe}
+                      allowFullScreen
+                    />
+                  </div>
+                  {storyCaption1 && <p style={styles.videoCaption}>{storyCaption1}</p>}
                 </div>
-                <div
-                  style={
-                    isPortraitStoryVideo2
-                      ? { ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }
-                      : styles.videoFrameGridItem
-                  }
-                >
-                  <iframe
-                    src={storyEmbedUrl2!}
-                    title="The Good Deed Day Story — Part 2"
-                    style={styles.videoIframe}
-                    allowFullScreen
-                  />
+                <div style={styles.videoGridCol}>
+                  <div
+                    style={
+                      isPortraitStoryVideo2
+                        ? { ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }
+                        : styles.videoFrameGridItem
+                    }
+                  >
+                    <iframe
+                      src={storyEmbedUrl2!}
+                      title="The Good Deed Day Story — Part 2"
+                      style={styles.videoIframe}
+                      allowFullScreen
+                    />
+                  </div>
+                  {storyCaption2 && <p style={styles.videoCaption}>{storyCaption2}</p>}
                 </div>
               </div>
             ) : (
-              <div
-                style={
-                  singleStoryEmbed && isSinglePortraitVideo
-                    ? { ...styles.videoFrame, ...styles.videoFramePortrait }
-                    : styles.videoFrame
-                }
-              >
-                {singleStoryEmbed ? (
-                  <iframe
-                    src={singleStoryEmbed}
-                    title="The Good Deed Day Story"
-                    style={styles.videoIframe}
-                    allowFullScreen
-                  />
-                ) : (
-                  <div style={styles.videoPlaceholder}>
-                    <VideoIcon size={44} color="#F5AE13" />
-                    <p style={{ color: '#FFFFFF', fontWeight: 600, margin: '0.75rem 0 0.25rem' }}>
-                      Official campaign introduction video
-                    </p>
-                    <p style={{ color: 'rgba(255,255,255,0.72)', fontSize: '0.9rem', margin: 0 }}>
-                      Video preview enabled in Admin. Add an official video URL in Admin Settings to display.
-                    </p>
-                  </div>
-                )}
-              </div>
+              <>
+                <div
+                  style={
+                    singleStoryEmbed && isSinglePortraitVideo
+                      ? { ...styles.videoFrame, ...styles.videoFramePortrait }
+                      : styles.videoFrame
+                  }
+                >
+                  {singleStoryEmbed ? (
+                    <iframe
+                      src={singleStoryEmbed}
+                      title="The Good Deed Day Story"
+                      style={styles.videoIframe}
+                      allowFullScreen
+                    />
+                  ) : (
+                    <div style={styles.videoPlaceholder}>
+                      <VideoIcon size={44} color="#F5AE13" />
+                      <p style={{ color: '#FFFFFF', fontWeight: 600, margin: '0.75rem 0 0.25rem' }}>
+                        Official campaign introduction video
+                      </p>
+                      <p style={{ color: 'rgba(255,255,255,0.72)', fontSize: '0.9rem', margin: 0 }}>
+                        Video preview enabled in Admin. Add an official video URL in Admin Settings to display.
+                      </p>
+                    </div>
+                  )}
+                </div>
+                {singleStoryEmbed && singleStoryCaption && <p style={styles.videoCaption}>{singleStoryCaption}</p>}
+              </>
             )}
           </div>
         </section>
@@ -476,77 +488,6 @@ export function HomePage() {
                 {shareFeedback}
               </p>
             )}
-          </div>
-        </div>
-      </section>
-
-      {/* FEATURED INITIATIVE PREVIEW — ONE MITZVAH */}
-      <section className="section section-white" style={{ paddingTop: '4rem', paddingBottom: '4rem' }}>
-        <div className="container">
-          <div className="section-header" style={{ marginBottom: '2rem' }}>
-            <span className="eyebrow">Global Movement · onemitzvah.org</span>
-            <h2>If You Feel Something, Do Something</h2>
-            <p className="section-lead">
-              Alongside Good Deed Day in Australia, OneMitzvah.org empowers people around the world to start a chain
-              reaction of good — honouring loved ones and bringing light and healing through one intentional act.
-            </p>
-          </div>
-
-          <div style={{ maxWidth: 880, margin: '0 auto' }}>
-            <a
-              href="https://onemitzvah.org/more"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="preview-card-link"
-              aria-label="Visit One Mitzvah (onemitzvah.org/more) — opens in a new tab"
-            >
-              {/* Browser Window Chrome */}
-              <div style={styles.previewChrome}>
-                <div style={styles.previewDots} aria-hidden="true">
-                  <span style={styles.previewDot} />
-                  <span style={styles.previewDot} />
-                  <span style={styles.previewDot} />
-                </div>
-                <span style={styles.previewUrlPill}>https://onemitzvah.org/more</span>
-                <span style={{ fontSize: '0.8rem', color: 'var(--slate-teal)', fontWeight: 600 }} aria-hidden="true">
-                  Open live site ↗
-                </span>
-              </div>
-
-              {/* Live Site Desktop Screenshot */}
-              {!previewImgFailed ? (
-                <img
-                  src="/images/onemitzvah-live-preview.png"
-                  alt="One Mitzvah campaign website live preview"
-                  style={styles.previewImg}
-                  onError={() => setPreviewImgFailed(true)}
-                />
-              ) : (
-                <div style={styles.previewFallback}>
-                  <SunIcon size={36} color="#F5AE13" />
-                  <strong style={{ color: '#FFFFFF', fontSize: '1.25rem', marginTop: '0.5rem' }}>
-                    One Mitzvah
-                  </strong>
-                </div>
-              )}
-
-              {/* Promotional Footer Bar */}
-              <div style={styles.previewFooter}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-                    <span className="badge badge-provisional">93,900+ People Participating</span>
-                    <span className="badge badge-provisional">1.8M+ Mitzvahs Logged</span>
-                  </div>
-                  <span style={{ fontSize: '0.92rem', color: 'var(--slate-teal)' }}>
-                    Choose a mitzvah or start your own campaign to spark a chain reaction of good.
-                  </span>
-                </div>
-                <span className="btn btn-primary btn-sm" style={{ flexShrink: 0 }}>
-                  Visit OneMitzvah.org
-                  <ArrowRightIcon size={15} />
-                </span>
-              </div>
-            </a>
           </div>
         </div>
       </section>
@@ -900,6 +841,88 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* FEATURED INITIATIVE PREVIEW — ONE MITZVAH */}
+      <section className="section section-white" style={{ paddingTop: '4rem', paddingBottom: '4rem' }}>
+        <div className="container">
+          <div className="section-header" style={{ marginBottom: '2rem' }}>
+            <span className="eyebrow">Global Movement · onemitzvah.org</span>
+            <h2>If You Feel Something, Do Something</h2>
+            <p className="section-lead">
+              Alongside Good Deed Day in Australia, OneMitzvah.org empowers people around the world to start a chain
+              reaction of good — honouring loved ones and bringing light and healing through one intentional act.
+            </p>
+          </div>
+
+          <div style={styles.oneMitzvahGrid}>
+            <div>
+              <a
+                href="https://onemitzvah.org/more"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="preview-card-link"
+                aria-label="Visit One Mitzvah (onemitzvah.org/more) — opens in a new tab"
+              >
+                {/* Browser Window Chrome */}
+                <div style={styles.previewChrome}>
+                  <div style={styles.previewDots} aria-hidden="true">
+                    <span style={styles.previewDot} />
+                    <span style={styles.previewDot} />
+                    <span style={styles.previewDot} />
+                  </div>
+                  <span style={styles.previewUrlPill}>https://onemitzvah.org/more</span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--slate-teal)', fontWeight: 600 }} aria-hidden="true">
+                    Open live site ↗
+                  </span>
+                </div>
+
+                {/* Live Site Desktop Screenshot */}
+                {!previewImgFailed ? (
+                  <img
+                    src="/images/onemitzvah-live-preview.png?v=more"
+                    alt="One Mitzvah campaign website live preview"
+                    style={styles.previewImg}
+                    onError={() => setPreviewImgFailed(true)}
+                  />
+                ) : (
+                  <div style={styles.previewFallback}>
+                    <SunIcon size={36} color="#F5AE13" />
+                    <strong style={{ color: '#FFFFFF', fontSize: '1.25rem', marginTop: '0.5rem' }}>
+                      One Mitzvah
+                    </strong>
+                  </div>
+                )}
+
+                {/* Promotional Footer Bar */}
+                <div style={styles.previewFooter}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                      <span className="badge badge-provisional">93,900+ People Participating</span>
+                      <span className="badge badge-provisional">1.8M+ Mitzvahs Logged</span>
+                    </div>
+                    <span style={{ fontSize: '0.92rem', color: 'var(--slate-teal)' }}>
+                      Choose a mitzvah or start your own campaign to spark a chain reaction of good.
+                    </span>
+                  </div>
+                  <span className="btn btn-primary btn-sm" style={{ flexShrink: 0 }}>
+                    Visit OneMitzvah.org
+                    <ArrowRightIcon size={15} />
+                  </span>
+                </div>
+              </a>
+            </div>
+
+            <div style={{ ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid, maxWidth: 340 }}>
+              <iframe
+                src="https://www.youtube-nocookie.com/embed/XOM_xOFbiQM?rel=0"
+                title="Good Deed Day — One Mitzvah"
+                style={styles.videoIframe}
+                allowFullScreen
+              />
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
@@ -989,8 +1012,25 @@ const styles: Record<string, CSSProperties> = {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
     gap: '1.5rem',
-    alignItems: 'center',
+    alignItems: 'start',
     marginTop: '1.5rem',
+  },
+  videoGridCol: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+  },
+  videoCaption: {
+    marginTop: '0.75rem',
+    marginBottom: 0,
+    textAlign: 'center',
+    whiteSpace: 'pre-line',
+    color: 'var(--slate-teal)',
+    fontSize: '0.95rem',
+    lineHeight: 1.55,
+    maxWidth: 560,
+    marginLeft: 'auto',
+    marginRight: 'auto',
   },
   videoFrameGridItem: {
     marginTop: 0,
@@ -1004,6 +1044,14 @@ const styles: Record<string, CSSProperties> = {
   videoFramePortraitGrid: {
     aspectRatio: '9 / 16',
     maxWidth: 380,
+    margin: '0 auto',
+  },
+  oneMitzvahGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
+    gap: '2rem',
+    alignItems: 'center',
+    maxWidth: 1120,
     margin: '0 auto',
   },
   videoIframe: {

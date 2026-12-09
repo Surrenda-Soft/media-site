@@ -61,7 +61,9 @@ export const DEFAULT_SETTINGS: CampaignSettings = {
   showUnderConstructionBanner: true,
   showStoryVideo: false, // Hidden until official campaign video is supplied (Spec §7 §03)
   storyVideoUrl: '',
+  storyVideoCaption: '',
   storyVideoUrl2: '',
+  storyVideoCaption2: '',
   showSocialSection: false, // Hidden until official social accounts are configured (Spec §7 §13)
   socialLinks: {
     facebook: '',

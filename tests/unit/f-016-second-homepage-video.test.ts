@@ -33,6 +33,8 @@ test('storyVideoUrl2 defaults to empty string and persists in campaign settings 
   resetStoreState();
 
   assert.equal(DEFAULT_SETTINGS.storyVideoUrl2, '');
+  assert.equal(DEFAULT_SETTINGS.storyVideoCaption, '');
+  assert.equal(DEFAULT_SETTINGS.storyVideoCaption2, '');
 
   const state = loadStoreState();
   saveStoreState({
@@ -41,12 +43,16 @@ test('storyVideoUrl2 defaults to empty string and persists in campaign settings 
       ...state.settings,
       showStoryVideo: true,
       storyVideoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      storyVideoCaption: 'Line 1\nLine 2',
       storyVideoUrl2: 'https://www.youtube.com/shorts/5T2wWJ6v12k',
+      storyVideoCaption2: 'Second caption\nNext line',
     },
   });
 
   const reloaded = loadStoreState();
   assert.equal(reloaded.settings.storyVideoUrl2, 'https://www.youtube.com/shorts/5T2wWJ6v12k');
+  assert.equal(reloaded.settings.storyVideoCaption, 'Line 1\nLine 2');
+  assert.equal(reloaded.settings.storyVideoCaption2, 'Second caption\nNext line');
 });
 
 test('AdminPage includes second video input and HomePage renders responsive videoGrid for two videos', () => {
@@ -56,9 +62,15 @@ test('AdminPage includes second video input and HomePage renders responsive vide
   assert.match(adminSrc, /set-video-url-2/);
   assert.match(adminSrc, /Second YouTube or Vimeo URL \(optional\)/);
   assert.match(adminSrc, /storyVideoUrl2/);
+  assert.match(adminSrc, /set-video-caption/);
+  assert.match(adminSrc, /set-video-caption-2/);
+  assert.match(adminSrc, /storyVideoCaption/);
+  assert.match(adminSrc, /storyVideoCaption2/);
 
   assert.match(homeSrc, /storyEmbedUrl2/);
   assert.match(homeSrc, /hasTwoStoryVideos/);
   assert.match(homeSrc, /styles\.videoGrid/);
+  assert.match(homeSrc, /styles\.videoCaption/);
+  assert.match(homeSrc, /whiteSpace:\s*'pre-line'/);
   assert.match(homeSrc, /repeat\(auto-fit, minmax\(min\(100%, 320px\), 1fr\)\)/);
 });

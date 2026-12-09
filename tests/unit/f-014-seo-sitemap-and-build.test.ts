@@ -60,7 +60,7 @@ test('firebase.json sets X-Robots-Tag noindex for /admin{,/**} and Cache-Control
   const docsRule = headers.find((rule) => rule.source === '/documents/**');
   assert.ok(docsRule, 'Missing /documents/** header rule');
   assert.deepEqual(docsRule.headers, [
-    { key: 'Cache-Control', value: 'public, max-age=604800' },
+    { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' },
   ]);
 });
 

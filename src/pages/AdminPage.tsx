@@ -715,6 +715,19 @@ export function AdminPage() {
                         </span>
                       </div>
                       <div style={styles.fieldGroup}>
+                        <label htmlFor="set-video-caption" style={styles.label}>
+                          Video 1 Caption (optional)
+                        </label>
+                        <textarea
+                          id="set-video-caption"
+                          rows={2}
+                          placeholder="Optional caption displayed centered below the first video..."
+                          value={store.settings.storyVideoCaption ?? ''}
+                          onChange={(e) => updateSettings({ storyVideoCaption: e.target.value })}
+                          style={styles.textarea}
+                        />
+                      </div>
+                      <div style={styles.fieldGroup}>
                         <label htmlFor="set-video-url-2" style={styles.label}>
                           Second YouTube or Vimeo URL (optional)
                         </label>
@@ -733,6 +746,19 @@ export function AdminPage() {
                               : 'Please enter a valid YouTube or Vimeo link.'
                             : 'Optional second homepage video. Displays side-by-side on desktop and stacked on mobile.'}
                         </span>
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="set-video-caption-2" style={styles.label}>
+                          Video 2 Caption (optional)
+                        </label>
+                        <textarea
+                          id="set-video-caption-2"
+                          rows={2}
+                          placeholder="Optional caption displayed centered below the second video..."
+                          value={store.settings.storyVideoCaption2 ?? ''}
+                          onChange={(e) => updateSettings({ storyVideoCaption2: e.target.value })}
+                          style={styles.textarea}
+                        />
                       </div>
 
                       <label style={styles.toggleRow}>
