@@ -1,9 +1,13 @@
-**App version:** 0.4.2  
+**App version:** 0.4.3  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 0.4.3 notes
+
+- Display `Last Published` build timestamp (Australia/Sydney time) beneath the version label in the footer (`#32`).
 
 ### 0.4.2 notes
 
