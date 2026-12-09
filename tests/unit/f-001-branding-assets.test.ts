@@ -35,6 +35,10 @@ test('Footer renders right-justified software version from package.json under Po
   const viteConfig = fs.readFileSync(path.resolve('vite.config.ts'), 'utf8');
   const footer = fs.readFileSync(path.resolve('src/components/Footer.tsx'), 'utf8');
   assert.match(viteConfig, /__APP_VERSION__:\s*JSON\.stringify\(pkg\.version\)/);
+  assert.match(viteConfig, /__LAST_PUBLISHED_AT__:\s*JSON\.stringify\(/);
   assert.match(footer, /alignItems:\s*'flex-end'/);
-  assert.match(footer, /Powered by[\s\S]*Version:\s*\{__APP_VERSION__\}/);
+  assert.match(
+    footer,
+    /Powered by[\s\S]*Version:\s*\{__APP_VERSION__\}[\s\S]*Last Published:[\s\S]*formatPublishedDate\(__LAST_PUBLISHED_AT__\)/
+  );
 });
