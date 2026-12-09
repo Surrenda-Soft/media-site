@@ -90,6 +90,11 @@ export function HomePage() {
     .sort((a, b) => a.displayOrder - b.displayOrder);
   const storyEmbedUrl = toEmbedVideoUrl(store.settings.storyVideoUrl);
   const isPortraitStoryVideo = isPortraitVideoUrl(store.settings.storyVideoUrl);
+  const storyEmbedUrl2 = toEmbedVideoUrl(store.settings.storyVideoUrl2 ?? '');
+  const isPortraitStoryVideo2 = isPortraitVideoUrl(store.settings.storyVideoUrl2 ?? '');
+  const hasTwoStoryVideos = Boolean(storyEmbedUrl && storyEmbedUrl2);
+  const singleStoryEmbed = storyEmbedUrl || storyEmbedUrl2;
+  const isSinglePortraitVideo = storyEmbedUrl ? isPortraitStoryVideo : isPortraitStoryVideo2;
   const configuredSocialLinks = (
     [
       { label: 'Facebook', url: store.settings.socialLinks.facebook },
@@ -269,29 +274,68 @@ export function HomePage() {
       {/* SECTION 03 — THE GOOD DEED DAY STORY (Hidden until video is available per Spec §7 §03) */}
       {store.settings.showStoryVideo && (
         <section className="section section-ivory">
-          <div className="container-narrow" style={{ textAlign: 'center' }}>
+          <div className={hasTwoStoryVideos ? 'container' : 'container-narrow'} style={{ textAlign: 'center' }}>
             <span className="eyebrow">Campaign Film</span>
             <h2>The Good Deed Day Story</h2>
-            <div style={storyEmbedUrl && isPortraitStoryVideo ? { ...styles.videoFrame, ...styles.videoFramePortrait } : styles.videoFrame}>
-              {storyEmbedUrl ? (
-                <iframe
-                  src={storyEmbedUrl}
-                  title="The Good Deed Day Story"
-                  style={styles.videoIframe}
-                  allowFullScreen
-                />
-              ) : (
-                <div style={styles.videoPlaceholder}>
-                  <VideoIcon size={44} color="#F5AE13" />
-                  <p style={{ color: '#FFFFFF', fontWeight: 600, margin: '0.75rem 0 0.25rem' }}>
-                    Official campaign introduction video
-                  </p>
-                  <p style={{ color: 'rgba(255,255,255,0.72)', fontSize: '0.9rem', margin: 0 }}>
-                    Video preview enabled in Admin. Add an official video URL in Admin Settings to display.
-                  </p>
+            {hasTwoStoryVideos ? (
+              <div style={styles.videoGrid}>
+                <div
+                  style={
+                    isPortraitStoryVideo
+                      ? { ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }
+                      : styles.videoFrameGridItem
+                  }
+                >
+                  <iframe
+                    src={storyEmbedUrl!}
+                    title="The Good Deed Day Story"
+                    style={styles.videoIframe}
+                    allowFullScreen
+                  />
                 </div>
-              )}
-            </div>
+                <div
+                  style={
+                    isPortraitStoryVideo2
+                      ? { ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }
+                      : styles.videoFrameGridItem
+                  }
+                >
+                  <iframe
+                    src={storyEmbedUrl2!}
+                    title="The Good Deed Day Story — Part 2"
+                    style={styles.videoIframe}
+                    allowFullScreen
+                  />
+                </div>
+              </div>
+            ) : (
+              <div
+                style={
+                  singleStoryEmbed && isSinglePortraitVideo
+                    ? { ...styles.videoFrame, ...styles.videoFramePortrait }
+                    : styles.videoFrame
+                }
+              >
+                {singleStoryEmbed ? (
+                  <iframe
+                    src={singleStoryEmbed}
+                    title="The Good Deed Day Story"
+                    style={styles.videoIframe}
+                    allowFullScreen
+                  />
+                ) : (
+                  <div style={styles.videoPlaceholder}>
+                    <VideoIcon size={44} color="#F5AE13" />
+                    <p style={{ color: '#FFFFFF', fontWeight: 600, margin: '0.75rem 0 0.25rem' }}>
+                      Official campaign introduction video
+                    </p>
+                    <p style={{ color: 'rgba(255,255,255,0.72)', fontSize: '0.9rem', margin: 0 }}>
+                      Video preview enabled in Admin. Add an official video URL in Admin Settings to display.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -940,6 +984,27 @@ const styles: Record<string, CSSProperties> = {
     aspectRatio: '9 / 16',
     maxWidth: 380,
     margin: '1.5rem auto 0',
+  },
+  videoGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
+    gap: '1.5rem',
+    alignItems: 'center',
+    marginTop: '1.5rem',
+  },
+  videoFrameGridItem: {
+    marginTop: 0,
+    width: '100%',
+    borderRadius: 'var(--radius-lg)',
+    overflow: 'hidden',
+    backgroundColor: 'var(--deep-teal)',
+    aspectRatio: '16 / 9',
+    boxShadow: 'var(--shadow-card)',
+  },
+  videoFramePortraitGrid: {
+    aspectRatio: '9 / 16',
+    maxWidth: 380,
+    margin: '0 auto',
   },
   videoIframe: {
     width: '100%',

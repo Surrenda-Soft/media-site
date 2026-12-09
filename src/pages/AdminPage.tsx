@@ -502,6 +502,7 @@ export function AdminPage() {
   }
 
   const embedPreview = toEmbedVideoUrl(store.settings.storyVideoUrl);
+  const embedPreview2 = toEmbedVideoUrl(store.settings.storyVideoUrl2 ?? '');
 
   return (
     <div className="admin-console">
@@ -711,6 +712,26 @@ export function AdminPage() {
                               ? `Valid embed detected: ${embedPreview}`
                               : 'Please enter a valid YouTube or Vimeo link.'
                             : 'Paste any standard YouTube or Vimeo link; it converts to an embed automatically.'}
+                        </span>
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="set-video-url-2" style={styles.label}>
+                          Second YouTube or Vimeo URL (optional)
+                        </label>
+                        <input
+                          id="set-video-url-2"
+                          type="url"
+                          placeholder="https://www.youtube.com/watch?v=... or https://vimeo.com/..."
+                          value={store.settings.storyVideoUrl2 ?? ''}
+                          onChange={(e) => updateSettings({ storyVideoUrl2: e.target.value })}
+                          style={styles.input}
+                        />
+                        <span style={styles.helper}>
+                          {(store.settings.storyVideoUrl2 ?? '').trim()
+                            ? embedPreview2
+                              ? `Valid embed detected: ${embedPreview2}`
+                              : 'Please enter a valid YouTube or Vimeo link.'
+                            : 'Optional second homepage video. Displays side-by-side on desktop and stacked on mobile.'}
                         </span>
                       </div>
 
