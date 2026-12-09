@@ -168,7 +168,9 @@ export interface CampaignSettings {
   showUnderConstructionBanner: boolean;
   showStoryVideo: boolean;
   storyVideoUrl: string;
+  storyVideoCaption?: string;
   storyVideoUrl2?: string;
+  storyVideoCaption2?: string;
   showSocialSection: boolean;
   socialLinks: {
     facebook: string;

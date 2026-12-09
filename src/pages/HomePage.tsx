@@ -90,11 +90,14 @@ export function HomePage() {
     .sort((a, b) => a.displayOrder - b.displayOrder);
   const storyEmbedUrl = toEmbedVideoUrl(store.settings.storyVideoUrl);
   const isPortraitStoryVideo = isPortraitVideoUrl(store.settings.storyVideoUrl);
+  const storyCaption1 = (store.settings.storyVideoCaption ?? '').trim();
   const storyEmbedUrl2 = toEmbedVideoUrl(store.settings.storyVideoUrl2 ?? '');
   const isPortraitStoryVideo2 = isPortraitVideoUrl(store.settings.storyVideoUrl2 ?? '');
+  const storyCaption2 = (store.settings.storyVideoCaption2 ?? '').trim();
   const hasTwoStoryVideos = Boolean(storyEmbedUrl && storyEmbedUrl2);
   const singleStoryEmbed = storyEmbedUrl || storyEmbedUrl2;
   const isSinglePortraitVideo = storyEmbedUrl ? isPortraitStoryVideo : isPortraitStoryVideo2;
+  const singleStoryCaption = storyEmbedUrl ? storyCaption1 : storyCaption2;
   const configuredSocialLinks = (
     [
       { label: 'Facebook', url: store.settings.socialLinks.facebook },
@@ -279,62 +282,71 @@ export function HomePage() {
             <h2>The Good Deed Day Story</h2>
             {hasTwoStoryVideos ? (
               <div style={styles.videoGrid}>
-                <div
-                  style={
-                    isPortraitStoryVideo
-                      ? { ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }
-                      : styles.videoFrameGridItem
-                  }
-                >
-                  <iframe
-                    src={storyEmbedUrl!}
-                    title="The Good Deed Day Story"
-                    style={styles.videoIframe}
-                    allowFullScreen
-                  />
+                <div style={styles.videoGridCol}>
+                  <div
+                    style={
+                      isPortraitStoryVideo
+                        ? { ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }
+                        : styles.videoFrameGridItem
+                    }
+                  >
+                    <iframe
+                      src={storyEmbedUrl!}
+                      title="The Good Deed Day Story"
+                      style={styles.videoIframe}
+                      allowFullScreen
+                    />
+                  </div>
+                  {storyCaption1 && <p style={styles.videoCaption}>{storyCaption1}</p>}
                 </div>
-                <div
-                  style={
-                    isPortraitStoryVideo2
-                      ? { ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }
-                      : styles.videoFrameGridItem
-                  }
-                >
-                  <iframe
-                    src={storyEmbedUrl2!}
-                    title="The Good Deed Day Story — Part 2"
-                    style={styles.videoIframe}
-                    allowFullScreen
-                  />
+                <div style={styles.videoGridCol}>
+                  <div
+                    style={
+                      isPortraitStoryVideo2
+                        ? { ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }
+                        : styles.videoFrameGridItem
+                    }
+                  >
+                    <iframe
+                      src={storyEmbedUrl2!}
+                      title="The Good Deed Day Story — Part 2"
+                      style={styles.videoIframe}
+                      allowFullScreen
+                    />
+                  </div>
+                  {storyCaption2 && <p style={styles.videoCaption}>{storyCaption2}</p>}
                 </div>
               </div>
             ) : (
-              <div
-                style={
-                  singleStoryEmbed && isSinglePortraitVideo
-                    ? { ...styles.videoFrame, ...styles.videoFramePortrait }
-                    : styles.videoFrame
-                }
-              >
-                {singleStoryEmbed ? (
-                  <iframe
-                    src={singleStoryEmbed}
-                    title="The Good Deed Day Story"
-                    style={styles.videoIframe}
-                    allowFullScreen
-                  />
-                ) : (
-                  <div style={styles.videoPlaceholder}>
-                    <VideoIcon size={44} color="#F5AE13" />
-                    <p style={{ color: '#FFFFFF', fontWeight: 600, margin: '0.75rem 0 0.25rem' }}>
-                      Official campaign introduction video
-                    </p>
-                    <p style={{ color: 'rgba(255,255,255,0.72)', fontSize: '0.9rem', margin: 0 }}>
-                      Video preview enabled in Admin. Add an official video URL in Admin Settings to display.
-                    </p>
-                  </div>
-                )}
-              </div>
+              <>
+                <div
+                  style={
+                    singleStoryEmbed && isSinglePortraitVideo
+                      ? { ...styles.videoFrame, ...styles.videoFramePortrait }
+                      : styles.videoFrame
+                  }
+                >
+                  {singleStoryEmbed ? (
+                    <iframe
+                      src={singleStoryEmbed}
+                      title="The Good Deed Day Story"
+                      style={styles.videoIframe}
+                      allowFullScreen
+                    />
+                  ) : (
+                    <div style={styles.videoPlaceholder}>
+                      <VideoIcon size={44} color="#F5AE13" />
+                      <p style={{ color: '#FFFFFF', fontWeight: 600, margin: '0.75rem 0 0.25rem' }}>
+                        Official campaign introduction video
+                      </p>
+                      <p style={{ color: 'rgba(255,255,255,0.72)', fontSize: '0.9rem', margin: 0 }}>
+                        Video preview enabled in Admin. Add an official video URL in Admin Settings to display.
+                      </p>
+                    </div>
+                  )}
+                </div>
+                {singleStoryEmbed && singleStoryCaption && <p style={styles.videoCaption}>{singleStoryCaption}</p>}
+              </>
             )}
           </div>
         </section>
@@ -989,8 +1001,25 @@ const styles: Record<string, CSSProperties> = {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
     gap: '1.5rem',
-    alignItems: 'center',
+    alignItems: 'start',
     marginTop: '1.5rem',
+  },
+  videoGridCol: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+  },
+  videoCaption: {
+    marginTop: '0.75rem',
+    marginBottom: 0,
+    textAlign: 'center',
+    whiteSpace: 'pre-line',
+    color: 'var(--slate-teal)',
+    fontSize: '0.95rem',
+    lineHeight: 1.55,
+    maxWidth: 560,
+    marginLeft: 'auto',
+    marginRight: 'auto',
   },
   videoFrameGridItem: {
     marginTop: 0,
