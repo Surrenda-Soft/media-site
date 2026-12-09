@@ -1,9 +1,15 @@
-**App version:** 0.4.3  
+**App version:** 0.4.4  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 0.4.4 notes
+
+- Added optional second homepage video with responsive side-by-side layout and optional multiline captions for homepage headline videos.
+- Moved One Mitzvah section to the bottom side-by-side with the YouTube Shorts video and busted the 7-day cache on `onemitzvah-live-preview.png`.
+- Added client snapshot cache invalidation on minor/major version change and revalidated hosting assets.
 
 ### 0.4.3 notes
 
