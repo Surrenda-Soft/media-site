@@ -528,7 +528,7 @@ export function HomePage() {
               {/* Live Site Desktop Screenshot */}
               {!previewImgFailed ? (
                 <img
-                  src="/images/onemitzvah-live-preview.png"
+                  src="/images/onemitzvah-live-preview.png?v=more"
                   alt="One Mitzvah campaign website live preview"
                   style={styles.previewImg}
                   onError={() => setPreviewImgFailed(true)}
