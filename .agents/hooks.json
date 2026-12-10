@@ -1,0 +1,35 @@
+{
+  "dev-console-mcp-gate": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./hooks/dev-console-gate.mjs",
+        "timeout": 10
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "call_mcp_tool",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/dev-console-gate.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/dev-console-gate.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

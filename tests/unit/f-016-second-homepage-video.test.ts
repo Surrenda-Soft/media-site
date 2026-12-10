@@ -35,6 +35,8 @@ test('storyVideoUrl2 defaults to empty string and persists in campaign settings 
   assert.equal(DEFAULT_SETTINGS.storyVideoUrl2, '');
   assert.equal(DEFAULT_SETTINGS.storyVideoCaption, '');
   assert.equal(DEFAULT_SETTINGS.storyVideoCaption2, '');
+  assert.equal(DEFAULT_SETTINGS.storyVideoUrl3, '');
+  assert.equal(DEFAULT_SETTINGS.storyVideoCaption3, '');
 
   const state = loadStoreState();
   saveStoreState({
@@ -46,6 +48,8 @@ test('storyVideoUrl2 defaults to empty string and persists in campaign settings 
       storyVideoCaption: 'Line 1\nLine 2',
       storyVideoUrl2: 'https://www.youtube.com/shorts/5T2wWJ6v12k',
       storyVideoCaption2: 'Second caption\nNext line',
+      storyVideoUrl3: 'https://www.youtube.com/shorts/XOM_xOFbiQM',
+      storyVideoCaption3: 'Third caption\nLine 2',
     },
   });
 
@@ -53,6 +57,8 @@ test('storyVideoUrl2 defaults to empty string and persists in campaign settings 
   assert.equal(reloaded.settings.storyVideoUrl2, 'https://www.youtube.com/shorts/5T2wWJ6v12k');
   assert.equal(reloaded.settings.storyVideoCaption, 'Line 1\nLine 2');
   assert.equal(reloaded.settings.storyVideoCaption2, 'Second caption\nNext line');
+  assert.equal(reloaded.settings.storyVideoUrl3, 'https://www.youtube.com/shorts/XOM_xOFbiQM');
+  assert.equal(reloaded.settings.storyVideoCaption3, 'Third caption\nLine 2');
 });
 
 test('AdminPage includes second video input and HomePage renders responsive videoGrid for two videos', () => {
@@ -66,11 +72,25 @@ test('AdminPage includes second video input and HomePage renders responsive vide
   assert.match(adminSrc, /set-video-caption-2/);
   assert.match(adminSrc, /storyVideoCaption/);
   assert.match(adminSrc, /storyVideoCaption2/);
+  assert.match(adminSrc, /set-video-url-3/);
+  assert.match(adminSrc, /Third YouTube or Vimeo URL \(optional\)/);
+  assert.match(adminSrc, /storyVideoUrl3/);
+  assert.match(adminSrc, /set-video-caption-3/);
+  assert.match(adminSrc, /storyVideoCaption3/);
 
   assert.match(homeSrc, /storyEmbedUrl2/);
+  assert.match(homeSrc, /storyEmbedUrl3/);
+  assert.match(homeSrc, /storyVideos\.map/);
+  assert.match(homeSrc, /isTopLandscapeWithPortraitPair/);
+  assert.match(homeSrc, /story-video-top-row/);
+  assert.match(homeSrc, /story-video-portrait-pair/);
+  assert.match(homeSrc, /styles\.videoPortraitPairRow/);
   assert.match(homeSrc, /hasTwoStoryVideos/);
   assert.match(homeSrc, /styles\.videoGrid/);
   assert.match(homeSrc, /styles\.videoCaption/);
   assert.match(homeSrc, /whiteSpace:\s*'pre-line'/);
   assert.match(homeSrc, /repeat\(auto-fit, minmax\(min\(100%, 320px\), 1fr\)\)/);
+  assert.match(homeSrc, /videoFramePortraitGrid:\s*\{[\s\S]*maxWidth:\s*285/);
+  assert.match(homeSrc, /videoGridColLandscape:\s*\{[\s\S]*maxWidth:\s*685/);
+  assert.match(homeSrc, /videoGrid:\s*\{[\s\S]*alignItems:\s*'center'/);
 });

@@ -1,9 +1,14 @@
-**App version:** 0.4.4  
+**App version:** 1.0.0  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 1.0.0 notes
+
+- Good Deed Day Australia `1.0.0` major launch release (triggers automatic client snapshot cache flush on major version bump).
+- Resized mixed homepage story videos (`-25%` portrait, `+25%` landscape, center-aligned), added optional third homepage video with caption, and reordered homepage Light Up Australia & statements sections.
 
 ### 0.4.4 notes
 

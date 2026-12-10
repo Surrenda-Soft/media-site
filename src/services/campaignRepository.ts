@@ -64,6 +64,8 @@ export const DEFAULT_SETTINGS: CampaignSettings = {
   storyVideoCaption: '',
   storyVideoUrl2: '',
   storyVideoCaption2: '',
+  storyVideoUrl3: '',
+  storyVideoCaption3: '',
   showSocialSection: false, // Hidden until official social accounts are configured (Spec §7 §13)
   socialLinks: {
     facebook: '',
