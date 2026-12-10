@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
@@ -10,9 +11,9 @@ import { evaluatePlanGate } from '../../scripts/check-plan-gate.mjs';
 const ROOT_DIR = process.cwd();
 const GATE_SCRIPT = path.join(ROOT_DIR, '.agents', 'hooks', 'dev-console-gate.mjs');
 
-function runHook(payload) {
+function runHook(payload, cwd = ROOT_DIR) {
   const res = spawnSync('node', [GATE_SCRIPT], {
-    cwd: ROOT_DIR,
+    cwd,
     input: JSON.stringify(payload),
     encoding: 'utf8',
   });
@@ -48,76 +49,121 @@ test('evaluatePlanGate enforces stamped docs/plans artifact whenever src/, funct
 test('dev-console-gate.mjs enforces get_task_rules + stamped plan on src/ edits and reminds once on PreInvocation', () => {
   const convId = `test-f020-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const statePath = getStateFilePath(convId);
+  const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'f020-gate-repo-'));
   fs.rmSync(statePath, { force: true });
 
   try {
+    execSync('git init', { cwd: tmpRepo, stdio: 'ignore' });
+    execSync('git config user.name "Test Runner"', { cwd: tmpRepo, stdio: 'ignore' });
+    execSync('git config user.email "test@example.com"', { cwd: tmpRepo, stdio: 'ignore' });
+    fs.writeFileSync(path.join(tmpRepo, 'README.md'), '# temp repo\n', 'utf8');
+    execSync('git add README.md && git commit -m "init"', { cwd: tmpRepo, stdio: 'ignore' });
+
     // 1. Unhydrated PreInvocation injects a one-time systemMessage reminder
-    const firstPreInv = runHook({
-      hookEventName: 'PreInvocation',
-      conversationId: convId,
-      cwd: ROOT_DIR,
-    });
+    const firstPreInv = runHook(
+      {
+        hookEventName: 'PreInvocation',
+        conversationId: convId,
+        cwd: tmpRepo,
+      },
+      tmpRepo
+    );
     assert.equal(firstPreInv.injectSteps?.length, 1);
     assert.match(firstPreInv.injectSteps[0].systemMessage.systemMessage, /DEV-CONSOLE MCP PRIORITY #1/);
 
     // 2. Second PreInvocation without hydration does not spam
-    const secondPreInv = runHook({
-      hookEventName: 'PreInvocation',
-      conversationId: convId,
-      cwd: ROOT_DIR,
-    });
+    const secondPreInv = runHook(
+      {
+        hookEventName: 'PreInvocation',
+        conversationId: convId,
+        cwd: tmpRepo,
+      },
+      tmpRepo
+    );
     assert.deepEqual(secondPreInv, {});
 
     // 3. Unhydrated PreToolUse on src/ is denied
-    const denySrc = runHook({
-      hookEventName: 'PreToolUse',
-      conversationId: convId,
-      cwd: ROOT_DIR,
-      toolCall: {
-        name: 'edit_file',
-        args: { Path: path.join(ROOT_DIR, 'src/pages/HomePage.tsx') },
+    const denySrc = runHook(
+      {
+        hookEventName: 'PreToolUse',
+        conversationId: convId,
+        cwd: tmpRepo,
+        toolCall: {
+          name: 'edit_file',
+          args: { Path: path.join(tmpRepo, 'src/pages/HomePage.tsx') },
+        },
       },
-    });
+      tmpRepo
+    );
     assert.equal(denySrc.decision, 'deny');
     assert.match(denySrc.reason, /get_task_rules/);
 
     // 4. Unhydrated PreToolUse on docs/plans/ is allowed so the agent can create the plan
-    const allowPlan = runHook({
-      hookEventName: 'PreToolUse',
-      conversationId: convId,
-      cwd: ROOT_DIR,
-      toolCall: {
-        name: 'write_file',
-        args: { Path: path.join(ROOT_DIR, 'docs/plans/20261210-2305-dev-console-mcp-priority-enforcement.md') },
+    const allowPlan = runHook(
+      {
+        hookEventName: 'PreToolUse',
+        conversationId: convId,
+        cwd: tmpRepo,
+        toolCall: {
+          name: 'write_file',
+          args: { Path: path.join(tmpRepo, 'docs/plans/20261211-0100-sample.md') },
+        },
       },
-    });
+      tmpRepo
+    );
     assert.equal(allowPlan.decision, 'allow');
 
     // 5. PostToolUse for dev-console get_task_rules hydrates session state
-    const postTool = runHook({
-      hookEventName: 'PostToolUse',
-      conversationId: convId,
-      cwd: ROOT_DIR,
-      toolCall: {
-        name: 'call_mcp_tool',
-        args: { ServerName: 'dev-console', ToolName: 'get_task_rules' },
+    const postTool = runHook(
+      {
+        hookEventName: 'PostToolUse',
+        conversationId: convId,
+        cwd: tmpRepo,
+        toolCall: {
+          name: 'call_mcp_tool',
+          args: { ServerName: 'dev-console', ToolName: 'get_task_rules' },
+        },
       },
-    });
+      tmpRepo
+    );
     assert.deepEqual(postTool, {});
 
-    // 6. Hydrated PreToolUse on src/ is allowed when a stamped plan exists in the branch/working tree
-    const allowSrc = runHook({
-      hookEventName: 'PreToolUse',
-      conversationId: convId,
-      cwd: ROOT_DIR,
-      toolCall: {
-        name: 'edit_file',
-        args: { Path: path.join(ROOT_DIR, 'src/pages/HomePage.tsx') },
+    // 6. Hydrated PreToolUse on src/ without a stamped plan is denied
+    const denyNoPlan = runHook(
+      {
+        hookEventName: 'PreToolUse',
+        conversationId: convId,
+        cwd: tmpRepo,
+        toolCall: {
+          name: 'edit_file',
+          args: { Path: path.join(tmpRepo, 'src/pages/HomePage.tsx') },
+        },
       },
-    });
+      tmpRepo
+    );
+    assert.equal(denyNoPlan.decision, 'deny');
+    assert.match(denyNoPlan.reason, /docs\/plans\/YYYYMMDD-HHMM-/);
+
+    // 7. Hydrated PreToolUse on src/ is allowed once a stamped plan exists in tmpRepo
+    fs.mkdirSync(path.join(tmpRepo, 'docs', 'plans'), { recursive: true });
+    fs.writeFileSync(path.join(tmpRepo, 'docs', 'plans', '20261211-0100-sample.md'), '# Sample Plan\n', 'utf8');
+    execSync('git add docs/plans/20261211-0100-sample.md', { cwd: tmpRepo, stdio: 'ignore' });
+    const allowSrc = runHook(
+      {
+        hookEventName: 'PreToolUse',
+        conversationId: convId,
+        cwd: tmpRepo,
+        toolCall: {
+          name: 'edit_file',
+          args: { Path: path.join(tmpRepo, 'src/pages/HomePage.tsx') },
+        },
+      },
+      tmpRepo
+    );
     assert.equal(allowSrc.decision, 'allow');
   } finally {
     fs.rmSync(statePath, { force: true });
+    fs.rmSync(tmpRepo, { recursive: true, force: true });
   }
 });
 
