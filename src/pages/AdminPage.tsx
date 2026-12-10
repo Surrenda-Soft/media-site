@@ -503,6 +503,7 @@ export function AdminPage() {
 
   const embedPreview = toEmbedVideoUrl(store.settings.storyVideoUrl);
   const embedPreview2 = toEmbedVideoUrl(store.settings.storyVideoUrl2 ?? '');
+  const embedPreview3 = toEmbedVideoUrl(store.settings.storyVideoUrl3 ?? '');
 
   return (
     <div className="admin-console">
@@ -757,6 +758,39 @@ export function AdminPage() {
                           placeholder="Optional caption displayed centered below the second video..."
                           value={store.settings.storyVideoCaption2 ?? ''}
                           onChange={(e) => updateSettings({ storyVideoCaption2: e.target.value })}
+                          style={styles.textarea}
+                        />
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="set-video-url-3" style={styles.label}>
+                          Third YouTube or Vimeo URL (optional)
+                        </label>
+                        <input
+                          id="set-video-url-3"
+                          type="url"
+                          placeholder="https://www.youtube.com/watch?v=... or https://vimeo.com/..."
+                          value={store.settings.storyVideoUrl3 ?? ''}
+                          onChange={(e) => updateSettings({ storyVideoUrl3: e.target.value })}
+                          style={styles.input}
+                        />
+                        <span style={styles.helper}>
+                          {(store.settings.storyVideoUrl3 ?? '').trim()
+                            ? embedPreview3
+                              ? `Valid embed detected: ${embedPreview3}`
+                              : 'Please enter a valid YouTube or Vimeo link.'
+                            : 'Optional third homepage video. Displays side-by-side on desktop and stacked on mobile.'}
+                        </span>
+                      </div>
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="set-video-caption-3" style={styles.label}>
+                          Video 3 Caption (optional)
+                        </label>
+                        <textarea
+                          id="set-video-caption-3"
+                          rows={2}
+                          placeholder="Optional caption displayed centered below the third video..."
+                          value={store.settings.storyVideoCaption3 ?? ''}
+                          onChange={(e) => updateSettings({ storyVideoCaption3: e.target.value })}
                           style={styles.textarea}
                         />
                       </div>

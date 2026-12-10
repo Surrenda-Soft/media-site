@@ -33,3 +33,9 @@ Store durable planning notes for product slices here as markdown files.
 | [20261205-1240-enquiry-email-notifications.md](./20261205-1240-enquiry-email-notifications.md) | `F-012` ([F-012-enquiry-email-notifications.md](../../tests/acceptance/F-012-enquiry-email-notifications.md)) | 2026-12-05 | In Progress |
 | [20261208-0955-admin-enquiries-media-and-vision-pdfs.md](./20261208-0955-admin-enquiries-media-and-vision-pdfs.md) | `F-013` (Admin enquiries, media releases & vision PDFs) | 2026-12-08 | Complete |
 | [20261208-1018-google-seo-sitemap-and-route-metadata.md](./20261208-1018-google-seo-sitemap-and-route-metadata.md) | `F-014` (acceptance at implementation start) | 2026-12-08 | Complete |
+| [20261208-1255-media-launch-visibility-toggles.md](./20261208-1255-media-launch-visibility-toggles.md) | `F-015` (Home & Media launch visibility toggles) | 2026-12-08 | Complete |
+| [20261209-1515-second-homepage-video-and-captions.md](./20261209-1515-second-homepage-video-and-captions.md) | `F-016` (Second homepage video & multiline captions) | 2026-12-09 | Complete |
+| [20261209-1800-client-cache-invalidation.md](./20261209-1800-client-cache-invalidation.md) | `F-017` (Minor/major client cache invalidation & headers) | 2026-12-09 | Complete |
+| [20261210-2223-reorder-home-light-up-and-statements.md](./20261210-2223-reorder-home-light-up-and-statements.md) | `F-018` (HomePage Light Up Australia & Statements reorder) | 2026-12-10 | Complete |
+| [20261210-2238-third-homepage-video-and-caption.md](./20261210-2238-third-homepage-video-and-caption.md) | `F-019` (Third homepage video URL & multiline caption) | 2026-12-10 | Complete |
+| [20261210-2305-dev-console-mcp-priority-enforcement.md](./20261210-2305-dev-console-mcp-priority-enforcement.md) | `F-020` (Dev Console MCP Priority #1 enforcement) | 2026-12-10 | Complete |

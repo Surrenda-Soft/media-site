@@ -94,10 +94,50 @@ export function HomePage() {
   const storyEmbedUrl2 = toEmbedVideoUrl(store.settings.storyVideoUrl2 ?? '');
   const isPortraitStoryVideo2 = isPortraitVideoUrl(store.settings.storyVideoUrl2 ?? '');
   const storyCaption2 = (store.settings.storyVideoCaption2 ?? '').trim();
-  const hasTwoStoryVideos = Boolean(storyEmbedUrl && storyEmbedUrl2);
-  const singleStoryEmbed = storyEmbedUrl || storyEmbedUrl2;
-  const isSinglePortraitVideo = storyEmbedUrl ? isPortraitStoryVideo : isPortraitStoryVideo2;
-  const singleStoryCaption = storyEmbedUrl ? storyCaption1 : storyCaption2;
+  const storyEmbedUrl3 = toEmbedVideoUrl(store.settings.storyVideoUrl3 ?? '');
+  const isPortraitStoryVideo3 = isPortraitVideoUrl(store.settings.storyVideoUrl3 ?? '');
+  const storyCaption3 = (store.settings.storyVideoCaption3 ?? '').trim();
+  const storyVideos = [
+    storyEmbedUrl
+      ? {
+          key: 'video-1',
+          embedUrl: storyEmbedUrl,
+          isPortrait: isPortraitStoryVideo,
+          caption: storyCaption1,
+          title: 'The Good Deed Day Story',
+        }
+      : null,
+    storyEmbedUrl2
+      ? {
+          key: 'video-2',
+          embedUrl: storyEmbedUrl2,
+          isPortrait: isPortraitStoryVideo2,
+          caption: storyCaption2,
+          title: 'The Good Deed Day Story — Part 2',
+        }
+      : null,
+    storyEmbedUrl3
+      ? {
+          key: 'video-3',
+          embedUrl: storyEmbedUrl3,
+          isPortrait: isPortraitStoryVideo3,
+          caption: storyCaption3,
+          title: 'The Good Deed Day Story — Part 3',
+        }
+      : null,
+  ].filter((v): v is NonNullable<typeof v> => v !== null);
+  const hasTwoStoryVideos = storyVideos.length >= 2;
+  const isTopLandscapeWithPortraitPair =
+    storyVideos.length === 3 &&
+    !storyVideos[0].isPortrait &&
+    storyVideos[1].isPortrait &&
+    storyVideos[2].isPortrait;
+  const isMixedStoryVideos =
+    hasTwoStoryVideos && storyVideos.some((v) => v.isPortrait) && storyVideos.some((v) => !v.isPortrait);
+  const singleStoryVideo = storyVideos.length === 1 ? storyVideos[0] : null;
+  const singleStoryEmbed = singleStoryVideo?.embedUrl ?? null;
+  const isSinglePortraitVideo = singleStoryVideo?.isPortrait ?? false;
+  const singleStoryCaption = singleStoryVideo?.caption ?? '';
   const configuredSocialLinks = (
     [
       { label: 'Facebook', url: store.settings.socialLinks.facebook },
@@ -280,42 +320,69 @@ export function HomePage() {
           <div className={hasTwoStoryVideos ? 'container' : 'container-narrow'} style={{ textAlign: 'center' }}>
             <span className="eyebrow">Campaign Film</span>
             <h2>The Good Deed Day Story</h2>
-            {hasTwoStoryVideos ? (
-              <div style={styles.videoGrid}>
-                <div style={styles.videoGridCol}>
-                  <div
-                    style={
-                      isPortraitStoryVideo
-                        ? { ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }
-                        : styles.videoFrameGridItem
-                    }
-                  >
+            {isTopLandscapeWithPortraitPair ? (
+              <>
+                <div data-testid="story-video-top-row" style={styles.videoTopFeatured}>
+                  <div style={styles.videoFrameGridItem}>
                     <iframe
-                      src={storyEmbedUrl!}
-                      title="The Good Deed Day Story"
+                      src={storyVideos[0].embedUrl}
+                      title={storyVideos[0].title}
                       style={styles.videoIframe}
                       allowFullScreen
                     />
                   </div>
-                  {storyCaption1 && <p style={styles.videoCaption}>{storyCaption1}</p>}
+                  {storyVideos[0].caption && <p style={styles.videoCaption}>{storyVideos[0].caption}</p>}
                 </div>
-                <div style={styles.videoGridCol}>
+                <div data-testid="story-video-portrait-pair" style={styles.videoPortraitPairRow}>
+                  {storyVideos.slice(1).map((video) => (
+                    <div
+                      key={video.key}
+                      style={{ ...styles.videoGridCol, ...styles.videoGridColPortrait }}
+                    >
+                      <div style={{ ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }}>
+                        <iframe
+                          src={video.embedUrl}
+                          title={video.title}
+                          style={styles.videoIframe}
+                          allowFullScreen
+                        />
+                      </div>
+                      {video.caption && <p style={styles.videoCaption}>{video.caption}</p>}
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : hasTwoStoryVideos ? (
+              <div style={isMixedStoryVideos ? { ...styles.videoGrid, ...styles.videoGridMixed } : styles.videoGrid}>
+                {storyVideos.map((video) => (
                   <div
+                    key={video.key}
                     style={
-                      isPortraitStoryVideo2
-                        ? { ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }
-                        : styles.videoFrameGridItem
+                      isMixedStoryVideos
+                        ? {
+                            ...styles.videoGridCol,
+                            ...(video.isPortrait ? styles.videoGridColPortrait : styles.videoGridColLandscape),
+                          }
+                        : styles.videoGridCol
                     }
                   >
-                    <iframe
-                      src={storyEmbedUrl2!}
-                      title="The Good Deed Day Story — Part 2"
-                      style={styles.videoIframe}
-                      allowFullScreen
-                    />
+                    <div
+                      style={
+                        video.isPortrait
+                          ? { ...styles.videoFrameGridItem, ...styles.videoFramePortraitGrid }
+                          : styles.videoFrameGridItem
+                      }
+                    >
+                      <iframe
+                        src={video.embedUrl}
+                        title={video.title}
+                        style={styles.videoIframe}
+                        allowFullScreen
+                      />
+                    </div>
+                    {video.caption && <p style={styles.videoCaption}>{video.caption}</p>}
                   </div>
-                  {storyCaption2 && <p style={styles.videoCaption}>{storyCaption2}</p>}
-                </div>
+                ))}
               </div>
             ) : (
               <>
@@ -392,6 +459,86 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* SECTION 07 — LIGHT UP AUSTRALIA */}
+      <section className="section section-midnight">
+        <div className="container">
+          <div className="section-header">
+            <span className="eyebrow eyebrow-gold">Goodness Across Australia</span>
+            <h2>Let the Light Grow Across Australia</h2>
+            <p className="section-lead">Every good deed makes a difference.</p>
+          </div>
+
+          <AustraliaMap compact showRecentDeeds />
+
+          <div style={{ textAlign: 'center', marginTop: '2.25rem' }}>
+            <a
+              href="/light-up-australia"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/light-up-australia');
+              }}
+              className="btn btn-primary btn-lg"
+            >
+              Log Your Good Deed
+              <ArrowRightIcon size={18} />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 08 — STATEMENTS OF SUPPORT */}
+      {publishedStatements.length > 0 && (
+        <section className="section section-white">
+          <div className="container">
+            <div className="section-header">
+              <span className="eyebrow">Statements of Support</span>
+              <h2>Standing Together as a Nation</h2>
+              <p className="section-lead">
+                Faith and community leaders united in encouraging Australians to be the light and do good.
+              </p>
+            </div>
+
+            <div className="grid-3">
+              {publishedStatements.map((st) => (
+                <article key={st.id} className="card">
+                  {st.photoUrl && isSafeImageSrc(st.photoUrl) && (
+                    <img
+                      src={st.photoUrl}
+                      alt={st.fullName}
+                      style={{
+                        width: 64,
+                        height: 64,
+                        borderRadius: '50%',
+                        objectFit: 'cover',
+                        marginBottom: '0.75rem',
+                      }}
+                    />
+                  )}
+                  <h3>{st.fullName}</h3>
+                  <p style={{ fontSize: '0.9rem', color: 'var(--slate-teal)' }}>
+                    {st.position} · {st.organisation}
+                  </p>
+                  <p>{st.statement}</p>
+                </article>
+              ))}
+            </div>
+
+            <div style={{ textAlign: 'center', marginTop: '2rem' }}>
+              <a
+                href="/contact?category=General+enquiry"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/contact?category=General+enquiry');
+                }}
+                className="btn btn-secondary"
+              >
+                Become a Support Leader
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* SECTION 05 — THE POWER OF CHOICE */}
       <section className="choice" aria-labelledby="choice-title">
@@ -491,86 +638,6 @@ export function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* SECTION 07 — LIGHT UP AUSTRALIA */}
-      <section className="section section-midnight">
-        <div className="container">
-          <div className="section-header">
-            <span className="eyebrow eyebrow-gold">Goodness Across Australia</span>
-            <h2>Let the Light Grow Across Australia</h2>
-            <p className="section-lead">Every good deed makes a difference.</p>
-          </div>
-
-          <AustraliaMap compact showRecentDeeds />
-
-          <div style={{ textAlign: 'center', marginTop: '2.25rem' }}>
-            <a
-              href="/light-up-australia"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/light-up-australia');
-              }}
-              className="btn btn-primary btn-lg"
-            >
-              Log Your Good Deed
-              <ArrowRightIcon size={18} />
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 08 — STATEMENTS OF SUPPORT */}
-      {publishedStatements.length > 0 && (
-        <section className="section section-white">
-          <div className="container">
-            <div className="section-header">
-              <span className="eyebrow">Statements of Support</span>
-              <h2>Standing Together as a Nation</h2>
-              <p className="section-lead">
-                Faith and community leaders united in encouraging Australians to be the light and do good.
-              </p>
-            </div>
-
-            <div className="grid-3">
-              {publishedStatements.map((st) => (
-                <article key={st.id} className="card">
-                  {st.photoUrl && isSafeImageSrc(st.photoUrl) && (
-                    <img
-                      src={st.photoUrl}
-                      alt={st.fullName}
-                      style={{
-                        width: 64,
-                        height: 64,
-                        borderRadius: '50%',
-                        objectFit: 'cover',
-                        marginBottom: '0.75rem',
-                      }}
-                    />
-                  )}
-                  <h3>{st.fullName}</h3>
-                  <p style={{ fontSize: '0.9rem', color: 'var(--slate-teal)' }}>
-                    {st.position} · {st.organisation}
-                  </p>
-                  <p>{st.statement}</p>
-                </article>
-              ))}
-            </div>
-
-            <div style={{ textAlign: 'center', marginTop: '2rem' }}>
-              <a
-                href="/contact?category=General+enquiry"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate('/contact?category=General+enquiry');
-                }}
-                className="btn btn-secondary"
-              >
-                Become a Support Leader
-              </a>
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* SECTION 09 — SUPPORTING ORGANISATIONS */}
       {publishedOrganisations.length > 0 && (
@@ -1012,13 +1079,42 @@ const styles: Record<string, CSSProperties> = {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
     gap: '1.5rem',
-    alignItems: 'start',
+    alignItems: 'center',
     marginTop: '1.5rem',
+  },
+  videoGridMixed: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: '2rem',
+  },
+  videoTopFeatured: {
+    maxWidth: 760,
+    margin: '1.5rem auto 0',
+  },
+  videoPortraitPairRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    gap: '2rem',
+    marginTop: '2rem',
   },
   videoGridCol: {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
+  },
+  videoGridColPortrait: {
+    flex: '0 1 285px',
+    maxWidth: 285,
+    width: '100%',
+  },
+  videoGridColLandscape: {
+    flex: '1 1 520px',
+    maxWidth: 685,
+    width: '100%',
   },
   videoCaption: {
     marginTop: '0.75rem',
@@ -1029,6 +1125,7 @@ const styles: Record<string, CSSProperties> = {
     fontSize: '0.95rem',
     lineHeight: 1.55,
     maxWidth: 560,
+    width: '100%',
     marginLeft: 'auto',
     marginRight: 'auto',
   },
@@ -1043,7 +1140,7 @@ const styles: Record<string, CSSProperties> = {
   },
   videoFramePortraitGrid: {
     aspectRatio: '9 / 16',
-    maxWidth: 380,
+    maxWidth: 285,
     margin: '0 auto',
   },
   oneMitzvahGrid: {
