@@ -73,4 +73,7 @@ test('AdminPage includes second video input and HomePage renders responsive vide
   assert.match(homeSrc, /styles\.videoCaption/);
   assert.match(homeSrc, /whiteSpace:\s*'pre-line'/);
   assert.match(homeSrc, /repeat\(auto-fit, minmax\(min\(100%, 320px\), 1fr\)\)/);
+  assert.match(homeSrc, /videoFramePortraitGrid:\s*\{[\s\S]*maxWidth:\s*285/);
+  assert.match(homeSrc, /videoGridColLandscape:\s*\{[\s\S]*maxWidth:\s*685/);
+  assert.match(homeSrc, /videoGrid:\s*\{[\s\S]*alignItems:\s*'center'/);
 });

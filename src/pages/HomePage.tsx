@@ -95,6 +95,7 @@ export function HomePage() {
   const isPortraitStoryVideo2 = isPortraitVideoUrl(store.settings.storyVideoUrl2 ?? '');
   const storyCaption2 = (store.settings.storyVideoCaption2 ?? '').trim();
   const hasTwoStoryVideos = Boolean(storyEmbedUrl && storyEmbedUrl2);
+  const isMixedStoryVideos = hasTwoStoryVideos && isPortraitStoryVideo !== isPortraitStoryVideo2;
   const singleStoryEmbed = storyEmbedUrl || storyEmbedUrl2;
   const isSinglePortraitVideo = storyEmbedUrl ? isPortraitStoryVideo : isPortraitStoryVideo2;
   const singleStoryCaption = storyEmbedUrl ? storyCaption1 : storyCaption2;
@@ -281,8 +282,17 @@ export function HomePage() {
             <span className="eyebrow">Campaign Film</span>
             <h2>The Good Deed Day Story</h2>
             {hasTwoStoryVideos ? (
-              <div style={styles.videoGrid}>
-                <div style={styles.videoGridCol}>
+              <div style={isMixedStoryVideos ? { ...styles.videoGrid, ...styles.videoGridMixed } : styles.videoGrid}>
+                <div
+                  style={
+                    isMixedStoryVideos
+                      ? {
+                          ...styles.videoGridCol,
+                          ...(isPortraitStoryVideo ? styles.videoGridColPortrait : styles.videoGridColLandscape),
+                        }
+                      : styles.videoGridCol
+                  }
+                >
                   <div
                     style={
                       isPortraitStoryVideo
@@ -299,7 +309,16 @@ export function HomePage() {
                   </div>
                   {storyCaption1 && <p style={styles.videoCaption}>{storyCaption1}</p>}
                 </div>
-                <div style={styles.videoGridCol}>
+                <div
+                  style={
+                    isMixedStoryVideos
+                      ? {
+                          ...styles.videoGridCol,
+                          ...(isPortraitStoryVideo2 ? styles.videoGridColPortrait : styles.videoGridColLandscape),
+                        }
+                      : styles.videoGridCol
+                  }
+                >
                   <div
                     style={
                       isPortraitStoryVideo2
@@ -1012,13 +1031,30 @@ const styles: Record<string, CSSProperties> = {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
     gap: '1.5rem',
-    alignItems: 'start',
+    alignItems: 'center',
     marginTop: '1.5rem',
+  },
+  videoGridMixed: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: '2rem',
   },
   videoGridCol: {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
+  },
+  videoGridColPortrait: {
+    flex: '0 1 285px',
+    maxWidth: 285,
+    width: '100%',
+  },
+  videoGridColLandscape: {
+    flex: '1 1 520px',
+    maxWidth: 685,
+    width: '100%',
   },
   videoCaption: {
     marginTop: '0.75rem',
@@ -1029,6 +1065,7 @@ const styles: Record<string, CSSProperties> = {
     fontSize: '0.95rem',
     lineHeight: 1.55,
     maxWidth: 560,
+    width: '100%',
     marginLeft: 'auto',
     marginRight: 'auto',
   },
@@ -1043,7 +1080,7 @@ const styles: Record<string, CSSProperties> = {
   },
   videoFramePortraitGrid: {
     aspectRatio: '9 / 16',
-    maxWidth: 380,
+    maxWidth: 285,
     margin: '0 auto',
   },
   oneMitzvahGrid: {
