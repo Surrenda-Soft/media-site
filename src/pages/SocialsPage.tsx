@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react';
+import { FacebookPreviewCard } from '../components/FacebookPreviewCard';
 import { DownloadIcon, ShareIcon } from '../components/Icons';
 import { trackEvent } from '../services/analytics';
 import {
@@ -299,6 +300,22 @@ export function SocialsPage() {
               </div>
             </div>
             <span style={{ fontSize: '0.88rem', color: 'var(--slate-teal)' }}>Preview · {format.name}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Facebook Page Preview Section */}
+      <section className="section section-ivory" data-testid="socials-facebook-section" style={{ paddingTop: '3.5rem', paddingBottom: '3.5rem' }}>
+        <div className="container">
+          <div className="section-header" style={{ marginBottom: '2rem' }}>
+            <span className="eyebrow">Official Community Page</span>
+            <h2>Follow Good Deed Day on Facebook</h2>
+            <p className="section-lead">
+              Join our Facebook community for campaign updates, stories of kindness, and videos from across Australia.
+            </p>
+          </div>
+          <div style={{ maxWidth: 860, margin: '0 auto' }}>
+            <FacebookPreviewCard />
           </div>
         </div>
       </section>
