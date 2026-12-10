@@ -171,6 +171,8 @@ export interface CampaignSettings {
   storyVideoCaption?: string;
   storyVideoUrl2?: string;
   storyVideoCaption2?: string;
+  storyVideoUrl3?: string;
+  storyVideoCaption3?: string;
   showSocialSection: boolean;
   socialLinks: {
     facebook: string;
