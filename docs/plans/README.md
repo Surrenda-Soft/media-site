@@ -39,4 +39,5 @@ Store durable planning notes for product slices here as markdown files.
 | [20261210-2223-reorder-home-light-up-and-statements.md](./20261210-2223-reorder-home-light-up-and-statements.md) | `F-018` (HomePage Light Up Australia & Statements reorder) | 2026-12-10 | Complete |
 | [20261210-2238-third-homepage-video-and-caption.md](./20261210-2238-third-homepage-video-and-caption.md) | `F-019` (Third homepage video URL & multiline caption) | 2026-12-10 | Complete |
 | [20261210-2305-dev-console-mcp-priority-enforcement.md](./20261210-2305-dev-console-mcp-priority-enforcement.md) | `F-020` (Dev Console MCP Priority #1 enforcement) | 2026-12-10 | Complete |
+| [20261211-0918-facebook-page-preview-card.md](./20261211-0918-facebook-page-preview-card.md) | `F-021` (Facebook page preview thumbnail card) | 2026-12-11 | Complete |
 | [20261211-0059-fix-f020-gate-test-isolation.md](./20261211-0059-fix-f020-gate-test-isolation.md) | `F-020` (Fix F-020 gate unit test isolation) | 2026-12-11 | Complete |

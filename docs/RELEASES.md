@@ -1,9 +1,13 @@
-**App version:** 1.0.0  
+**App version:** 1.0.1  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 1.0.1 notes
+
+- Added clickable browser-framed Facebook page preview thumbnail (`https://www.facebook.com/gooddeedday26/`) above OneMitzvah on the Home page and above the tips section on the Socials page (`F-021`).
 
 ### 1.0.0 notes
 

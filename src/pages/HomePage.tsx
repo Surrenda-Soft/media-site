@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { AustraliaMap } from '../components/AustraliaMap';
+import { FacebookPreviewCard } from '../components/FacebookPreviewCard';
 import {
   ArrowRightIcon,
   CalendarIcon,
@@ -909,8 +910,25 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* FACEBOOK COMMUNITY PREVIEW */}
+      <section className="section section-white" data-testid="home-facebook-section" style={{ paddingTop: '4rem', paddingBottom: '4rem' }}>
+        <div className="container">
+          <div className="section-header" style={{ marginBottom: '2rem' }}>
+            <span className="eyebrow">Community · Facebook</span>
+            <h2>Follow Good Deed Day on Facebook</h2>
+            <p className="section-lead">
+              Stay up to date with community stories, national updates, and shared acts of kindness on the official
+              Good Deed Day Facebook page.
+            </p>
+          </div>
+          <div style={{ maxWidth: 860, margin: '0 auto' }}>
+            <FacebookPreviewCard />
+          </div>
+        </div>
+      </section>
+
       {/* FEATURED INITIATIVE PREVIEW — ONE MITZVAH */}
-      <section className="section section-white" style={{ paddingTop: '4rem', paddingBottom: '4rem' }}>
+      <section className="section section-ivory" style={{ paddingTop: '4rem', paddingBottom: '4rem' }}>
         <div className="container">
           <div className="section-header" style={{ marginBottom: '2rem' }}>
             <span className="eyebrow">Global Movement · onemitzvah.org</span>
