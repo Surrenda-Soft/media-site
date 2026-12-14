@@ -26,6 +26,7 @@ import {
   isSafeDocumentUrl,
   isSafeHttpUrl,
   normalizeHomeMediaPairs,
+  resolveHomeMediaPairsHeading,
   resolveHomeSectionBackgrounds,
 } from '../services/campaignRepository';
 import { isPortraitVideoUrl, isSafeImageSrc, toEmbedVideoUrl } from '../services/mediaUpload';
@@ -153,6 +154,7 @@ export function HomePage() {
     }))
     .filter((item) => Boolean(item.embedUrl || item.pdfUrl));
   const hasHomeMediaPairs = activeHomeMediaPairs.length > 0;
+  const homeMediaPairsHeading = resolveHomeMediaPairsHeading(store.settings.homeMediaPairsHeading);
   const { mediaPairsBg, storyBg, powerBg } = resolveHomeSectionBackgrounds(
     hasHomeMediaPairs,
     store.settings.showStoryVideo
@@ -346,6 +348,9 @@ export function HomePage() {
           style={styles.mediaPairsSection}
         >
           <div className="container" style={activeHomeMediaPairs.length === 3 ? { maxWidth: 1340 } : undefined}>
+            <div className="section-header" style={{ marginBottom: '2rem' }}>
+              <h2 data-testid="home-media-pairs-heading">{homeMediaPairsHeading}</h2>
+            </div>
             <div data-testid="home-media-pairs-row" style={styles.mediaPairsRow}>
               {activeHomeMediaPairs.map((pair) => (
                 <div

@@ -11,7 +11,12 @@ import {
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
 import { getAllLoadedLocations, getLocationById } from '../data/australianLocations';
-import { isSafeHttpUrl, normalizeHomeMediaPairs, normalizeWebsiteUrl } from '../services/campaignRepository';
+import {
+  DEFAULT_HOME_MEDIA_PAIRS_HEADING,
+  isSafeHttpUrl,
+  normalizeHomeMediaPairs,
+  normalizeWebsiteUrl,
+} from '../services/campaignRepository';
 import { getFirebaseConfig } from '../services/firebaseSnapshotAdapter';
 import { isSafeImageSrc, toEmbedVideoUrl, uploadCmsAsset } from '../services/mediaUpload';
 import type {
@@ -867,6 +872,23 @@ export function AdminPage() {
                     landing page between Founding Members and The Good Deed Day Story. When no videos or PDFs are
                     configured, the section is hidden automatically.
                   </p>
+                  <div style={{ ...styles.fieldGroup, marginBottom: '1.25rem' }}>
+                    <label htmlFor="set-media-pairs-heading" style={styles.label}>
+                      Section Heading
+                    </label>
+                    <input
+                      id="set-media-pairs-heading"
+                      type="text"
+                      placeholder={DEFAULT_HOME_MEDIA_PAIRS_HEADING}
+                      value={store.settings.homeMediaPairsHeading ?? DEFAULT_HOME_MEDIA_PAIRS_HEADING}
+                      onChange={(e) => updateSettings({ homeMediaPairsHeading: e.target.value })}
+                      style={styles.input}
+                    />
+                    <span style={styles.helper}>
+                      Displayed above the featured video &amp; PDF sets on the landing page (defaults to &quot;
+                      {DEFAULT_HOME_MEDIA_PAIRS_HEADING}&quot; if left blank).
+                    </span>
+                  </div>
                   <div className="grid-3">
                     {homeMediaPairs.map((pair, idx) => {
                       const pairEmbed = toEmbedVideoUrl(pair.videoUrl);
