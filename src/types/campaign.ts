@@ -156,6 +156,12 @@ export interface ContactEnquiry {
   done?: boolean;
 }
 
+export interface HomeMediaPairItem {
+  videoUrl: string;
+  pdfUrl: string;
+  pdfLabel?: string;
+}
+
 export interface CampaignSettings {
   campaignYear: number;
   campaignDateLabel: string;
@@ -173,6 +179,7 @@ export interface CampaignSettings {
   storyVideoCaption2?: string;
   storyVideoUrl3?: string;
   storyVideoCaption3?: string;
+  homeMediaPairs?: HomeMediaPairItem[];
   showSocialSection: boolean;
   socialLinks: {
     facebook: string;

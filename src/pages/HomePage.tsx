@@ -22,7 +22,12 @@ import {
 } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
-import { isSafeHttpUrl } from '../services/campaignRepository';
+import {
+  isSafeDocumentUrl,
+  isSafeHttpUrl,
+  normalizeHomeMediaPairs,
+  resolveHomeSectionBackgrounds,
+} from '../services/campaignRepository';
 import { isPortraitVideoUrl, isSafeImageSrc, toEmbedVideoUrl } from '../services/mediaUpload';
 
 const CHOICE_PAIRS = [
@@ -139,6 +144,24 @@ export function HomePage() {
   const singleStoryEmbed = singleStoryVideo?.embedUrl ?? null;
   const isSinglePortraitVideo = singleStoryVideo?.isPortrait ?? false;
   const singleStoryCaption = singleStoryVideo?.caption ?? '';
+  const activeHomeMediaPairs = normalizeHomeMediaPairs(store.settings.homeMediaPairs)
+    .map((item, index) => ({
+      index,
+      embedUrl: toEmbedVideoUrl(item.videoUrl),
+      pdfUrl: isSafeDocumentUrl(item.pdfUrl) ? item.pdfUrl.trim() : '',
+      pdfLabel: (item.pdfLabel ?? '').trim() || 'Open PDF Document',
+    }))
+    .filter((item) => Boolean(item.embedUrl || item.pdfUrl));
+  const hasHomeMediaPairs = activeHomeMediaPairs.length > 0;
+  const { mediaPairsBg, storyBg, powerBg } = resolveHomeSectionBackgrounds(
+    hasHomeMediaPairs,
+    store.settings.showStoryVideo
+  );
+  const mediaPairVideoWidth =
+    activeHomeMediaPairs.length >= 3 ? 185 : activeHomeMediaPairs.length === 2 ? 215 : 245;
+  const mediaPairPdfWidth =
+    activeHomeMediaPairs.length >= 3 ? 195 : activeHomeMediaPairs.length === 2 ? 235 : 275;
+  const mediaPairHeight = Math.round((mediaPairVideoWidth * 16) / 9);
   const configuredSocialLinks = (
     [
       { label: 'Facebook', url: store.settings.socialLinks.facebook },
@@ -315,9 +338,82 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* CONFIGURABLE PORTRAIT VIDEO + PDF PAIRS (0..3 horizontal sets; hidden when empty) */}
+      {hasHomeMediaPairs && (
+        <section
+          className={`section ${mediaPairsBg}`}
+          data-testid="home-media-pairs-section"
+          style={styles.mediaPairsSection}
+        >
+          <div className="container" style={activeHomeMediaPairs.length === 3 ? { maxWidth: 1340 } : undefined}>
+            <div data-testid="home-media-pairs-row" style={styles.mediaPairsRow}>
+              {activeHomeMediaPairs.map((pair) => (
+                <div
+                  key={`home-media-pair-${pair.index}`}
+                  data-testid={`home-media-pair-${pair.index}`}
+                  style={styles.mediaPairSet}
+                >
+                  {pair.embedUrl && (
+                    <div
+                      data-testid={`home-media-pair-video-${pair.index}`}
+                      style={{
+                        ...styles.mediaPairVideoFrame,
+                        width: mediaPairVideoWidth,
+                        height: mediaPairHeight,
+                      }}
+                    >
+                      <iframe
+                        src={pair.embedUrl}
+                        title={`Featured Portrait Video ${pair.index + 1}`}
+                        style={styles.videoIframe}
+                        allowFullScreen
+                      />
+                    </div>
+                  )}
+                  {pair.pdfUrl && (
+                    <div
+                      data-testid={`home-media-pair-pdf-${pair.index}`}
+                      style={{
+                        ...styles.mediaPairPdfCard,
+                        width: mediaPairPdfWidth,
+                        height: mediaPairHeight,
+                      }}
+                    >
+                      <iframe
+                        src={
+                          pair.pdfUrl.startsWith('data:')
+                            ? pair.pdfUrl
+                            : `${pair.pdfUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`
+                        }
+                        title={pair.pdfLabel}
+                        style={styles.mediaPairPdfIframe}
+                      />
+                      <div style={styles.mediaPairPdfFooter}>
+                        <a
+                          href={pair.pdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-secondary btn-sm"
+                          style={{ width: '100%', justifyContent: 'center', fontSize: '0.82rem' }}
+                        >
+                          <FileTextIcon size={14} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {pair.pdfLabel}
+                          </span>
+                        </a>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* SECTION 03 — THE GOOD DEED DAY STORY (Hidden until video is available per Spec §7 §03) */}
       {store.settings.showStoryVideo && (
-        <section className="section section-ivory">
+        <section className={`section ${storyBg}`} data-testid="home-story-section">
           <div className={hasTwoStoryVideos ? 'container' : 'container-narrow'} style={{ textAlign: 'center' }}>
             <span className="eyebrow">Campaign Film</span>
             <h2>The Good Deed Day Story</h2>
@@ -421,7 +517,7 @@ export function HomePage() {
       )}
 
       {/* SECTION 04 — THE POWER OF A GOOD DEED */}
-      <section className="section section-ivory">
+      <section className={`section ${powerBg}`} data-testid="home-power-section">
         <div className="container">
           <div className="section-header">
             <span className="eyebrow">The Power of a Good Deed</span>
@@ -1340,5 +1436,55 @@ const styles: Record<string, CSSProperties> = {
     height: 'auto',
     objectFit: 'contain',
     display: 'block',
+  },
+  mediaPairsSection: {
+    paddingTop: '3.25rem',
+    paddingBottom: '3.25rem',
+  },
+  mediaPairsRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'stretch',
+    gap: '1.5rem',
+  },
+  mediaPairSet: {
+    display: 'flex',
+    flexWrap: 'nowrap',
+    alignItems: 'stretch',
+    justifyContent: 'center',
+    gap: '0.75rem',
+    maxWidth: '100%',
+  },
+  mediaPairVideoFrame: {
+    flexShrink: 0,
+    borderRadius: 'var(--radius-lg)',
+    overflow: 'hidden',
+    backgroundColor: 'var(--deep-teal)',
+    boxShadow: 'var(--shadow-card)',
+  },
+  mediaPairPdfCard: {
+    flexShrink: 0,
+    borderRadius: 'var(--radius-lg)',
+    overflow: 'hidden',
+    backgroundColor: 'var(--pure-white)',
+    border: '1px solid var(--border-subtle)',
+    boxShadow: 'var(--shadow-card)',
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  mediaPairPdfIframe: {
+    width: '100%',
+    flex: 1,
+    minHeight: 0,
+    border: 'none',
+    backgroundColor: '#FFFFFF',
+  },
+  mediaPairPdfFooter: {
+    padding: '0.65rem 0.75rem',
+    borderTop: '1px solid var(--border-subtle)',
+    display: 'flex',
+    justifyContent: 'center',
+    backgroundColor: 'var(--pure-white)',
   },
 };
