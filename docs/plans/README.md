@@ -40,4 +40,6 @@ Store durable planning notes for product slices here as markdown files.
 | [20261210-2238-third-homepage-video-and-caption.md](./20261210-2238-third-homepage-video-and-caption.md) | `F-019` (Third homepage video URL & multiline caption) | 2026-12-10 | Complete |
 | [20261210-2305-dev-console-mcp-priority-enforcement.md](./20261210-2305-dev-console-mcp-priority-enforcement.md) | `F-020` (Dev Console MCP Priority #1 enforcement) | 2026-12-10 | Complete |
 | [20261211-0918-facebook-page-preview-card.md](./20261211-0918-facebook-page-preview-card.md) | `F-021` (Facebook page preview thumbnail card) | 2026-12-11 | Complete |
+| [20261214-1635-home-media-pairs-section.md](./20261214-1635-home-media-pairs-section.md) | `F-022` (Homepage portrait video & PDF pairs section) | 2026-12-14 | Complete |
+| [20261214-1658-home-media-pairs-configurable-heading.md](./20261214-1658-home-media-pairs-configurable-heading.md) | `F-023` (Configurable Featured Video & PDF section heading) | 2026-12-14 | Complete |
 | [20261211-0059-fix-f020-gate-test-isolation.md](./20261211-0059-fix-f020-gate-test-isolation.md) | `F-020` (Fix F-020 gate unit test isolation) | 2026-12-11 | Complete |
