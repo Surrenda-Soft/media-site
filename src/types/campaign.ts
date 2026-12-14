@@ -179,6 +179,7 @@ export interface CampaignSettings {
   storyVideoCaption2?: string;
   storyVideoUrl3?: string;
   storyVideoCaption3?: string;
+  homeMediaPairsHeading?: string;
   homeMediaPairs?: HomeMediaPairItem[];
   showSocialSection: boolean;
   socialLinks: {

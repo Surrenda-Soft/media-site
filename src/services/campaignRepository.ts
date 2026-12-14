@@ -75,6 +75,12 @@ export function normalizeHomeMediaPairs(
   return [itemAt(0), itemAt(1), itemAt(2)];
 }
 
+export const DEFAULT_HOME_MEDIA_PAIRS_HEADING = 'Featured Voices & Support Statements';
+
+export function resolveHomeMediaPairsHeading(raw?: string): string {
+  return (raw ?? '').trim() || DEFAULT_HOME_MEDIA_PAIRS_HEADING;
+}
+
 export function resolveHomeSectionBackgrounds(
   hasHomeMediaPairs: boolean,
   showStoryVideo: boolean
@@ -107,6 +113,7 @@ export const DEFAULT_SETTINGS: CampaignSettings = {
   storyVideoCaption2: '',
   storyVideoUrl3: '',
   storyVideoCaption3: '',
+  homeMediaPairsHeading: DEFAULT_HOME_MEDIA_PAIRS_HEADING,
   homeMediaPairs: [
     { videoUrl: '', pdfUrl: '', pdfLabel: '' },
     { videoUrl: '', pdfUrl: '', pdfLabel: '' },

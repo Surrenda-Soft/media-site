@@ -66,6 +66,7 @@ test('HomePage hides Featured Video & PDF Pairs when empty and displays 3 horizo
   const storyHeading = page.getByRole('heading', { name: 'The Good Deed Day Story' });
 
   await expect(mediaSection).toBeVisible();
+  await expect(page.getByTestId('home-media-pairs-heading')).toHaveText('Featured Voices & Support Statements');
   await expect(mediaSection).toHaveClass(/section-ivory/);
   await expect(storySection).toHaveClass(/section-white/);
   await expect(powerSection).toHaveClass(/section-ivory/);
@@ -101,4 +102,13 @@ test('HomePage hides Featured Video & PDF Pairs when empty and displays 3 horizo
     expect(vBox!.x).toBeLessThan(pBox!.x);
     expect(Math.abs(vBox!.y - pBox!.y)).toBeLessThan(10);
   }
+
+  // 4. Update section heading in Admin and verify custom heading renders on HomePage
+  await page.goto('/admin');
+  await page.locator('#set-media-pairs-heading').fill('Community Voices & Letters');
+  await page.getByRole('button', { name: 'Save & Publish changes' }).click();
+  await expect(page.getByText('Published publicSnapshots/site-content.')).toBeVisible();
+
+  await page.goto('/');
+  await expect(page.getByTestId('home-media-pairs-heading')).toHaveText('Community Voices & Letters');
 });

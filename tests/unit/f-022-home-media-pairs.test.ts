@@ -4,9 +4,11 @@ import path from 'node:path';
 import test from 'node:test';
 
 import {
+  DEFAULT_HOME_MEDIA_PAIRS_HEADING,
   DEFAULT_SETTINGS,
   isSafeDocumentUrl,
   normalizeHomeMediaPairs,
+  resolveHomeMediaPairsHeading,
   resolveHomeSectionBackgrounds,
 } from '../../src/services/campaignRepository.ts';
 
@@ -84,7 +86,19 @@ test('HomePage places home-media-pairs-section between Founding Members and The 
 test('AdminPage renders configuration inputs for all 3 Featured Video & PDF sets', () => {
   const adminSource = fs.readFileSync(path.join(ROOT_DIR, 'src', 'pages', 'AdminPage.tsx'), 'utf8');
   assert.ok(adminSource.includes('Homepage Featured Video & PDF Sets'));
+  assert.ok(adminSource.includes('set-media-pairs-heading'));
   assert.ok(adminSource.includes('set-media-pair-video-${idx}'));
   assert.ok(adminSource.includes('set-media-pair-pdf-${idx}'));
   assert.ok(adminSource.includes('set-media-pair-label-${idx}'));
+});
+
+test('resolveHomeMediaPairsHeading defaults to Featured Voices & Support Statements and trims custom values', () => {
+  assert.equal(DEFAULT_HOME_MEDIA_PAIRS_HEADING, 'Featured Voices & Support Statements');
+  assert.equal(DEFAULT_SETTINGS.homeMediaPairsHeading, 'Featured Voices & Support Statements');
+  assert.equal(resolveHomeMediaPairsHeading(undefined), 'Featured Voices & Support Statements');
+  assert.equal(resolveHomeMediaPairsHeading('   '), 'Featured Voices & Support Statements');
+  assert.equal(resolveHomeMediaPairsHeading('  Community Voices & Letters  '), 'Community Voices & Letters');
+
+  const homeSource = fs.readFileSync(path.join(ROOT_DIR, 'src', 'pages', 'HomePage.tsx'), 'utf8');
+  assert.ok(homeSource.includes('data-testid="home-media-pairs-heading"'));
 });
