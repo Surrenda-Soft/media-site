@@ -1,9 +1,13 @@
-**App version:** 1.0.1  
+**App version:** 1.0.2  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 1.0.2 notes
+
+- Added configurable `0`–`3` horizontal portrait video and PDF document pairs section on the landing page between Founding Members and The Good Deed Day Story, with automatic hiding when empty and dynamic alternating section backgrounds (`F-022`).
 
 ### 1.0.1 notes
 
