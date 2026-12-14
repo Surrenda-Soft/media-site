@@ -8,6 +8,7 @@ import type {
   EnquiryCategory,
   GoodDeedCategory,
   GoodDeedSubmission,
+  HomeMediaPairItem,
   LocalityAggregate,
   MediaCoverageItem,
   MediaRelease,
@@ -49,6 +50,46 @@ export function normalizeWebsiteUrl(raw: string): string | null {
   }
 }
 
+export function isSafeDocumentUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('data:application/pdf;base64,')) return true;
+  if (trimmed.startsWith('/')) {
+    return !trimmed.startsWith('//') && !trimmed.includes('..');
+  }
+  return isSafeHttpUrl(trimmed);
+}
+
+export function normalizeHomeMediaPairs(
+  pairs?: HomeMediaPairItem[]
+): [HomeMediaPairItem, HomeMediaPairItem, HomeMediaPairItem] {
+  const safeList = Array.isArray(pairs) ? pairs : [];
+  const itemAt = (idx: number): HomeMediaPairItem => {
+    const raw = safeList[idx];
+    return {
+      videoUrl: typeof raw?.videoUrl === 'string' ? raw.videoUrl : '',
+      pdfUrl: typeof raw?.pdfUrl === 'string' ? raw.pdfUrl : '',
+      pdfLabel: typeof raw?.pdfLabel === 'string' ? raw.pdfLabel : '',
+    };
+  };
+  return [itemAt(0), itemAt(1), itemAt(2)];
+}
+
+export function resolveHomeSectionBackgrounds(
+  hasHomeMediaPairs: boolean,
+  showStoryVideo: boolean
+): {
+  mediaPairsBg: 'section-ivory';
+  storyBg: 'section-white' | 'section-ivory';
+  powerBg: 'section-white' | 'section-ivory';
+} {
+  return {
+    mediaPairsBg: 'section-ivory',
+    storyBg: hasHomeMediaPairs ? 'section-white' : 'section-ivory',
+    powerBg: hasHomeMediaPairs !== showStoryVideo ? 'section-white' : 'section-ivory',
+  };
+}
+
 export const DEFAULT_SETTINGS: CampaignSettings = {
   campaignYear: 2026,
   campaignDateLabel: '14 December',
@@ -66,6 +107,11 @@ export const DEFAULT_SETTINGS: CampaignSettings = {
   storyVideoCaption2: '',
   storyVideoUrl3: '',
   storyVideoCaption3: '',
+  homeMediaPairs: [
+    { videoUrl: '', pdfUrl: '', pdfLabel: '' },
+    { videoUrl: '', pdfUrl: '', pdfLabel: '' },
+    { videoUrl: '', pdfUrl: '', pdfLabel: '' },
+  ],
   showSocialSection: false, // Hidden until official social accounts are configured (Spec §7 §13)
   socialLinks: {
     facebook: '',

@@ -11,10 +11,16 @@ import {
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
 import { getAllLoadedLocations, getLocationById } from '../data/australianLocations';
-import { isSafeHttpUrl, normalizeWebsiteUrl } from '../services/campaignRepository';
+import { isSafeHttpUrl, normalizeHomeMediaPairs, normalizeWebsiteUrl } from '../services/campaignRepository';
 import { getFirebaseConfig } from '../services/firebaseSnapshotAdapter';
 import { isSafeImageSrc, toEmbedVideoUrl, uploadCmsAsset } from '../services/mediaUpload';
-import type { CampaignResource, MediaCoverageItem, ModerationStatus, PublicationStatus } from '../types/campaign';
+import type {
+  CampaignResource,
+  HomeMediaPairItem,
+  MediaCoverageItem,
+  ModerationStatus,
+  PublicationStatus,
+} from '../types/campaign';
 
 type AdminTab = 'settings' | 'supporters' | 'media' | 'resources' | 'deeds' | 'enquiries';
 
@@ -179,6 +185,7 @@ export function AdminPage() {
   const [resFilename, setResFilename] = useState('');
   const [resStatus, setResStatus] = useState<PublicationStatus>('published');
   const [resUploading, setResUploading] = useState(false);
+  const [mediaPairUploadingIdx, setMediaPairUploadingIdx] = useState<number | null>(null);
 
   const isFirebaseConfigured = Boolean(getFirebaseConfig());
 
@@ -504,6 +511,28 @@ export function AdminPage() {
   const embedPreview = toEmbedVideoUrl(store.settings.storyVideoUrl);
   const embedPreview2 = toEmbedVideoUrl(store.settings.storyVideoUrl2 ?? '');
   const embedPreview3 = toEmbedVideoUrl(store.settings.storyVideoUrl3 ?? '');
+  const homeMediaPairs = normalizeHomeMediaPairs(store.settings.homeMediaPairs);
+
+  const updateMediaPair = (index: number, patch: Partial<HomeMediaPairItem>) => {
+    const nextPairs = normalizeHomeMediaPairs(store.settings.homeMediaPairs);
+    nextPairs[index] = { ...nextPairs[index], ...patch };
+    updateSettings({ homeMediaPairs: nextPairs });
+  };
+
+  const handleMediaPairPdfUpload = async (index: number, file: File | null) => {
+    if (!file) return;
+    setMediaPairUploadingIdx(index);
+    const result = await uploadCmsAsset(file, 'resources', adminSession);
+    setMediaPairUploadingIdx(null);
+    if (!result.ok) {
+      notify(result.error, 'error');
+      return;
+    }
+    const existingLabel = (homeMediaPairs[index]?.pdfLabel ?? '').trim();
+    const derivedLabel = existingLabel || file.name.replace(/\.pdf$/i, '');
+    updateMediaPair(index, { pdfUrl: result.url, pdfLabel: derivedLabel });
+    notify(`Uploaded PDF for Featured Set ${index + 1}. Click "Save & Publish changes" to publish live.`);
+  };
 
   return (
     <div className="admin-console">
@@ -825,6 +854,114 @@ export function AdminPage() {
                         ))}
                       </div>
                     </div>
+                  </div>
+                </div>
+
+                <div className="card">
+                  <h3 style={styles.cardIconTitle}>
+                    <UploadIcon size={18} />
+                    Homepage Featured Video & PDF Sets
+                  </h3>
+                  <p style={{ fontSize: '0.92rem', color: 'var(--slate-teal)', marginTop: 0 }}>
+                    Configure 0 to 3 sets. Each set displays a portrait video and PDF document side by side on the
+                    landing page between Founding Members and The Good Deed Day Story. When no videos or PDFs are
+                    configured, the section is hidden automatically.
+                  </p>
+                  <div className="grid-3">
+                    {homeMediaPairs.map((pair, idx) => {
+                      const pairEmbed = toEmbedVideoUrl(pair.videoUrl);
+                      const isUploading = mediaPairUploadingIdx === idx;
+                      return (
+                        <div
+                          key={`media-pair-${idx}`}
+                          style={{
+                            padding: '1rem',
+                            backgroundColor: 'var(--warm-ivory)',
+                            borderRadius: 'var(--radius-md)',
+                            border: '1px solid var(--border-subtle)',
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
+                            <strong style={{ color: 'var(--deep-teal)' }}>Set {idx + 1} (Optional)</strong>
+                            {(pair.videoUrl.trim() || pair.pdfUrl.trim() || (pair.pdfLabel ?? '').trim()) && (
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => updateMediaPair(idx, { videoUrl: '', pdfUrl: '', pdfLabel: '' })}
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                          <div style={styles.formStack}>
+                            <div style={styles.fieldGroup}>
+                              <label htmlFor={`set-media-pair-video-${idx}`} style={styles.label}>
+                                Portrait Video URL
+                              </label>
+                              <input
+                                id={`set-media-pair-video-${idx}`}
+                                type="url"
+                                placeholder="https://www.youtube.com/shorts/..."
+                                value={pair.videoUrl}
+                                onChange={(e) => updateMediaPair(idx, { videoUrl: e.target.value })}
+                                style={styles.input}
+                              />
+                              <span style={styles.helper}>
+                                {pair.videoUrl.trim()
+                                  ? pairEmbed
+                                    ? `Valid embed: ${pairEmbed}`
+                                    : 'Enter a valid YouTube Shorts/video or Vimeo URL.'
+                                  : 'Optional YouTube Shorts or Vimeo portrait video.'}
+                              </span>
+                            </div>
+
+                            <div style={styles.fieldGroup}>
+                              <label htmlFor={`set-media-pair-pdf-${idx}`} style={styles.label}>
+                                PDF Document URL
+                              </label>
+                              <input
+                                id={`set-media-pair-pdf-${idx}`}
+                                type="text"
+                                placeholder="/documents/... or https://..."
+                                value={pair.pdfUrl}
+                                onChange={(e) => updateMediaPair(idx, { pdfUrl: e.target.value })}
+                                style={styles.input}
+                              />
+                              <label style={{ ...styles.helper, display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.35rem', cursor: 'pointer' }}>
+                                <span className="btn btn-secondary btn-sm">
+                                  {isUploading ? 'Uploading...' : 'Upload PDF'}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="application/pdf"
+                                  disabled={isUploading}
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0] ?? null;
+                                    void handleMediaPairPdfUpload(idx, file);
+                                    e.target.value = '';
+                                  }}
+                                  style={{ display: 'none' }}
+                                />
+                              </label>
+                            </div>
+
+                            <div style={styles.fieldGroup}>
+                              <label htmlFor={`set-media-pair-label-${idx}`} style={styles.label}>
+                                PDF Button Label (optional)
+                              </label>
+                              <input
+                                id={`set-media-pair-label-${idx}`}
+                                type="text"
+                                placeholder="Open PDF Document"
+                                value={pair.pdfLabel ?? ''}
+                                onChange={(e) => updateMediaPair(idx, { pdfLabel: e.target.value })}
+                                style={styles.input}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 
