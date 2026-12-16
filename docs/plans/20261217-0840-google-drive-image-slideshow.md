@@ -1,7 +1,7 @@
 ---
 name: google-drive-image-slideshow
 overview: Add a cyclic 3-second right-to-left homepage image slideshow synced from Google Drive ("Good Deed Day Media") via Cloud Functions to Firebase Storage with layered download deterrence and full unit, integration, and UAT coverage.
-status: in_progress
+status: completed
 approvedAt: "2026-12-17T08:40:00+11:00"
 branch: feat/f024-google-drive-image-slideshow
 shipped: none
@@ -12,19 +12,19 @@ bugs: []
 todos:
   - id: backend-drive-sync
     content: Implement functions/driveSlideshowSync.js, scheduled & HTTPS triggers in functions/index.js, storage.rules slideshow allowlist, and backend unit/integ tests
-    status: pending
+    status: completed
   - id: frontend-slideshow-ui
     content: Implement SlideshowImageItem/CampaignSettings, MediaSlideshowSection.tsx, HomePage.tsx & AdminPage.tsx wiring, and unit/UAT tests
-    status: pending
+    status: completed
   - id: integrate-and-verify
     content: Merge swarm branches, update deploy.yml syntax check, and run full test pyramid
-    status: pending
+    status: completed
 isProject: false
 ---
 
 # Feature Plan: Google Drive Cyclic Image Slideshow (F-024)
 
-- **Status:** In Progress
+- **Status:** Complete
 - **Date:** 2026-12-17
 - **Feature:** `F-024`
 
