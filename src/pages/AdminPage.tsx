@@ -13,8 +13,11 @@ import { useRouter } from '../router';
 import { getAllLoadedLocations, getLocationById } from '../data/australianLocations';
 import {
   DEFAULT_HOME_MEDIA_PAIRS_HEADING,
+  DEFAULT_HOME_SLIDESHOW_FOLDER_NAME,
+  DEFAULT_HOME_SLIDESHOW_HEADING,
   isSafeHttpUrl,
   normalizeHomeMediaPairs,
+  normalizeHomeSlideshowImages,
   normalizeWebsiteUrl,
 } from '../services/campaignRepository';
 import { getFirebaseConfig } from '../services/firebaseSnapshotAdapter';
@@ -191,6 +194,9 @@ export function AdminPage() {
   const [resStatus, setResStatus] = useState<PublicationStatus>('published');
   const [resUploading, setResUploading] = useState(false);
   const [mediaPairUploadingIdx, setMediaPairUploadingIdx] = useState<number | null>(null);
+  const [slideshowSyncing, setSlideshowSyncing] = useState(false);
+  const [newSlideUrl, setNewSlideUrl] = useState('');
+  const [newSlideAlt, setNewSlideAlt] = useState('');
 
   const isFirebaseConfigured = Boolean(getFirebaseConfig());
 
@@ -517,6 +523,71 @@ export function AdminPage() {
   const embedPreview2 = toEmbedVideoUrl(store.settings.storyVideoUrl2 ?? '');
   const embedPreview3 = toEmbedVideoUrl(store.settings.storyVideoUrl3 ?? '');
   const homeMediaPairs = normalizeHomeMediaPairs(store.settings.homeMediaPairs);
+  const homeSlideshowImages = normalizeHomeSlideshowImages(store.settings.homeSlideshowImages);
+
+  const handleSyncSlideshowNow = async () => {
+    const firebaseCfg = getFirebaseConfig();
+    if (!firebaseCfg || adminSession?.mode !== 'firebase' || !adminSession.idToken) {
+      notify('Live Google Drive sync requires Firebase Admin authentication. Use the slide editor below for local previews.', 'error');
+      return;
+    }
+    setSlideshowSyncing(true);
+    try {
+      const endpoint = `https://australia-southeast1-${firebaseCfg.projectId}.cloudfunctions.net/syncDriveSlideshowNow`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminSession.idToken}`,
+        },
+        body: JSON.stringify({
+          folderId: store.settings.homeSlideshowDriveFolderId ?? '',
+          folderName: store.settings.homeSlideshowDriveFolderName ?? DEFAULT_HOME_SLIDESHOW_FOLDER_NAME,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        folderId?: string;
+        syncedAt?: string;
+        slides?: typeof homeSlideshowImages;
+        count?: number;
+      };
+      if (!res.ok || !data.ok) {
+        notify(data.error || `Drive sync failed (${res.status}).`, 'error');
+        return;
+      }
+      updateSettings({
+        homeSlideshowDriveFolderId: data.folderId ?? store.settings.homeSlideshowDriveFolderId,
+        homeSlideshowImages: Array.isArray(data.slides) ? data.slides : homeSlideshowImages,
+        homeSlideshowSyncedAt: data.syncedAt ?? new Date().toISOString(),
+      });
+      notify(`Synced ${data.count ?? 0} slideshow image(s) from Google Drive.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to sync Google Drive slideshow.', 'error');
+    } finally {
+      setSlideshowSyncing(false);
+    }
+  };
+
+  const handleAddManualSlide = () => {
+    if (!isSafeImageSrc(newSlideUrl)) {
+      notify('Enter a valid image URL (https://..., /images/..., or data:image/...).', 'error');
+      return;
+    }
+    const nextSlides = [
+      ...homeSlideshowImages,
+      {
+        id: `manual-${homeSlideshowImages.length + 1}-${encodeURIComponent(newSlideUrl.trim()).slice(-12)}`,
+        url: newSlideUrl.trim(),
+        alt: newSlideAlt.trim() || 'Good Deed Day community photo',
+        order: homeSlideshowImages.length,
+      },
+    ];
+    updateSettings({ homeSlideshowImages: nextSlides });
+    setNewSlideUrl('');
+    setNewSlideAlt('');
+  };
 
   const updateMediaPair = (index: number, patch: Partial<HomeMediaPairItem>) => {
     const nextPairs = normalizeHomeMediaPairs(store.settings.homeMediaPairs);
@@ -984,6 +1055,171 @@ export function AdminPage() {
                         </div>
                       );
                     })}
+                  </div>
+                </div>
+
+                <div className="card">
+                  <h3 style={styles.cardIconTitle}>
+                    <SettingsIcon size={18} />
+                    Homepage Photo Slideshow (Google Drive)
+                  </h3>
+                  <p style={{ fontSize: '0.92rem', color: 'var(--slate-teal)', marginTop: 0 }}>
+                    Cyclic 3-second right-to-left slideshow positioned above OneMitzvah on the landing page, synced from
+                    your private Google Drive folder (<code>Good Deed Day Media</code>) via Firebase Storage.
+                  </p>
+
+                  <div style={styles.formStack}>
+                    <label style={styles.toggleRow}>
+                      <input
+                        id="set-slideshow-enabled"
+                        type="checkbox"
+                        checked={Boolean(store.settings.showHomeSlideshow)}
+                        onChange={(e) => updateSettings({ showHomeSlideshow: e.target.checked })}
+                      />
+                      <span>Show Homepage Photo Slideshow above OneMitzvah</span>
+                    </label>
+
+                    <label style={styles.toggleRow}>
+                      <input
+                        id="set-slideshow-prevent-download"
+                        type="checkbox"
+                        checked={store.settings.homeSlideshowPreventDownload !== false}
+                        onChange={(e) => updateSettings({ homeSlideshowPreventDownload: e.target.checked })}
+                      />
+                      <span>Enable download deterrence (block right-click, drag, long-press &amp; add shield overlay)</span>
+                    </label>
+
+                    <div className="grid-2">
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="set-slideshow-heading" style={styles.label}>
+                          Section Heading
+                        </label>
+                        <input
+                          id="set-slideshow-heading"
+                          type="text"
+                          placeholder={DEFAULT_HOME_SLIDESHOW_HEADING}
+                          value={store.settings.homeSlideshowHeading ?? DEFAULT_HOME_SLIDESHOW_HEADING}
+                          onChange={(e) => updateSettings({ homeSlideshowHeading: e.target.value })}
+                          style={styles.input}
+                        />
+                      </div>
+
+                      <div style={styles.fieldGroup}>
+                        <label htmlFor="set-slideshow-folder-name" style={styles.label}>
+                          Google Drive Folder Name
+                        </label>
+                        <input
+                          id="set-slideshow-folder-name"
+                          type="text"
+                          placeholder={DEFAULT_HOME_SLIDESHOW_FOLDER_NAME}
+                          value={store.settings.homeSlideshowDriveFolderName ?? DEFAULT_HOME_SLIDESHOW_FOLDER_NAME}
+                          onChange={(e) => updateSettings({ homeSlideshowDriveFolderName: e.target.value })}
+                          style={styles.input}
+                        />
+                      </div>
+                    </div>
+
+                    <div style={styles.fieldGroup}>
+                      <label htmlFor="set-slideshow-folder-id" style={styles.label}>
+                        Google Drive Folder ID (optional — auto-resolved by name if blank)
+                      </label>
+                      <input
+                        id="set-slideshow-folder-id"
+                        type="text"
+                        placeholder="e.g. 1AbC..."
+                        value={store.settings.homeSlideshowDriveFolderId ?? ''}
+                        onChange={(e) => updateSettings({ homeSlideshowDriveFolderId: e.target.value })}
+                        style={styles.input}
+                      />
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem' }}>
+                      <button
+                        type="button"
+                        disabled={slideshowSyncing}
+                        onClick={handleSyncSlideshowNow}
+                        className="btn btn-primary btn-sm"
+                      >
+                        {slideshowSyncing ? 'Syncing from Google Drive...' : 'Sync from Google Drive Now'}
+                      </button>
+                      <span style={styles.helper}>
+                        {homeSlideshowImages.length} slide(s) configured
+                        {store.settings.homeSlideshowSyncedAt
+                          ? ` · Last synced: ${store.settings.homeSlideshowSyncedAt}`
+                          : ''}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        padding: '1rem',
+                        backgroundColor: 'var(--warm-ivory)',
+                        borderRadius: 'var(--radius-md)',
+                        border: '1px solid var(--border-subtle)',
+                      }}
+                    >
+                      <strong style={{ display: 'block', marginBottom: '0.6rem', color: 'var(--deep-teal)' }}>
+                        Slideshow Images ({homeSlideshowImages.length})
+                      </strong>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                        <input
+                          id="set-slideshow-new-url"
+                          type="text"
+                          placeholder="/images/... or https://..."
+                          value={newSlideUrl}
+                          onChange={(e) => setNewSlideUrl(e.target.value)}
+                          style={{ ...styles.input, flex: '2 1 220px' }}
+                        />
+                        <input
+                          id="set-slideshow-new-alt"
+                          type="text"
+                          placeholder="Alt description (optional)"
+                          value={newSlideAlt}
+                          onChange={(e) => setNewSlideAlt(e.target.value)}
+                          style={{ ...styles.input, flex: '1 1 160px' }}
+                        />
+                        <button type="button" onClick={handleAddManualSlide} className="btn btn-secondary btn-sm">
+                          <PlusIcon size={14} />
+                          Add Slide
+                        </button>
+                      </div>
+                      {homeSlideshowImages.length > 0 && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                          {homeSlideshowImages.map((slide, idx) => (
+                            <div
+                              key={slide.id}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '0.5rem',
+                                fontSize: '0.86rem',
+                                backgroundColor: '#FFFFFF',
+                                padding: '0.4rem 0.65rem',
+                                borderRadius: 'var(--radius-sm)',
+                                border: '1px solid var(--border-subtle)',
+                              }}
+                            >
+                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {idx + 1}. {slide.alt} ({slide.url})
+                              </span>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() =>
+                                  updateSettings({
+                                    homeSlideshowImages: homeSlideshowImages.filter((s) => s.id !== slide.id),
+                                  })
+                                }
+                              >
+                                <TrashIcon size={13} />
+                                Remove
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 

@@ -15,6 +15,7 @@ import type {
   ModerationStatus,
   NationalStats,
   PublicationStatus,
+  SlideshowImageItem,
   StatementOfSupport,
   SupportingOrganisation,
 } from '../types/campaign';
@@ -76,9 +77,39 @@ export function normalizeHomeMediaPairs(
 }
 
 export const DEFAULT_HOME_MEDIA_PAIRS_HEADING = 'Featured Voices & Support Statements';
+export const DEFAULT_HOME_SLIDESHOW_HEADING = 'Good Deed Day in Pictures';
+export const DEFAULT_HOME_SLIDESHOW_INTERVAL_MS = 3000;
+export const DEFAULT_HOME_SLIDESHOW_FOLDER_NAME = 'Good Deed Day - Media';
+export const DEFAULT_HOME_SLIDESHOW_FOLDER_ID = '10uzi4M0Q40ySOuqgr0JxVSCbV6DrJEov';
 
 export function resolveHomeMediaPairsHeading(raw?: string): string {
   return (raw ?? '').trim() || DEFAULT_HOME_MEDIA_PAIRS_HEADING;
+}
+
+export function resolveHomeSlideshowHeading(raw?: string): string {
+  return (raw ?? '').trim() || DEFAULT_HOME_SLIDESHOW_HEADING;
+}
+
+export function normalizeHomeSlideshowImages(images?: SlideshowImageItem[]): SlideshowImageItem[] {
+  if (!Array.isArray(images)) return [];
+  return images
+    .filter((item): item is SlideshowImageItem => Boolean(item && typeof item.url === 'string' && isSafeImageSrc(item.url)))
+    .map((item, idx) => ({
+      id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `slide-${idx}`,
+      url: item.url.trim(),
+      alt: typeof item.alt === 'string' && item.alt.trim() ? item.alt.trim() : 'Good Deed Day community photo',
+      order: typeof item.order === 'number' && Number.isFinite(item.order) ? item.order : idx,
+    }))
+    .sort((a, b) => a.order - b.order);
+}
+
+export function nextSlideshowIndex(current: number, total: number): number {
+  if (total <= 1) return 0;
+  return (current + 1) % total;
+}
+
+export function resolveOneMitzvahSectionBg(hasHomeSlideshow: boolean): 'section-white' | 'section-ivory' {
+  return hasHomeSlideshow ? 'section-white' : 'section-ivory';
 }
 
 export function resolveHomeSectionBackgrounds(
@@ -119,6 +150,14 @@ export const DEFAULT_SETTINGS: CampaignSettings = {
     { videoUrl: '', pdfUrl: '', pdfLabel: '' },
     { videoUrl: '', pdfUrl: '', pdfLabel: '' },
   ],
+  showHomeSlideshow: false,
+  homeSlideshowHeading: DEFAULT_HOME_SLIDESHOW_HEADING,
+  homeSlideshowIntervalMs: DEFAULT_HOME_SLIDESHOW_INTERVAL_MS,
+  homeSlideshowPreventDownload: true,
+  homeSlideshowDriveFolderName: DEFAULT_HOME_SLIDESHOW_FOLDER_NAME,
+  homeSlideshowDriveFolderId: DEFAULT_HOME_SLIDESHOW_FOLDER_ID,
+  homeSlideshowImages: [],
+  homeSlideshowSyncedAt: '',
   showSocialSection: false, // Hidden until official social accounts are configured (Spec §7 §13)
   socialLinks: {
     facebook: '',

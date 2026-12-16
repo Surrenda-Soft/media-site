@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { AustraliaMap } from '../components/AustraliaMap';
 import { FacebookPreviewCard } from '../components/FacebookPreviewCard';
+import { MediaSlideshowSection } from '../components/MediaSlideshowSection';
 import {
   ArrowRightIcon,
   CalendarIcon,
@@ -26,8 +27,11 @@ import {
   isSafeDocumentUrl,
   isSafeHttpUrl,
   normalizeHomeMediaPairs,
+  normalizeHomeSlideshowImages,
   resolveHomeMediaPairsHeading,
   resolveHomeSectionBackgrounds,
+  resolveHomeSlideshowHeading,
+  resolveOneMitzvahSectionBg,
 } from '../services/campaignRepository';
 import { isPortraitVideoUrl, isSafeImageSrc, toEmbedVideoUrl } from '../services/mediaUpload';
 
@@ -155,6 +159,10 @@ export function HomePage() {
     .filter((item) => Boolean(item.embedUrl || item.pdfUrl));
   const hasHomeMediaPairs = activeHomeMediaPairs.length > 0;
   const homeMediaPairsHeading = resolveHomeMediaPairsHeading(store.settings.homeMediaPairsHeading);
+  const activeSlideshowImages = normalizeHomeSlideshowImages(store.settings.homeSlideshowImages);
+  const hasHomeSlideshow = Boolean(store.settings.showHomeSlideshow && activeSlideshowImages.length > 0);
+  const homeSlideshowHeading = resolveHomeSlideshowHeading(store.settings.homeSlideshowHeading);
+  const oneMitzvahBg = resolveOneMitzvahSectionBg(hasHomeSlideshow);
   const { mediaPairsBg, storyBg, powerBg } = resolveHomeSectionBackgrounds(
     hasHomeMediaPairs,
     store.settings.showStoryVideo
@@ -1028,8 +1036,22 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* GOOGLE DRIVE IMAGE SLIDESHOW (Hidden until enabled & synced) */}
+      {hasHomeSlideshow && (
+        <MediaSlideshowSection
+          heading={homeSlideshowHeading}
+          images={activeSlideshowImages}
+          intervalMs={store.settings.homeSlideshowIntervalMs}
+          preventDownload={store.settings.homeSlideshowPreventDownload !== false}
+        />
+      )}
+
       {/* FEATURED INITIATIVE PREVIEW — ONE MITZVAH */}
-      <section className="section section-ivory" style={{ paddingTop: '4rem', paddingBottom: '4rem' }}>
+      <section
+        className={`section ${oneMitzvahBg}`}
+        data-testid="home-onemitzvah-section"
+        style={{ paddingTop: '4rem', paddingBottom: '4rem' }}
+      >
         <div className="container">
           <div className="section-header" style={{ marginBottom: '2rem' }}>
             <span className="eyebrow">Global Movement · onemitzvah.org</span>

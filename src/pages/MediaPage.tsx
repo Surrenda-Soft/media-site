@@ -9,6 +9,7 @@ import {
   ShareIcon,
   VideoIcon,
 } from '../components/Icons';
+import { MediaSlideshowSection } from '../components/MediaSlideshowSection';
 import { useCampaign } from '../context/CampaignContext';
 import { useRouter } from '../router';
 import { trackEvent } from '../services/analytics';
@@ -16,6 +17,8 @@ import {
   getVisibleMediaCoverage,
   getVisibleMediaReleases,
   isSafeHttpUrl,
+  normalizeHomeSlideshowImages,
+  resolveHomeSlideshowHeading,
 } from '../services/campaignRepository';
 import { getVideoThumbnailUrl } from '../services/mediaUpload';
 import type { MediaRelease } from '../types/campaign';
@@ -27,6 +30,9 @@ export function MediaPage() {
   const [coverageFilter, setCoverageFilter] = useState<string>('All');
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
+  const activeSlideshowImages = normalizeHomeSlideshowImages(store.settings.homeSlideshowImages);
+  const hasSlideshow = Boolean(store.settings.showHomeSlideshow && activeSlideshowImages.length > 0);
+  const slideshowHeading = resolveHomeSlideshowHeading(store.settings.homeSlideshowHeading);
 
   useEffect(() => {
     if (!activeRelease) return;
@@ -319,6 +325,17 @@ export function MediaPage() {
           </div>
         </div>
       </section>
+
+      {hasSlideshow && (
+        <MediaSlideshowSection
+          heading={slideshowHeading}
+          images={activeSlideshowImages}
+          intervalMs={store.settings.homeSlideshowIntervalMs}
+          preventDownload={store.settings.homeSlideshowPreventDownload !== false}
+          sectionClassName="section-white"
+          sectionTestId="media-slideshow-section"
+        />
+      )}
 
       {/* Full Media Release Modal */}
       {activeRelease && (

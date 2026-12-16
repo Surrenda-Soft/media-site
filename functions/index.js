@@ -1,8 +1,16 @@
 import crypto from 'node:crypto';
-import { initializeApp } from 'firebase-admin/app';
+import { getApp, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { onRequest } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import {
+  DEFAULT_DRIVE_FOLDER_ID,
+  DEFAULT_DRIVE_FOLDER_NAME,
+  syncDriveSlideshowImages,
+} from './driveSlideshowSync.js';
 import { escapeHtml, getAdminAreaUrl, sendEnquiryEmails } from './enquiryMailer.js';
 import { containsProfanity } from './profanityFilter.js';
 
@@ -536,3 +544,174 @@ export const approveSubmission = onRequest({ region: 'australia-southeast1' }, a
     res.status(500).send(renderApprovalHtml('Approval Failed', '<p>An unexpected error occurred while publishing.</p>'));
   }
 });
+
+const SLIDESHOW_SERVICE_ACCOUNT =
+  process.env.GCLOUD_PROJECT === 'good-deed-day-au'
+    ? 'gdd-automation@good-deed-day-au.iam.gserviceaccount.com'
+    : undefined;
+
+async function getGoogleDriveAccessToken() {
+  try {
+    const res = await fetch(
+      'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token?scopes=https://www.googleapis.com/auth/drive.readonly',
+      { headers: { 'Metadata-Flavor': 'Google' } }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.access_token) return data.access_token;
+    }
+  } catch {
+    // Fall through to app credential
+  }
+  const cred = getApp().options.credential;
+  if (cred && typeof cred.getAccessToken === 'function') {
+    const token = await cred.getAccessToken();
+    if (token?.access_token) return token.access_token;
+  }
+  throw new Error('Unable to acquire Google Drive access token from runtime service account.');
+}
+
+async function runDriveSlideshowSync(overrides = {}) {
+  const publicRef = db.doc('publicSnapshots/site-content');
+  const draftsRef = db.doc('campaignSettings/admin-drafts');
+  const [publicSnap, draftsSnap] = await Promise.all([publicRef.get(), draftsRef.get()]);
+  const publicData = publicSnap.exists ? publicSnap.data() || {} : {};
+  const draftsData = draftsSnap.exists ? draftsSnap.data() || {} : {};
+  const currentSettings = { ...(publicData.settings || {}), ...(draftsData.settings || {}) };
+
+  const folderId = String(
+    overrides.folderId ?? currentSettings.homeSlideshowDriveFolderId ?? DEFAULT_DRIVE_FOLDER_ID
+  ).trim();
+  const folderName = String(
+    overrides.folderName ?? currentSettings.homeSlideshowDriveFolderName ?? DEFAULT_DRIVE_FOLDER_NAME
+  ).trim();
+  const existingSlides = Array.isArray(currentSettings.homeSlideshowImages)
+    ? currentSettings.homeSlideshowImages
+    : [];
+
+  const accessToken = await getGoogleDriveAccessToken();
+  const bucket = getStorage().bucket();
+
+  const result = await syncDriveSlideshowImages({
+    accessToken,
+    folderId,
+    folderName,
+    existingSlides,
+    uploadImage: async ({ file, buffer, mimeType }) => {
+      const safeName = String(file.name || 'slide')
+        .toLowerCase()
+        .replace(/[^a-z0-9._-]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'slide';
+      const objectPath = `cms/slideshow/${file.id}-${safeName}`;
+      const downloadToken = crypto.randomUUID();
+      await bucket.file(objectPath).save(buffer, {
+        contentType: mimeType,
+        metadata: {
+          cacheControl: 'public, max-age=86400',
+          metadata: { firebaseStorageDownloadTokens: downloadToken },
+        },
+      });
+      const url = `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(bucket.name)}/o/${encodeURIComponent(objectPath)}?alt=media&token=${encodeURIComponent(downloadToken)}`;
+      return { url };
+    },
+    deleteImage: async (slide) => {
+      try {
+        const match = String(slide?.url || '').match(/\/o\/([^?]+)/);
+        if (match?.[1]) {
+          await bucket.file(decodeURIComponent(match[1])).delete({ ignoreNotFound: true });
+        }
+      } catch (err) {
+        console.warn('Failed to delete old slideshow object:', err?.message || err);
+      }
+    },
+  });
+
+  const hasOrderChange =
+    result.slides.length !== existingSlides.length ||
+    result.slides.some((s, i) => existingSlides[i]?.id !== s.id || existingSlides[i]?.url !== s.url);
+  const changed = result.addedCount > 0 || result.deletedCount > 0 || hasOrderChange;
+
+  if (!overrides.skipWriteIfUnchanged || changed) {
+    const nextSettings = {
+      ...currentSettings,
+      homeSlideshowDriveFolderId: result.folderId,
+      homeSlideshowDriveFolderName: folderName,
+      homeSlideshowImages: result.slides,
+      homeSlideshowSyncedAt: result.syncedAt,
+    };
+
+    await Promise.all([
+      publicRef.set({ ...publicData, settings: nextSettings, updatedAt: result.syncedAt }, { merge: true }),
+      draftsRef.set({ ...draftsData, settings: nextSettings, updatedAt: result.syncedAt }, { merge: true }),
+    ]);
+  }
+
+  return result;
+}
+
+export const syncDriveSlideshowScheduled = onSchedule(
+  {
+    schedule: 'every 60 minutes',
+    region: 'australia-southeast1',
+    ...(SLIDESHOW_SERVICE_ACCOUNT ? { serviceAccount: SLIDESHOW_SERVICE_ACCOUNT } : {}),
+  },
+  async () => {
+    try {
+      const result = await runDriveSlideshowSync({ skipWriteIfUnchanged: true });
+      console.log(
+        `Slideshow sync complete: ${result.slides.length} slides (added=${result.addedCount}, kept=${result.keptCount}, deleted=${result.deletedCount})`
+      );
+    } catch (err) {
+      console.error('Scheduled slideshow sync failed:', err);
+    }
+  }
+);
+
+export const syncDriveSlideshowNow = onRequest(
+  {
+    region: 'australia-southeast1',
+    cors: true,
+    ...(SLIDESHOW_SERVICE_ACCOUNT ? { serviceAccount: SLIDESHOW_SERVICE_ACCOUNT } : {}),
+  },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).json({ ok: false, error: 'Method not allowed' });
+      return;
+    }
+
+    const authHeader = String(req.headers.authorization || '');
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (!match?.[1]) {
+      res.status(401).json({ ok: false, error: 'Missing Authorization Bearer token' });
+      return;
+    }
+
+    try {
+      const decoded = await getAuth().verifyIdToken(match[1]);
+      if (decoded.admin !== true && decoded.editor !== true) {
+        res.status(403).json({ ok: false, error: 'Admin or editor role required' });
+        return;
+      }
+
+      const body = typeof req.body === 'object' && req.body ? req.body : {};
+      const result = await runDriveSlideshowSync({
+        folderId: body.folderId,
+        folderName: body.folderName,
+      });
+
+      res.status(200).json({
+        ok: true,
+        folderId: result.folderId,
+        count: result.slides.length,
+        addedCount: result.addedCount,
+        keptCount: result.keptCount,
+        deletedCount: result.deletedCount,
+        syncedAt: result.syncedAt,
+        slides: result.slides,
+      });
+    } catch (err) {
+      console.error('Manual slideshow sync failed:', err);
+      res.status(500).json({ ok: false, error: err?.message || 'Slideshow sync failed' });
+    }
+  }
+);

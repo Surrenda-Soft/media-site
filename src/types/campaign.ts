@@ -162,6 +162,13 @@ export interface HomeMediaPairItem {
   pdfLabel?: string;
 }
 
+export interface SlideshowImageItem {
+  id: string;
+  url: string;
+  alt?: string;
+  order: number;
+}
+
 export interface CampaignSettings {
   campaignYear: number;
   campaignDateLabel: string;
@@ -181,6 +188,14 @@ export interface CampaignSettings {
   storyVideoCaption3?: string;
   homeMediaPairsHeading?: string;
   homeMediaPairs?: HomeMediaPairItem[];
+  showHomeSlideshow?: boolean;
+  homeSlideshowHeading?: string;
+  homeSlideshowIntervalMs?: number;
+  homeSlideshowPreventDownload?: boolean;
+  homeSlideshowDriveFolderName?: string;
+  homeSlideshowDriveFolderId?: string;
+  homeSlideshowImages?: SlideshowImageItem[];
+  homeSlideshowSyncedAt?: string;
   showSocialSection: boolean;
   socialLinks: {
     facebook: string;
