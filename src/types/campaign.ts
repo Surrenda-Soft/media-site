@@ -169,6 +169,11 @@ export interface SlideshowImageItem {
   order: number;
 }
 
+export interface MediaPageVideoItem {
+  url: string;
+  caption?: string;
+}
+
 export interface CampaignSettings {
   campaignYear: number;
   campaignDateLabel: string;
@@ -196,6 +201,8 @@ export interface CampaignSettings {
   homeSlideshowDriveFolderId?: string;
   homeSlideshowImages?: SlideshowImageItem[];
   homeSlideshowSyncedAt?: string;
+  mediaPageVideosHeading?: string;
+  mediaPageVideos?: MediaPageVideoItem[];
   showSocialSection: boolean;
   socialLinks: {
     facebook: string;
