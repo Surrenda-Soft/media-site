@@ -42,4 +42,5 @@ Store durable planning notes for product slices here as markdown files.
 | [20261211-0918-facebook-page-preview-card.md](./20261211-0918-facebook-page-preview-card.md) | `F-021` (Facebook page preview thumbnail card) | 2026-12-11 | Complete |
 | [20261214-1635-home-media-pairs-section.md](./20261214-1635-home-media-pairs-section.md) | `F-022` (Homepage portrait video & PDF pairs section) | 2026-12-14 | Complete |
 | [20261214-1658-home-media-pairs-configurable-heading.md](./20261214-1658-home-media-pairs-configurable-heading.md) | `F-023` (Configurable Featured Video & PDF section heading) | 2026-12-14 | Complete |
+| [20261217-0840-google-drive-image-slideshow.md](./20261217-0840-google-drive-image-slideshow.md) | `F-024` (Google Drive cyclic image slideshow) | 2026-12-17 | In Progress |
 | [20261211-0059-fix-f020-gate-test-isolation.md](./20261211-0059-fix-f020-gate-test-isolation.md) | `F-020` (Fix F-020 gate unit test isolation) | 2026-12-11 | Complete |
