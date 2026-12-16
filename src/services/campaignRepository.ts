@@ -11,10 +11,12 @@ import type {
   HomeMediaPairItem,
   LocalityAggregate,
   MediaCoverageItem,
+  MediaPageVideoItem,
   MediaRelease,
   ModerationStatus,
   NationalStats,
   PublicationStatus,
+  SlideshowImageItem,
   StatementOfSupport,
   SupportingOrganisation,
 } from '../types/campaign';
@@ -76,9 +78,67 @@ export function normalizeHomeMediaPairs(
 }
 
 export const DEFAULT_HOME_MEDIA_PAIRS_HEADING = 'Featured Voices & Support Statements';
+export const DEFAULT_HOME_SLIDESHOW_HEADING = 'Good Deed Day in Pictures';
+export const DEFAULT_HOME_SLIDESHOW_INTERVAL_MS = 3000;
+export const DEFAULT_HOME_SLIDESHOW_FOLDER_NAME = 'Good Deed Day - Media';
+export const DEFAULT_HOME_SLIDESHOW_FOLDER_ID = '10uzi4M0Q40ySOuqgr0JxVSCbV6DrJEov';
 
 export function resolveHomeMediaPairsHeading(raw?: string): string {
   return (raw ?? '').trim() || DEFAULT_HOME_MEDIA_PAIRS_HEADING;
+}
+
+export function resolveHomeSlideshowHeading(raw?: string): string {
+  return (raw ?? '').trim() || DEFAULT_HOME_SLIDESHOW_HEADING;
+}
+
+export function normalizeHomeSlideshowImages(images?: SlideshowImageItem[]): SlideshowImageItem[] {
+  if (!Array.isArray(images)) return [];
+  return images
+    .filter((item): item is SlideshowImageItem => Boolean(item && typeof item.url === 'string' && isSafeImageSrc(item.url)))
+    .map((item, idx) => ({
+      id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `slide-${idx}`,
+      url: item.url.trim(),
+      alt: typeof item.alt === 'string' && item.alt.trim() ? item.alt.trim() : 'Good Deed Day community photo',
+      order: typeof item.order === 'number' && Number.isFinite(item.order) ? item.order : idx,
+    }))
+    .sort((a, b) => a.order - b.order);
+}
+
+export function nextSlideshowIndex(current: number, total: number): number {
+  if (total <= 1) return 0;
+  return (current + 1) % total;
+}
+
+export function resolveOneMitzvahSectionBg(hasHomeSlideshow: boolean): 'section-white' | 'section-ivory' {
+  return hasHomeSlideshow ? 'section-white' : 'section-ivory';
+}
+
+export const DEFAULT_MEDIA_PAGE_VIDEOS_HEADING = 'Campaign Videos';
+export const MEDIA_PAGE_VIDEO_SLOT_COUNT = 8;
+
+export function resolveMediaPageVideosHeading(raw?: string): string {
+  return (raw ?? '').trim() || DEFAULT_MEDIA_PAGE_VIDEOS_HEADING;
+}
+
+export function normalizeMediaPageVideos(items?: MediaPageVideoItem[]): MediaPageVideoItem[] {
+  const safe = Array.isArray(items) ? items : [];
+  return Array.from({ length: MEDIA_PAGE_VIDEO_SLOT_COUNT }, (_, idx) => {
+    const raw = safe[idx];
+    return {
+      url: typeof raw?.url === 'string' ? raw.url : '',
+      caption: typeof raw?.caption === 'string' ? raw.caption : '',
+    };
+  });
+}
+
+export function resolveMediaPageBottomBgs(hasMediaVideos: boolean): {
+  videosBg: 'section-white';
+  slideshowBg: 'section-ivory' | 'section-white';
+} {
+  return {
+    videosBg: 'section-white',
+    slideshowBg: hasMediaVideos ? 'section-ivory' : 'section-white',
+  };
 }
 
 export function resolveHomeSectionBackgrounds(
@@ -119,6 +179,16 @@ export const DEFAULT_SETTINGS: CampaignSettings = {
     { videoUrl: '', pdfUrl: '', pdfLabel: '' },
     { videoUrl: '', pdfUrl: '', pdfLabel: '' },
   ],
+  showHomeSlideshow: false,
+  homeSlideshowHeading: DEFAULT_HOME_SLIDESHOW_HEADING,
+  homeSlideshowIntervalMs: DEFAULT_HOME_SLIDESHOW_INTERVAL_MS,
+  homeSlideshowPreventDownload: true,
+  homeSlideshowDriveFolderName: DEFAULT_HOME_SLIDESHOW_FOLDER_NAME,
+  homeSlideshowDriveFolderId: DEFAULT_HOME_SLIDESHOW_FOLDER_ID,
+  homeSlideshowImages: [],
+  homeSlideshowSyncedAt: '',
+  mediaPageVideosHeading: DEFAULT_MEDIA_PAGE_VIDEOS_HEADING,
+  mediaPageVideos: Array.from({ length: MEDIA_PAGE_VIDEO_SLOT_COUNT }, () => ({ url: '', caption: '' })),
   showSocialSection: false, // Hidden until official social accounts are configured (Spec §7 §13)
   socialLinks: {
     facebook: '',

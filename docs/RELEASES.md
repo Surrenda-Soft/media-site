@@ -1,9 +1,13 @@
-**App version:** 1.0.2  
+**App version:** 1.0.3  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 1.0.3 notes
+
+- Added configurable 4x2 YouTube/Vimeo videos grid above the photo slideshow on the Media Centre page (`F-025`).
 
 ### 1.0.2 notes
 

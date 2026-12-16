@@ -30,6 +30,12 @@ service firebase.storage {
         && isAllowedCmsAsset();
     }
 
+    // Google Drive slideshow images synced by Cloud Functions service account (read-only public CDN)
+    match /cms/slideshow/{fileName} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // Public supporter intake uploads via /supportus-today-gdday (create-only, images <= 5 MB)
     match /submissions/{folder}/{fileName} {
       allow read: if folder in ['logos', 'photos'];
