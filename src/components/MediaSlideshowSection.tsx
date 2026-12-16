@@ -8,6 +8,8 @@ interface MediaSlideshowSectionProps {
   images: SlideshowImageItem[];
   intervalMs?: number;
   preventDownload?: boolean;
+  sectionClassName?: 'section-ivory' | 'section-white';
+  sectionTestId?: string;
 }
 
 /**
@@ -20,6 +22,8 @@ export function MediaSlideshowSection({
   images,
   intervalMs = DEFAULT_HOME_SLIDESHOW_INTERVAL_MS,
   preventDownload = true,
+  sectionClassName = 'section-ivory',
+  sectionTestId = 'home-slideshow-section',
 }: MediaSlideshowSectionProps) {
   const total = images.length;
   const [trackIndex, setTrackIndex] = useState(0);
@@ -110,8 +114,8 @@ export function MediaSlideshowSection({
 
   return (
     <section
-      className="section section-ivory"
-      data-testid="home-slideshow-section"
+      className={`section ${sectionClassName}`}
+      data-testid={sectionTestId}
       style={{ paddingTop: '4rem', paddingBottom: '4rem' }}
     >
       <div className="container">

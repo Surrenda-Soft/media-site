@@ -1,7 +1,10 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { FacebookPreviewCard } from '../components/FacebookPreviewCard';
 import { DownloadIcon, ShareIcon } from '../components/Icons';
+import { MediaSlideshowSection } from '../components/MediaSlideshowSection';
+import { useCampaign } from '../context/CampaignContext';
 import { trackEvent } from '../services/analytics';
+import { normalizeHomeSlideshowImages, resolveHomeSlideshowHeading } from '../services/campaignRepository';
 import {
   buildSocialShareLinks,
   DEFAULT_SOCIAL_CAPTION,
@@ -17,7 +20,11 @@ const DESIGN_LIST = Object.values(SOCIAL_DESIGNS);
 const FORMAT_LIST = Object.values(SOCIAL_FORMATS);
 
 export function SocialsPage() {
+  const { store } = useCampaign();
   const [designId, setDesignId] = useState<SocialDesignId>('teal');
+  const activeSlideshowImages = normalizeHomeSlideshowImages(store.settings.homeSlideshowImages);
+  const hasSlideshow = Boolean(store.settings.showHomeSlideshow && activeSlideshowImages.length > 0);
+  const slideshowHeading = resolveHomeSlideshowHeading(store.settings.homeSlideshowHeading);
   const [formatId, setFormatId] = useState<SocialFormatId>('square');
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -345,6 +352,17 @@ export function SocialsPage() {
           </div>
         </div>
       </section>
+
+      {hasSlideshow && (
+        <MediaSlideshowSection
+          heading={slideshowHeading}
+          images={activeSlideshowImages}
+          intervalMs={store.settings.homeSlideshowIntervalMs}
+          preventDownload={store.settings.homeSlideshowPreventDownload !== false}
+          sectionClassName="section-ivory"
+          sectionTestId="socials-slideshow-section"
+        />
+      )}
     </div>
   );
 }

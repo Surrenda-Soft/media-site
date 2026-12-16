@@ -65,4 +65,14 @@ test('HomePage places MediaSlideshowSection directly above OneMitzvah and AdminP
   assert.ok(adminSource.includes('Homepage Photo Slideshow (Google Drive)'));
   assert.ok(adminSource.includes('Sync from Google Drive Now'));
   assert.ok(adminSource.includes('set-slideshow-folder-name'));
+
+  const mediaSource = fs.readFileSync(path.join(ROOT_DIR, 'src', 'pages', 'MediaPage.tsx'), 'utf8');
+  const mediaEnqIdx = mediaSource.indexOf('Send Media Enquiry');
+  const mediaSlideshowIdx = mediaSource.indexOf('media-slideshow-section');
+  assert.ok(mediaEnqIdx !== -1 && mediaSlideshowIdx > mediaEnqIdx, 'MediaPage places slideshow after Media Enquiries');
+
+  const socialsSource = fs.readFileSync(path.join(ROOT_DIR, 'src', 'pages', 'SocialsPage.tsx'), 'utf8');
+  const passItOnIdx = socialsSource.indexOf('Pass it on');
+  const socialsSlideshowIdx = socialsSource.indexOf('socials-slideshow-section');
+  assert.ok(passItOnIdx !== -1 && socialsSlideshowIdx > passItOnIdx, 'SocialsPage places slideshow after tips section');
 });

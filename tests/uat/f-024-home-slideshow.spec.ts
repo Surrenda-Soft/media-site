@@ -65,4 +65,25 @@ test('HomePage hides slideshow when empty/disabled and renders cyclic R->L downl
   await expect(track).toHaveAttribute('data-active-index', '0');
   await expect(track).toHaveAttribute('data-active-index', '1', { timeout: 5000 });
   await expect(track).toHaveAttribute('data-active-index', '0', { timeout: 5000 });
+
+  // 4. Verify MediaPage and SocialsPage render the same slideshow as their last section above footer
+  await page.goto('/media');
+  const mediaSlideshow = page.getByTestId('media-slideshow-section');
+  await expect(mediaSlideshow).toBeVisible();
+  await expect(mediaSlideshow).toHaveClass(/section-white/);
+  const mediaEnquiriesBox = await page.getByRole('heading', { name: 'Media Enquiries' }).boundingBox();
+  const mediaSlideshowBox = await mediaSlideshow.boundingBox();
+  const mediaFooterBox = await page.locator('footer').boundingBox();
+  expect(mediaEnquiriesBox!.y).toBeLessThan(mediaSlideshowBox!.y);
+  expect(mediaSlideshowBox!.y).toBeLessThan(mediaFooterBox!.y);
+
+  await page.goto('/socials');
+  const socialsSlideshow = page.getByTestId('socials-slideshow-section');
+  await expect(socialsSlideshow).toBeVisible();
+  await expect(socialsSlideshow).toHaveClass(/section-ivory/);
+  const tipsBox = await page.getByRole('heading', { name: 'Pass it on' }).boundingBox();
+  const socialsSlideshowBox = await socialsSlideshow.boundingBox();
+  const socialsFooterBox = await page.locator('footer').boundingBox();
+  expect(tipsBox!.y).toBeLessThan(socialsSlideshowBox!.y);
+  expect(socialsSlideshowBox!.y).toBeLessThan(socialsFooterBox!.y);
 });
