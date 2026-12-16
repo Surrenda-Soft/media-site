@@ -18,7 +18,7 @@ const ROOT_DIR = process.cwd();
 test('Slideshow defaults and cyclic index math work as specified', () => {
   assert.equal(DEFAULT_HOME_SLIDESHOW_HEADING, 'Good Deed Day in Pictures');
   assert.equal(DEFAULT_HOME_SLIDESHOW_INTERVAL_MS, 3000);
-  assert.equal(DEFAULT_HOME_SLIDESHOW_FOLDER_NAME, 'Good Deed Day Media');
+  assert.equal(DEFAULT_HOME_SLIDESHOW_FOLDER_NAME, 'Good Deed Day - Media');
   assert.equal(DEFAULT_SETTINGS.showHomeSlideshow, false);
   assert.equal(DEFAULT_SETTINGS.homeSlideshowPreventDownload, true);
 

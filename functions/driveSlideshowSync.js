@@ -1,4 +1,5 @@
-export const DEFAULT_DRIVE_FOLDER_NAME = 'Good Deed Day Media';
+export const DEFAULT_DRIVE_FOLDER_NAME = 'Good Deed Day - Media';
+export const DEFAULT_DRIVE_FOLDER_ID = '10uzi4M0Q40ySOuqgr0JxVSCbV6DrJEov';
 export const ALLOWED_SLIDESHOW_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 export const MAX_SLIDESHOW_IMAGES = 50;
 
@@ -58,7 +59,7 @@ export async function listDriveImages({
   driveApiBase = DEFAULT_DRIVE_API_BASE,
 }) {
   const q = `'${escapeDriveQueryValue(folderId)}' in parents and trashed=false`;
-  const url = `${driveApiBase}/files?q=${encodeURIComponent(q)}&fields=${encodeURIComponent('files(id,name,mimeType,md5Checksum,modifiedTime,size)')}&pageSize=100&includeItemsFromAllDrives=true&supportsAllDrives=true`;
+  const url = `${driveApiBase}/files?q=${encodeURIComponent(q)}&fields=${encodeURIComponent('files(id,name,mimeType,md5Checksum,modifiedTime,size,thumbnailLink)')}&pageSize=100&includeItemsFromAllDrives=true&supportsAllDrives=true`;
 
   const res = await fetchImpl(url, {
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -158,19 +159,36 @@ export async function syncDriveSlideshowImages({
   }
 
   for (const { file, checksum, order } of toUpload) {
-    const downloadUrl = `${driveApiBase}/files/${encodeURIComponent(file.id)}?alt=media&supportsAllDrives=true`;
-    const fileRes = await fetchImpl(downloadUrl, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    let fileRes = null;
+    if (typeof file.thumbnailLink === 'string' && file.thumbnailLink.trim()) {
+      const sizedThumbUrl = file.thumbnailLink.trim().replace(/=s\d+$/, '=s1600');
+      try {
+        const thumbRes = await fetchImpl(sizedThumbUrl, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        if (thumbRes.ok) {
+          fileRes = thumbRes;
+        }
+      } catch {
+        // Fall back to alt=media download
+      }
+    }
+    if (!fileRes) {
+      const downloadUrl = `${driveApiBase}/files/${encodeURIComponent(file.id)}?alt=media&supportsAllDrives=true`;
+      fileRes = await fetchImpl(downloadUrl, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+    }
     if (!fileRes.ok) {
       throw new Error(`Drive download failed for ${file.id} (${fileRes.status})`);
     }
     const arrayBuf = await fileRes.arrayBuffer();
     const buffer = Buffer.from(arrayBuf);
+    const contentType = fileRes.headers?.get?.('content-type') || file.mimeType;
     const uploaded = await uploadImage({
       file,
       buffer,
-      mimeType: file.mimeType,
+      mimeType: contentType,
       order,
     });
     nextSlides.push({

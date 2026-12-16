@@ -79,7 +79,8 @@ export function normalizeHomeMediaPairs(
 export const DEFAULT_HOME_MEDIA_PAIRS_HEADING = 'Featured Voices & Support Statements';
 export const DEFAULT_HOME_SLIDESHOW_HEADING = 'Good Deed Day in Pictures';
 export const DEFAULT_HOME_SLIDESHOW_INTERVAL_MS = 3000;
-export const DEFAULT_HOME_SLIDESHOW_FOLDER_NAME = 'Good Deed Day Media';
+export const DEFAULT_HOME_SLIDESHOW_FOLDER_NAME = 'Good Deed Day - Media';
+export const DEFAULT_HOME_SLIDESHOW_FOLDER_ID = '10uzi4M0Q40ySOuqgr0JxVSCbV6DrJEov';
 
 export function resolveHomeMediaPairsHeading(raw?: string): string {
   return (raw ?? '').trim() || DEFAULT_HOME_MEDIA_PAIRS_HEADING;
@@ -154,7 +155,7 @@ export const DEFAULT_SETTINGS: CampaignSettings = {
   homeSlideshowIntervalMs: DEFAULT_HOME_SLIDESHOW_INTERVAL_MS,
   homeSlideshowPreventDownload: true,
   homeSlideshowDriveFolderName: DEFAULT_HOME_SLIDESHOW_FOLDER_NAME,
-  homeSlideshowDriveFolderId: '',
+  homeSlideshowDriveFolderId: DEFAULT_HOME_SLIDESHOW_FOLDER_ID,
   homeSlideshowImages: [],
   homeSlideshowSyncedAt: '',
   showSocialSection: false, // Hidden until official social accounts are configured (Spec §7 §13)

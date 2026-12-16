@@ -6,7 +6,11 @@ import { getStorage } from 'firebase-admin/storage';
 import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { DEFAULT_DRIVE_FOLDER_NAME, syncDriveSlideshowImages } from './driveSlideshowSync.js';
+import {
+  DEFAULT_DRIVE_FOLDER_ID,
+  DEFAULT_DRIVE_FOLDER_NAME,
+  syncDriveSlideshowImages,
+} from './driveSlideshowSync.js';
 import { escapeHtml, getAdminAreaUrl, sendEnquiryEmails } from './enquiryMailer.js';
 import { containsProfanity } from './profanityFilter.js';
 
@@ -541,7 +545,10 @@ export const approveSubmission = onRequest({ region: 'australia-southeast1' }, a
   }
 });
 
-const SLIDESHOW_SERVICE_ACCOUNT = 'gdd-automation@good-deed-day-au.iam.gserviceaccount.com';
+const SLIDESHOW_SERVICE_ACCOUNT =
+  process.env.GCLOUD_PROJECT === 'good-deed-day-au'
+    ? 'gdd-automation@good-deed-day-au.iam.gserviceaccount.com'
+    : undefined;
 
 async function getGoogleDriveAccessToken() {
   try {
@@ -572,7 +579,9 @@ async function runDriveSlideshowSync(overrides = {}) {
   const draftsData = draftsSnap.exists ? draftsSnap.data() || {} : {};
   const currentSettings = { ...(publicData.settings || {}), ...(draftsData.settings || {}) };
 
-  const folderId = String(overrides.folderId ?? currentSettings.homeSlideshowDriveFolderId ?? '').trim();
+  const folderId = String(
+    overrides.folderId ?? currentSettings.homeSlideshowDriveFolderId ?? DEFAULT_DRIVE_FOLDER_ID
+  ).trim();
   const folderName = String(
     overrides.folderName ?? currentSettings.homeSlideshowDriveFolderName ?? DEFAULT_DRIVE_FOLDER_NAME
   ).trim();
@@ -637,7 +646,7 @@ export const syncDriveSlideshowScheduled = onSchedule(
   {
     schedule: 'every 30 minutes',
     region: 'australia-southeast1',
-    serviceAccount: SLIDESHOW_SERVICE_ACCOUNT,
+    ...(SLIDESHOW_SERVICE_ACCOUNT ? { serviceAccount: SLIDESHOW_SERVICE_ACCOUNT } : {}),
   },
   async () => {
     try {
@@ -655,7 +664,7 @@ export const syncDriveSlideshowNow = onRequest(
   {
     region: 'australia-southeast1',
     cors: true,
-    serviceAccount: SLIDESHOW_SERVICE_ACCOUNT,
+    ...(SLIDESHOW_SERVICE_ACCOUNT ? { serviceAccount: SLIDESHOW_SERVICE_ACCOUNT } : {}),
   },
   async (req, res) => {
     if (req.method !== 'POST') {

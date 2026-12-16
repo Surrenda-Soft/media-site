@@ -15,6 +15,7 @@ test('Drive Slideshow Sync integration: local HTTP mock Drive v3 API resolves fo
         name: '01-bondi-sunrise.jpg',
         mimeType: 'image/jpeg',
         md5Checksum: 'hash-1',
+        useThumb: true,
         bytes: Buffer.from('FAKE_JPEG_BYTES_1'),
       },
     ],
@@ -53,16 +54,30 @@ test('Drive Slideshow Sync integration: local HTTP mock Drive v3 API resolves fo
         return;
       }
       if (q.includes("'folder-gdd-media' in parents")) {
-        const list = [...driveFiles.values()].map(({ id, name, mimeType, md5Checksum }) => ({
+        const list = [...driveFiles.values()].map(({ id, name, mimeType, md5Checksum, useThumb }) => ({
           id,
           name,
           mimeType,
           md5Checksum,
+          ...(useThumb ? { thumbnailLink: `http://127.0.0.1:${address.port}/thumb/${id}=s220` } : {}),
         }));
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ files: list }));
         return;
       }
+    }
+
+    const thumbMatch = parsed.pathname.match(/^\/thumb\/([^=]+)=s1600$/);
+    if (thumbMatch) {
+      const file = driveFiles.get(decodeURIComponent(thumbMatch[1]));
+      if (!file) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': file.mimeType });
+      res.end(Buffer.from('RESIZED_S1600_BYTES'));
+      return;
     }
 
     const mediaMatch = parsed.pathname.match(/^\/drive\/v3\/files\/([^/]+)$/);
@@ -117,7 +132,8 @@ test('Drive Slideshow Sync integration: local HTTP mock Drive v3 API resolves fo
     assert.equal(first.deletedCount, 0);
     assert.equal(first.slides.length, 2);
     assert.equal(first.slides[0].alt, '01 bondi sunrise');
-    assert.equal(storedObjects.get(first.slides[0].url).toString(), 'FAKE_JPEG_BYTES_1');
+    assert.equal(storedObjects.get(first.slides[0].url).toString(), 'RESIZED_S1600_BYTES');
+    assert.equal(storedObjects.get(first.slides[1].url).toString(), 'FAKE_PNG_BYTES_2');
 
     // 2. Incremental sync: remove drive-file-2, keep drive-file-1 unchanged
     driveFiles.delete('drive-file-2');
