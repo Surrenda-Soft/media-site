@@ -11,6 +11,7 @@ import type {
   HomeMediaPairItem,
   LocalityAggregate,
   MediaCoverageItem,
+  MediaPageVideoItem,
   MediaRelease,
   ModerationStatus,
   NationalStats,
@@ -112,6 +113,34 @@ export function resolveOneMitzvahSectionBg(hasHomeSlideshow: boolean): 'section-
   return hasHomeSlideshow ? 'section-white' : 'section-ivory';
 }
 
+export const DEFAULT_MEDIA_PAGE_VIDEOS_HEADING = 'Campaign Videos';
+export const MEDIA_PAGE_VIDEO_SLOT_COUNT = 8;
+
+export function resolveMediaPageVideosHeading(raw?: string): string {
+  return (raw ?? '').trim() || DEFAULT_MEDIA_PAGE_VIDEOS_HEADING;
+}
+
+export function normalizeMediaPageVideos(items?: MediaPageVideoItem[]): MediaPageVideoItem[] {
+  const safe = Array.isArray(items) ? items : [];
+  return Array.from({ length: MEDIA_PAGE_VIDEO_SLOT_COUNT }, (_, idx) => {
+    const raw = safe[idx];
+    return {
+      url: typeof raw?.url === 'string' ? raw.url : '',
+      caption: typeof raw?.caption === 'string' ? raw.caption : '',
+    };
+  });
+}
+
+export function resolveMediaPageBottomBgs(hasMediaVideos: boolean): {
+  videosBg: 'section-white';
+  slideshowBg: 'section-ivory' | 'section-white';
+} {
+  return {
+    videosBg: 'section-white',
+    slideshowBg: hasMediaVideos ? 'section-ivory' : 'section-white',
+  };
+}
+
 export function resolveHomeSectionBackgrounds(
   hasHomeMediaPairs: boolean,
   showStoryVideo: boolean
@@ -158,6 +187,8 @@ export const DEFAULT_SETTINGS: CampaignSettings = {
   homeSlideshowDriveFolderId: DEFAULT_HOME_SLIDESHOW_FOLDER_ID,
   homeSlideshowImages: [],
   homeSlideshowSyncedAt: '',
+  mediaPageVideosHeading: DEFAULT_MEDIA_PAGE_VIDEOS_HEADING,
+  mediaPageVideos: Array.from({ length: MEDIA_PAGE_VIDEO_SLOT_COUNT }, () => ({ url: '', caption: '' })),
   showSocialSection: false, // Hidden until official social accounts are configured (Spec §7 §13)
   socialLinks: {
     facebook: '',

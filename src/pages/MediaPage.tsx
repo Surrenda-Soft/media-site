@@ -18,9 +18,12 @@ import {
   getVisibleMediaReleases,
   isSafeHttpUrl,
   normalizeHomeSlideshowImages,
+  normalizeMediaPageVideos,
   resolveHomeSlideshowHeading,
+  resolveMediaPageBottomBgs,
+  resolveMediaPageVideosHeading,
 } from '../services/campaignRepository';
-import { getVideoThumbnailUrl } from '../services/mediaUpload';
+import { getVideoThumbnailUrl, isPortraitVideoUrl, toEmbedVideoUrl } from '../services/mediaUpload';
 import type { MediaRelease } from '../types/campaign';
 
 export function MediaPage() {
@@ -33,6 +36,19 @@ export function MediaPage() {
   const activeSlideshowImages = normalizeHomeSlideshowImages(store.settings.homeSlideshowImages);
   const hasSlideshow = Boolean(store.settings.showHomeSlideshow && activeSlideshowImages.length > 0);
   const slideshowHeading = resolveHomeSlideshowHeading(store.settings.homeSlideshowHeading);
+  const activeMediaVideos = normalizeMediaPageVideos(store.settings.mediaPageVideos)
+    .map((item, index) => ({
+      index,
+      embedUrl: toEmbedVideoUrl(item.url),
+      isPortrait: isPortraitVideoUrl(item.url),
+      caption: (item.caption ?? '').trim(),
+    }))
+    .filter((item): item is { index: number; embedUrl: string; isPortrait: boolean; caption: string } =>
+      Boolean(item.embedUrl)
+    );
+  const hasMediaVideos = activeMediaVideos.length > 0;
+  const mediaVideosHeading = resolveMediaPageVideosHeading(store.settings.mediaPageVideosHeading);
+  const { videosBg, slideshowBg } = resolveMediaPageBottomBgs(hasMediaVideos);
 
   useEffect(() => {
     if (!activeRelease) return;
@@ -326,13 +342,79 @@ export function MediaPage() {
         </div>
       </section>
 
+      {hasMediaVideos && (
+        <section className={`section ${videosBg}`} data-testid="media-videos-section">
+          <div className="container">
+            <div className="section-header" style={{ marginBottom: '2rem' }}>
+              <span className="eyebrow">Video Gallery</span>
+              <h2 data-testid="media-videos-heading">{mediaVideosHeading}</h2>
+            </div>
+            <div className="grid-2" data-testid="media-videos-grid" style={{ gap: '1.75rem' }}>
+              {activeMediaVideos.map((video) => (
+                <div
+                  key={`media-video-${video.index}`}
+                  data-testid={`media-video-item-${video.index}`}
+                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+                >
+                  <div
+                    style={
+                      video.isPortrait
+                        ? {
+                            width: '100%',
+                            maxWidth: 320,
+                            aspectRatio: '9 / 16',
+                            borderRadius: 'var(--radius-lg)',
+                            overflow: 'hidden',
+                            backgroundColor: 'var(--deep-teal)',
+                            boxShadow: 'var(--shadow-card)',
+                          }
+                        : {
+                            width: '100%',
+                            aspectRatio: '16 / 9',
+                            borderRadius: 'var(--radius-lg)',
+                            overflow: 'hidden',
+                            backgroundColor: 'var(--deep-teal)',
+                            boxShadow: 'var(--shadow-card)',
+                          }
+                    }
+                  >
+                    <iframe
+                      src={video.embedUrl}
+                      title={`${mediaVideosHeading} — Video ${video.index + 1}`}
+                      style={{ width: '100%', height: '100%', border: 'none' }}
+                      allowFullScreen
+                    />
+                  </div>
+                  {video.caption && (
+                    <p
+                      style={{
+                        marginTop: '0.75rem',
+                        marginBottom: 0,
+                        textAlign: 'center',
+                        whiteSpace: 'pre-line',
+                        color: 'var(--slate-teal)',
+                        fontSize: '0.95rem',
+                        lineHeight: 1.55,
+                        maxWidth: 520,
+                      }}
+                    >
+                      {video.caption}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {hasSlideshow && (
         <MediaSlideshowSection
           heading={slideshowHeading}
           images={activeSlideshowImages}
           intervalMs={store.settings.homeSlideshowIntervalMs}
           preventDownload={store.settings.homeSlideshowPreventDownload !== false}
-          sectionClassName="section-white"
+          sectionClassName={slideshowBg}
           sectionTestId="media-slideshow-section"
         />
       )}
