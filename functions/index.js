@@ -626,31 +626,38 @@ async function runDriveSlideshowSync(overrides = {}) {
     },
   });
 
-  const nextSettings = {
-    ...currentSettings,
-    homeSlideshowDriveFolderId: result.folderId,
-    homeSlideshowDriveFolderName: folderName,
-    homeSlideshowImages: result.slides,
-    homeSlideshowSyncedAt: result.syncedAt,
-  };
+  const hasOrderChange =
+    result.slides.length !== existingSlides.length ||
+    result.slides.some((s, i) => existingSlides[i]?.id !== s.id || existingSlides[i]?.url !== s.url);
+  const changed = result.addedCount > 0 || result.deletedCount > 0 || hasOrderChange;
 
-  await Promise.all([
-    publicRef.set({ ...publicData, settings: nextSettings, updatedAt: result.syncedAt }, { merge: true }),
-    draftsRef.set({ ...draftsData, settings: nextSettings, updatedAt: result.syncedAt }, { merge: true }),
-  ]);
+  if (!overrides.skipWriteIfUnchanged || changed) {
+    const nextSettings = {
+      ...currentSettings,
+      homeSlideshowDriveFolderId: result.folderId,
+      homeSlideshowDriveFolderName: folderName,
+      homeSlideshowImages: result.slides,
+      homeSlideshowSyncedAt: result.syncedAt,
+    };
+
+    await Promise.all([
+      publicRef.set({ ...publicData, settings: nextSettings, updatedAt: result.syncedAt }, { merge: true }),
+      draftsRef.set({ ...draftsData, settings: nextSettings, updatedAt: result.syncedAt }, { merge: true }),
+    ]);
+  }
 
   return result;
 }
 
 export const syncDriveSlideshowScheduled = onSchedule(
   {
-    schedule: 'every 30 minutes',
+    schedule: 'every 60 minutes',
     region: 'australia-southeast1',
     ...(SLIDESHOW_SERVICE_ACCOUNT ? { serviceAccount: SLIDESHOW_SERVICE_ACCOUNT } : {}),
   },
   async () => {
     try {
-      const result = await runDriveSlideshowSync();
+      const result = await runDriveSlideshowSync({ skipWriteIfUnchanged: true });
       console.log(
         `Slideshow sync complete: ${result.slides.length} slides (added=${result.addedCount}, kept=${result.keptCount}, deleted=${result.deletedCount})`
       );
