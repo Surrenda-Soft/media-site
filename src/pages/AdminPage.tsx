@@ -15,9 +15,11 @@ import {
   DEFAULT_HOME_MEDIA_PAIRS_HEADING,
   DEFAULT_HOME_SLIDESHOW_FOLDER_NAME,
   DEFAULT_HOME_SLIDESHOW_HEADING,
+  DEFAULT_MEDIA_PAGE_VIDEOS_HEADING,
   isSafeHttpUrl,
   normalizeHomeMediaPairs,
   normalizeHomeSlideshowImages,
+  normalizeMediaPageVideos,
   normalizeWebsiteUrl,
 } from '../services/campaignRepository';
 import { getFirebaseConfig } from '../services/firebaseSnapshotAdapter';
@@ -26,6 +28,7 @@ import type {
   CampaignResource,
   HomeMediaPairItem,
   MediaCoverageItem,
+  MediaPageVideoItem,
   ModerationStatus,
   PublicationStatus,
 } from '../types/campaign';
@@ -524,6 +527,13 @@ export function AdminPage() {
   const embedPreview3 = toEmbedVideoUrl(store.settings.storyVideoUrl3 ?? '');
   const homeMediaPairs = normalizeHomeMediaPairs(store.settings.homeMediaPairs);
   const homeSlideshowImages = normalizeHomeSlideshowImages(store.settings.homeSlideshowImages);
+  const mediaPageVideos = normalizeMediaPageVideos(store.settings.mediaPageVideos);
+
+  const updateMediaPageVideo = (index: number, patch: Partial<MediaPageVideoItem>) => {
+    const nextVideos = normalizeMediaPageVideos(store.settings.mediaPageVideos);
+    nextVideos[index] = { ...nextVideos[index], ...patch };
+    updateSettings({ mediaPageVideos: nextVideos });
+  };
 
   const handleSyncSlideshowNow = async () => {
     const firebaseCfg = getFirebaseConfig();
@@ -1220,6 +1230,106 @@ export function AdminPage() {
                         </div>
                       )}
                     </div>
+                  </div>
+                </div>
+
+                <div className="card">
+                  <h3 style={styles.cardIconTitle}>
+                    <SettingsIcon size={18} />
+                    Media Page Videos (4 Rows × 2 Videos)
+                  </h3>
+                  <p style={{ fontSize: '0.92rem', color: 'var(--slate-teal)', marginTop: 0 }}>
+                    Configure up to 4 rows of 2 YouTube or Vimeo videos (8 slots total) displayed above the photo
+                    slideshow on the Media page. Empty rows and slots are hidden automatically.
+                  </p>
+                  <div style={{ ...styles.fieldGroup, marginBottom: '1.25rem' }}>
+                    <label htmlFor="set-media-videos-heading" style={styles.label}>
+                      Section Heading
+                    </label>
+                    <input
+                      id="set-media-videos-heading"
+                      type="text"
+                      placeholder={DEFAULT_MEDIA_PAGE_VIDEOS_HEADING}
+                      value={store.settings.mediaPageVideosHeading ?? DEFAULT_MEDIA_PAGE_VIDEOS_HEADING}
+                      onChange={(e) => updateSettings({ mediaPageVideosHeading: e.target.value })}
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    {[0, 1, 2, 3].map((rowIdx) => (
+                      <div
+                        key={`media-video-row-${rowIdx}`}
+                        style={{
+                          padding: '1rem',
+                          backgroundColor: 'var(--warm-ivory)',
+                          borderRadius: 'var(--radius-md)',
+                          border: '1px solid var(--border-subtle)',
+                        }}
+                      >
+                        <strong style={{ display: 'block', marginBottom: '0.75rem', color: 'var(--deep-teal)' }}>
+                          Row {rowIdx + 1}
+                        </strong>
+                        <div className="grid-2">
+                          {[0, 1].map((colIdx) => {
+                            const idx = rowIdx * 2 + colIdx;
+                            const item = mediaPageVideos[idx];
+                            const embed = toEmbedVideoUrl(item.url);
+                            return (
+                              <div key={`media-video-slot-${idx}`} style={styles.formStack}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                  <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--deep-teal)' }}>
+                                    Video {idx + 1} (Optional)
+                                  </span>
+                                  {(item.url.trim() || (item.caption ?? '').trim()) && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-secondary btn-sm"
+                                      onClick={() => updateMediaPageVideo(idx, { url: '', caption: '' })}
+                                    >
+                                      Clear
+                                    </button>
+                                  )}
+                                </div>
+                                <div style={styles.fieldGroup}>
+                                  <label htmlFor={`set-media-video-url-${idx}`} style={styles.label}>
+                                    YouTube or Vimeo URL
+                                  </label>
+                                  <input
+                                    id={`set-media-video-url-${idx}`}
+                                    type="url"
+                                    placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                                    value={item.url}
+                                    onChange={(e) => updateMediaPageVideo(idx, { url: e.target.value })}
+                                    style={styles.input}
+                                  />
+                                  <span style={styles.helper}>
+                                    {item.url.trim()
+                                      ? embed
+                                        ? `Valid embed detected: ${embed}`
+                                        : 'Please enter a valid YouTube or Vimeo link.'
+                                      : 'Paste any standard YouTube, Shorts, or Vimeo link.'}
+                                  </span>
+                                </div>
+                                <div style={styles.fieldGroup}>
+                                  <label htmlFor={`set-media-video-caption-${idx}`} style={styles.label}>
+                                    Caption (optional)
+                                  </label>
+                                  <textarea
+                                    id={`set-media-video-caption-${idx}`}
+                                    rows={2}
+                                    placeholder="Optional multiline caption below video..."
+                                    value={item.caption ?? ''}
+                                    onChange={(e) => updateMediaPageVideo(idx, { caption: e.target.value })}
+                                    style={styles.textarea}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
