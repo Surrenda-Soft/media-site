@@ -65,7 +65,8 @@ export function getAuthSignInUrl(
 
 export async function signInAdmin(
   email: string,
-  password: string
+  password: string,
+  options?: { env?: Record<string, string | undefined>; fetchFn?: typeof fetch }
 ): Promise<{ ok: true; session: AdminSession } | { ok: false; error: string }> {
   const cleanEmail = email.trim();
   if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -75,7 +76,7 @@ export async function signInAdmin(
     return { ok: false, error: 'Please enter your password.' };
   }
 
-  const fbConfig = getFirebaseConfig();
+  const fbConfig = getFirebaseConfig(options?.env);
   if (!fbConfig) {
     return {
       ok: false,
@@ -83,8 +84,10 @@ export async function signInAdmin(
     };
   }
 
+  const fetchImpl = options?.fetchFn ?? fetch;
+
   try {
-    const res = await fetch(getAuthSignInUrl(fbConfig.apiKey), {
+    const res = await fetchImpl(getAuthSignInUrl(fbConfig.apiKey, options?.env), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: cleanEmail, password, returnSecureToken: true }),
@@ -117,7 +120,11 @@ export async function signInAdmin(
       idToken: data.idToken,
       expiresAt: Date.now() + expiresInSec * 1000,
     };
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    try {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    } catch {
+      // Ignore storage errors in privacy-restricted or private browsing contexts
+    }
     return { ok: true, session };
   } catch {
     return { ok: false, error: 'Unable to reach Firebase Authentication.' };

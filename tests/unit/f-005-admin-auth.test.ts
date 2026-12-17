@@ -64,3 +64,35 @@ test('signOutAdmin clears the session', () => {
   signOutAdmin();
   assert.equal(getAdminSession(), null);
 });
+
+test('signInAdmin succeeds in-memory when sessionStorage.setItem throws SecurityError', async () => {
+  const origSetItem = globalThis.sessionStorage.setItem;
+  globalThis.sessionStorage.setItem = () => {
+    throw new Error('SecurityError: storage blocked');
+  };
+
+  try {
+    const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+    const payload = Buffer.from(
+      JSON.stringify({ email: 'admin@example.com', admin: true, exp: Math.floor(Date.now() / 1000) + 3600 })
+    ).toString('base64url');
+    const fakeJwt = `${header}.${payload}.sig`;
+
+    const res = await signInAdmin('admin@example.com', 'secret123', {
+      env: { VITE_FIREBASE_PROJECT_ID: 'good-deed-day-au', VITE_FIREBASE_API_KEY: 'test-key' },
+      fetchFn: async () =>
+        new Response(JSON.stringify({ idToken: fakeJwt, email: 'admin@example.com', expiresIn: '3600' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    });
+
+    assert.equal(res.ok, true);
+    if (res.ok) {
+      assert.equal(res.session.email, 'admin@example.com');
+      assert.equal(res.session.role, 'admin');
+    }
+  } finally {
+    globalThis.sessionStorage.setItem = origSetItem;
+  }
+});
