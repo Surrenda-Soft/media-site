@@ -158,26 +158,44 @@ export function isFullLocationsLoaded(): boolean {
   return fullLocationsLoaded;
 }
 
-export async function loadFullAustralianLocations(): Promise<number> {
+export async function loadFullAustralianLocations(options?: {
+  maxAttempts?: number;
+  retryDelayMs?: number;
+}): Promise<number> {
   if (fullLocationsLoaded) return activeLocations.length;
   if (fullLoadPromise) return fullLoadPromise;
 
+  const maxAttempts = Math.max(1, options?.maxAttempts ?? 3);
+  const retryDelayMs = Math.max(0, options?.retryDelayMs ?? 300);
+
   fullLoadPromise = (async () => {
     try {
-      const res = await fetch('/data/au-locations.json');
-      if (!res.ok) return activeLocations.length;
-      const tuples = (await res.json()) as LocationTuple[];
-      if (!Array.isArray(tuples)) return activeLocations.length;
-      const parsed: AustralianLocation[] = tuples.map(([id, suburb, postcode, state, lat, lng]) => ({
-        id,
-        suburb,
-        postcode,
-        state,
-        lat,
-        lng,
-      }));
-      return registerLocations(parsed);
-    } catch {
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          const res = await fetch('/data/au-locations.json');
+          if (res.ok) {
+            const tuples = (await res.json()) as LocationTuple[];
+            if (Array.isArray(tuples)) {
+              const parsed: AustralianLocation[] = tuples.map(
+                ([id, suburb, postcode, state, lat, lng]) => ({
+                  id,
+                  suburb,
+                  postcode,
+                  state,
+                  lat,
+                  lng,
+                })
+              );
+              return registerLocations(parsed);
+            }
+          }
+        } catch {
+          // Retry below if attempts remain
+        }
+        if (attempt < maxAttempts && retryDelayMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, retryDelayMs * attempt));
+        }
+      }
       return activeLocations.length;
     } finally {
       fullLoadPromise = null;

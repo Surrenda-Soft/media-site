@@ -1,9 +1,13 @@
-**App version:** 1.0.3  
+**App version:** 1.0.4  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 1.0.4 notes
+
+- Preserved authoritative Firestore map snapshot totals (`totalDeeds`, `communitiesIlluminated`, `statesParticipating`, `stateBreakdown`) in `mapSnapshotToDashboard()` on reload before `/data/au-locations.json` finishes loading, and added bounded retry to `loadFullAustralianLocations()` (`#62`).
 
 ### 1.0.3 notes
 

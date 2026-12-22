@@ -368,14 +368,26 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
             recentDeeds: [],
             updatedAt: sub.createdAt,
           };
+          const isNewLocality = !((base.countsByLocality[sub.localityId] ?? 0) > 0);
           const nextCounts = {
             ...base.countsByLocality,
             [sub.localityId]: (base.countsByLocality[sub.localityId] ?? 0) + 1,
           };
+          const nextStateBreakdown = {
+            ...(base.stateBreakdown ?? {}),
+            [sub.state]: (base.stateBreakdown?.[sub.state] ?? 0) + 1,
+          };
+          const nextStatesParticipating = Math.max(
+            base.statesParticipating ?? 0,
+            Object.values(nextStateBreakdown).filter((v) => Number(v) > 0).length
+          );
           return {
             ...base,
             countsByLocality: nextCounts,
             totalDeeds: base.totalDeeds + 1,
+            communitiesIlluminated: (base.communitiesIlluminated ?? 0) + (isNewLocality ? 1 : 0),
+            stateBreakdown: nextStateBreakdown,
+            statesParticipating: nextStatesParticipating,
             recentDeeds: [newFeedItem, ...(base.recentDeeds ?? [])].slice(0, 25),
             updatedAt: sub.createdAt,
           };
