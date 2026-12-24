@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useCampaign } from '../context/CampaignContext';
 import { AUSTRALIA_STATE_SHAPES, projectLatLng } from '../data/australiaMapPaths';
 import { AUSTRALIAN_STATES } from '../data/australianLocations';
+import { resolveLocalityDeedTypes } from '../services/firebaseSnapshotAdapter';
 
 interface AustraliaMapProps {
   compact?: boolean;
@@ -19,15 +20,7 @@ export function AustraliaMap({
   const { store, aggregates, stats, recentDeeds, isLiveFirebase, recentlyIlluminatedId } = useCampaign();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = aggregates.find((a) => a.localityId === selectedId) ?? null;
-  const selectedDeedTypes = selected
-    ? Array.from(
-        new Set(
-          recentDeeds
-            .filter((d) => d.localityId === selected.localityId)
-            .map((d) => d.category)
-        )
-      )
-    : [];
+  const selectedDeedTypes = resolveLocalityDeedTypes(selected, recentDeeds);
 
   useEffect(() => {
     if (!selected) return;

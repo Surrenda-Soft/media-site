@@ -60,6 +60,7 @@ import type {
   CampaignResource,
   CampaignSettings,
   ContactEnquiry,
+  GoodDeedCategory,
   GoodDeedSubmission,
   LocalityAggregate,
   MediaCoverageItem,
@@ -71,6 +72,35 @@ import type {
   StatementOfSupport,
   SupportingOrganisation,
 } from '../types/campaign';
+
+function updateCategoriesByLocality(
+  current: Record<string, Partial<Record<GoodDeedCategory, number>>> | undefined,
+  localityId: string,
+  category: GoodDeedCategory,
+  delta: 1 | -1
+): Record<string, Partial<Record<GoodDeedCategory, number>>> {
+  const next: Record<string, Partial<Record<GoodDeedCategory, number>>> = {};
+  if (current && typeof current === 'object') {
+    for (const [loc, cats] of Object.entries(current)) {
+      if (cats && typeof cats === 'object') {
+        next[loc] = { ...cats };
+      }
+    }
+  }
+  const locCats = { ...(next[localityId] ?? {}) };
+  const updated = Math.max(0, Number(locCats[category] ?? 0) + delta);
+  if (updated === 0) {
+    delete locCats[category];
+  } else {
+    locCats[category] = updated;
+  }
+  if (Object.keys(locCats).length === 0) {
+    delete next[localityId];
+  } else {
+    next[localityId] = locCats;
+  }
+  return next;
+}
 
 interface CampaignContextValue {
   store: PrototypeStoreState;
@@ -275,6 +305,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
       statesParticipating: 0,
       stateBreakdown: {},
       countsByLocality: {},
+      categoriesByLocality: {},
       recentDeeds: [],
       updatedAt: '',
     }),
@@ -365,6 +396,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
             statesParticipating: 0,
             stateBreakdown: {},
             countsByLocality: {},
+            categoriesByLocality: {},
             recentDeeds: [],
             updatedAt: sub.createdAt,
           };
@@ -373,6 +405,12 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
             ...base.countsByLocality,
             [sub.localityId]: (base.countsByLocality[sub.localityId] ?? 0) + 1,
           };
+          const nextCategories = updateCategoriesByLocality(
+            base.categoriesByLocality,
+            sub.localityId,
+            sub.category,
+            1
+          );
           const nextStateBreakdown = {
             ...(base.stateBreakdown ?? {}),
             [sub.state]: (base.stateBreakdown?.[sub.state] ?? 0) + 1,
@@ -384,6 +422,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
           return {
             ...base,
             countsByLocality: nextCounts,
+            categoriesByLocality: nextCategories,
             totalDeeds: base.totalDeeds + 1,
             communitiesIlluminated: (base.communitiesIlluminated ?? 0) + (isNewLocality ? 1 : 0),
             stateBreakdown: nextStateBreakdown,
@@ -492,9 +531,16 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
           setLiveMapSnapshot((prev) => {
             if (!prev) return prev;
             const nextCounts = { ...prev.countsByLocality };
+            let nextCategories: Record<string, Partial<Record<GoodDeedCategory, number>>>;
             let nextRecent = Array.isArray(prev.recentDeeds) ? [...prev.recentDeeds] : [];
             if (isVisible) {
               nextCounts[target.localityId] = (nextCounts[target.localityId] ?? 0) + 1;
+              nextCategories = updateCategoriesByLocality(
+                prev.categoriesByLocality,
+                target.localityId,
+                target.category,
+                1
+              );
               const feedItem: PublicDeedFeedItem = {
                 id: target.id,
                 localityId: target.localityId,
@@ -512,12 +558,19 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
               } else {
                 nextCounts[target.localityId] = decremented;
               }
+              nextCategories = updateCategoriesByLocality(
+                prev.categoriesByLocality,
+                target.localityId,
+                target.category,
+                -1
+              );
               nextRecent = nextRecent.filter((item) => item.id !== target.id);
             }
             const nextTotal = Object.values(nextCounts).reduce((sum, n) => sum + Number(n || 0), 0);
             return {
               ...prev,
               countsByLocality: nextCounts,
+              categoriesByLocality: nextCategories,
               totalDeeds: nextTotal,
               recentDeeds: nextRecent,
               updatedAt: new Date().toISOString(),
@@ -570,6 +623,12 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
           } else {
             nextCounts[target.localityId] = decremented;
           }
+          const nextCategories = updateCategoriesByLocality(
+            prev.categoriesByLocality,
+            target.localityId,
+            target.category,
+            -1
+          );
           const nextRecent = (Array.isArray(prev.recentDeeds) ? prev.recentDeeds : []).filter(
             (item) => item.id !== target.id
           );
@@ -577,6 +636,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
           return {
             ...prev,
             countsByLocality: nextCounts,
+            categoriesByLocality: nextCategories,
             totalDeeds: nextTotal,
             recentDeeds: nextRecent,
             updatedAt: new Date().toISOString(),

@@ -10,6 +10,7 @@ import {
   getCachedSnapshot,
   getFirebaseConfig,
   mapSnapshotToDashboard,
+  resolveLocalityDeedTypes,
   saveAdminDraftsSnapshot,
   setCachedSnapshot,
   updateGoodDeedModerationInFirestore,
@@ -345,4 +346,120 @@ test('loadFullAustralianLocations retries transient fetch failures and registers
   assert.ok(count > 82);
   assert.equal(count, getAllLoadedLocations().length);
   assert.equal(getLocationById('qld-4810-unloaded-town')?.suburb, 'Unloaded Town');
+});
+
+test('decodeFirestoreDocument round-trips categoriesByLocality and mapSnapshotToDashboard attaches sanitized categories', () => {
+  const raw: MapSnapshotDocument = {
+    campaignYear: 2026,
+    totalDeeds: 135,
+    communitiesIlluminated: 87,
+    statesParticipating: 8,
+    stateBreakdown: { WA: 1, NSW: 50 },
+    countsByLocality: {
+      'wa-6160-fremantle': 1,
+      'nsw-2026-bondi': 5,
+    },
+    categoriesByLocality: {
+      'wa-6160-fremantle': { Kindness: 1, Compassion: 0 },
+      'nsw-2026-bondi': { Generosity: 3, Kindness: 2, 'Helping someone': -1 as number },
+    },
+    recentDeeds: [],
+    updatedAt: '2026-12-24T00:00:00.000Z',
+  };
+
+  const fields: Record<string, FirestoreValue> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    fields[k] = encodeFirestoreValue(v);
+  }
+  const decoded = decodeFirestoreDocument<MapSnapshotDocument>({ fields });
+  assert.deepEqual(decoded.categoriesByLocality?.['wa-6160-fremantle'], { Kindness: 1, Compassion: 0 });
+  assert.deepEqual(decoded.categoriesByLocality?.['nsw-2026-bondi'], {
+    Generosity: 3,
+    Kindness: 2,
+    'Helping someone': -1,
+  });
+
+  const { aggregates, stats } = mapSnapshotToDashboard(decoded);
+  const fremantle = aggregates.find((a) => a.localityId === 'wa-6160-fremantle');
+  const bondi = aggregates.find((a) => a.localityId === 'nsw-2026-bondi');
+  assert.ok(fremantle);
+  assert.deepEqual(fremantle.categories, { Kindness: 1 });
+  assert.ok(bondi);
+  assert.deepEqual(bondi.categories, { Generosity: 3, Kindness: 2 });
+  // Preserves authoritative snapshot totals
+  assert.equal(stats.totalDeeds, 135);
+  assert.equal(stats.communitiesIlluminated, 87);
+  assert.equal(stats.statesParticipating, 8);
+});
+
+test('resolveLocalityDeedTypes uses categories sorted by count, falls back to recentDeeds, and deduplicates', () => {
+  const { aggregates } = mapSnapshotToDashboard({
+    campaignYear: 2026,
+    totalDeeds: 6,
+    communitiesIlluminated: 2,
+    statesParticipating: 2,
+    stateBreakdown: { WA: 1, NSW: 5 },
+    countsByLocality: {
+      'wa-6160-fremantle': 1,
+      'nsw-2026-bondi': 5,
+    },
+    categoriesByLocality: {
+      'wa-6160-fremantle': { Kindness: 1 },
+      'nsw-2026-bondi': { 'Community service': 2, Kindness: 2, Generosity: 1 },
+    },
+    updatedAt: '2026-12-24T00:00:00.000Z',
+  });
+
+  const fremantle = aggregates.find((a) => a.localityId === 'wa-6160-fremantle') ?? null;
+  const bondi = aggregates.find((a) => a.localityId === 'nsw-2026-bondi') ?? null;
+
+  // Empty recentDeeds still resolves Fremantle deed type from categoriesByLocality
+  assert.deepEqual(resolveLocalityDeedTypes(fremantle, []), ['Kindness']);
+
+  // Tie-break by category name ascending after count descending
+  assert.deepEqual(resolveLocalityDeedTypes(bondi, []), ['Community service', 'Kindness', 'Generosity']);
+
+  // Deduplicates overlap and unions optimistic recentDeeds item
+  assert.deepEqual(
+    resolveLocalityDeedTypes(bondi, [
+      {
+        id: 'r1',
+        localityId: 'nsw-2026-bondi',
+        suburb: 'Bondi Beach',
+        state: 'NSW',
+        postcode: '2026',
+        category: 'Kindness',
+        createdAt: '2026-12-24T00:00:00.000Z',
+      },
+      {
+        id: 'r2',
+        localityId: 'nsw-2026-bondi',
+        suburb: 'Bondi Beach',
+        state: 'NSW',
+        postcode: '2026',
+        category: 'Forgiveness',
+        createdAt: '2026-12-24T00:01:00.000Z',
+      },
+    ]),
+    ['Community service', 'Kindness', 'Generosity', 'Forgiveness']
+  );
+
+  // Backwards compatibility when selected.categories is absent
+  const legacyBondi = { ...bondi!, categories: undefined };
+  assert.deepEqual(
+    resolveLocalityDeedTypes(legacyBondi, [
+      {
+        id: 'r3',
+        localityId: 'nsw-2026-bondi',
+        suburb: 'Bondi Beach',
+        state: 'NSW',
+        postcode: '2026',
+        category: 'Compassion',
+        createdAt: '2026-12-24T00:02:00.000Z',
+      },
+    ]),
+    ['Compassion']
+  );
+
+  assert.deepEqual(resolveLocalityDeedTypes(null, []), []);
 });

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { cloneCategoriesByLocality, incrementLocalityCategory } from '../functions/mapSnapshotHelpers.js';
 import { parseServiceAccountJson } from './service-account.mjs';
 
 /**
@@ -223,6 +224,7 @@ async function main() {
   }
 
   const countsByLocality = rebuild ? {} : { ...(existingSnapshot?.countsByLocality ?? {}) };
+  const categoriesByLocality = rebuild ? {} : cloneCategoriesByLocality(existingSnapshot?.categoriesByLocality);
   const stateBreakdown = rebuild ? {} : { ...(existingSnapshot?.stateBreakdown ?? {}) };
   const categoryBreakdown = rebuild ? {} : { ...(existingSnapshot?.categoryBreakdown ?? {}) };
   let recentDeeds = rebuild
@@ -240,6 +242,7 @@ async function main() {
     const cat = deed.category || 'Other good deed';
     if (locId) {
       countsByLocality[locId] = Number(countsByLocality[locId] ?? 0) + 1;
+      incrementLocalityCategory(categoriesByLocality, locId, cat);
       totalDeeds += 1;
     }
     if (st) {
@@ -275,6 +278,7 @@ async function main() {
     stateBreakdown,
     categoryBreakdown,
     countsByLocality,
+    categoriesByLocality,
     recentDeeds,
     updatedAt: nowIso,
   };

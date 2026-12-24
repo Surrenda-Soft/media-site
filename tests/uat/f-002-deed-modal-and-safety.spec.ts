@@ -116,3 +116,74 @@ test('Light Up Australia deed modal enforces safety filter and returns to visibl
   await expect(mapSvg).toBeVisible();
   await expect(mapSvg).toBeInViewport();
 });
+
+test('Clicked map pin outside recentDeeds displays deed type badge from categoriesByLocality', async ({
+  page,
+}) => {
+  await page.route(
+    /firestore\.googleapis\.com\/v1\/projects\/[^/]+\/databases\/\(default\)\/documents/,
+    async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname.endsWith('/publicSnapshots/map-2026') && route.request().method() === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            name: 'projects/good-deed-day-au/databases/(default)/documents/publicSnapshots/map-2026',
+            fields: {
+              campaignYear: { integerValue: '2026' },
+              totalDeeds: { integerValue: '1' },
+              communitiesIlluminated: { integerValue: '1' },
+              statesParticipating: { integerValue: '1' },
+              stateBreakdown: { mapValue: { fields: { WA: { integerValue: '1' } } } },
+              countsByLocality: {
+                mapValue: {
+                  fields: {
+                    'wa-6160-fremantle': { integerValue: '1' },
+                  },
+                },
+              },
+              categoriesByLocality: {
+                mapValue: {
+                  fields: {
+                    'wa-6160-fremantle': {
+                      mapValue: {
+                        fields: {
+                          Kindness: { integerValue: '1' },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              recentDeeds: { arrayValue: { values: [] } },
+              updatedAt: { stringValue: new Date().toISOString() },
+            },
+          }),
+        });
+        return;
+      }
+      if (url.pathname.endsWith('/publicSnapshots/site-content') && route.request().method() === 'GET') {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: { code: 404, message: 'Not found' } }),
+        });
+        return;
+      }
+      await route.fallback();
+    }
+  );
+
+  await page.goto('/light-up-australia');
+
+  const fremantlePin = page.getByRole('button', { name: /Fremantle, WA \(6160\)/i });
+  await expect(fremantlePin).toBeVisible();
+  await fremantlePin.click();
+
+  const tooltip = page.getByRole('status').filter({ hasText: 'Fremantle, WA 6160' });
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText('Fremantle, WA 6160');
+  await expect(tooltip).toContainText('Kindness');
+  await expect(tooltip).not.toContainText('1 good deed');
+});

@@ -32,6 +32,7 @@ export interface MapSnapshotDocument {
   stateBreakdown: Partial<Record<AustralianState, number>>;
   categoryBreakdown?: Partial<Record<GoodDeedCategory, number>>;
   countsByLocality: Record<string, number>;
+  categoriesByLocality?: Record<string, Partial<Record<GoodDeedCategory, number>>>;
   recentDeeds?: PublicDeedFeedItem[];
   updatedAt: string;
 }
@@ -163,6 +164,59 @@ export function clearCachedSnapshot(key: string): void {
   }
 }
 
+function sanitizeLocalityCategories(
+  raw: Partial<Record<GoodDeedCategory, number>> | undefined
+): Partial<Record<GoodDeedCategory, number>> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const cleaned: Partial<Record<GoodDeedCategory, number>> = {};
+  let hasAny = false;
+  for (const [cat, rawCount] of Object.entries(raw)) {
+    const count = Number(rawCount);
+    if (cat && Number.isFinite(count) && count > 0) {
+      cleaned[cat as GoodDeedCategory] = count;
+      hasAny = true;
+    }
+  }
+  return hasAny ? cleaned : undefined;
+}
+
+export function resolveLocalityDeedTypes(
+  selected: LocalityAggregate | null,
+  recentDeeds: PublicDeedFeedItem[]
+): GoodDeedCategory[] {
+  if (!selected) return [];
+  const result: GoodDeedCategory[] = [];
+  const seen = new Set<GoodDeedCategory>();
+
+  if (selected.categories) {
+    const entries = Object.entries(selected.categories)
+      .filter((entry): entry is [string, number] => {
+        const count = Number(entry[1]);
+        return Boolean(entry[0]) && Number.isFinite(count) && count > 0;
+      })
+      .sort((a, b) => {
+        const diff = Number(b[1]) - Number(a[1]);
+        return diff !== 0 ? diff : a[0].localeCompare(b[0]);
+      });
+    for (const [cat] of entries) {
+      const typed = cat as GoodDeedCategory;
+      if (!seen.has(typed)) {
+        seen.add(typed);
+        result.push(typed);
+      }
+    }
+  }
+
+  for (const deed of recentDeeds) {
+    if (deed.localityId === selected.localityId && deed.category && !seen.has(deed.category)) {
+      seen.add(deed.category);
+      result.push(deed.category);
+    }
+  }
+
+  return result;
+}
+
 /**
  * Joins compact `{ localityId: count }` snapshot data with local `AUSTRALIAN_LOCATIONS`
  * so coordinates, suburb names, and postcodes cost 0 Firestore reads.
@@ -190,6 +244,7 @@ export function mapSnapshotToDashboard(snapshot: MapSnapshotDocument): {
     if (!Number.isFinite(count) || count <= 0) continue;
     const loc = getLocationById(localityId);
     if (!loc) continue;
+    const categories = sanitizeLocalityCategories(snapshot.categoriesByLocality?.[localityId]);
 
     aggregates.push({
       localityId: loc.id,
@@ -199,6 +254,7 @@ export function mapSnapshotToDashboard(snapshot: MapSnapshotDocument): {
       lat: loc.lat,
       lng: loc.lng,
       count,
+      ...(categories ? { categories } : {}),
       lastUpdated: snapshot.updatedAt || '',
       isDemo: false,
     });

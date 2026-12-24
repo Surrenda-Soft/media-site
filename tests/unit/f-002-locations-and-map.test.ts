@@ -207,3 +207,51 @@ test('loadStoreState handles corrupt or partial JSON safely and resetStoreState 
   assert.equal(reset.demoMode, true);
   assert.equal(memoryStorage.get(STORAGE_KEY), undefined);
 });
+
+test('buildDashboardData retains categories beyond 25 submissions and keeps pure demo seeds without categories', () => {
+  const initial = loadStoreState();
+  const demoOnly = buildDashboardData({ ...initial, demoMode: true, userSubmissions: [] });
+  assert.ok(demoOnly.aggregates.length > 0);
+  assert.ok(demoOnly.aggregates.every((a) => a.categories === undefined));
+
+  const fremantle = AUSTRALIAN_LOCATIONS.find((l) => l.id === 'wa-6160-fremantle')!;
+  const bondi = AUSTRALIAN_LOCATIONS.find((l) => l.id === 'nsw-2026-bondi')!;
+  const submissions = [
+    ...Array.from({ length: 26 }, (_, i) => ({
+      id: `gd-new-${i}`,
+      campaignYear: 2026,
+      createdAt: `2026-12-24T00:${String(i).padStart(2, '0')}:00.000Z`,
+      postcode: bondi.postcode,
+      localityId: bondi.id,
+      suburb: bondi.suburb,
+      state: bondi.state,
+      lat: bondi.lat,
+      lng: bondi.lng,
+      category: 'Generosity' as const,
+      status: 'recorded' as const,
+      moderationStatus: 'approved' as const,
+      isDemo: false,
+    })),
+    {
+      id: 'gd-oldest-fremantle',
+      campaignYear: 2026,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      postcode: fremantle.postcode,
+      localityId: fremantle.id,
+      suburb: fremantle.suburb,
+      state: fremantle.state,
+      lat: fremantle.lat,
+      lng: fremantle.lng,
+      category: 'Kindness' as const,
+      status: 'recorded' as const,
+      moderationStatus: 'approved' as const,
+      isDemo: false,
+    },
+  ];
+
+  const dash = buildDashboardData({ ...initial, demoMode: false, userSubmissions: submissions });
+  const aggFremantle = dash.aggregates.find((a) => a.localityId === 'wa-6160-fremantle');
+  const aggBondi = dash.aggregates.find((a) => a.localityId === 'nsw-2026-bondi');
+  assert.deepEqual(aggFremantle?.categories, { Kindness: 1 });
+  assert.deepEqual(aggBondi?.categories, { Generosity: 26 });
+});
