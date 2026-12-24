@@ -104,6 +104,7 @@ function decodeSimStr(val: SimFirestoreValue | undefined, fallback = ''): string
 
 function buildMapSnapshotFields(goodDeeds: SimulatedDeedRecord[], campaignYear = 2026) {
   const countsByLocality: Record<string, number> = {};
+  const categoriesByLocality: Record<string, Record<string, number>> = {};
   const stateBreakdown: Record<string, number> = {};
   const recentDeeds: Array<Record<string, unknown>> = [];
 
@@ -119,6 +120,11 @@ function buildMapSnapshotFields(goodDeeds: SimulatedDeedRecord[], campaignYear =
 
     if (localityId) {
       countsByLocality[localityId] = (countsByLocality[localityId] ?? 0) + 1;
+      if (category) {
+        const locCats = categoriesByLocality[localityId] ?? {};
+        locCats[category] = (locCats[category] ?? 0) + 1;
+        categoriesByLocality[localityId] = locCats;
+      }
     }
     if (state) {
       stateBreakdown[state] = (stateBreakdown[state] ?? 0) + 1;
@@ -148,6 +154,7 @@ function buildMapSnapshotFields(goodDeeds: SimulatedDeedRecord[], campaignYear =
     statesParticipating: { integerValue: String(statesParticipating) },
     stateBreakdown: encodeSimValue(stateBreakdown),
     countsByLocality: encodeSimValue(countsByLocality),
+    categoriesByLocality: encodeSimValue(categoriesByLocality),
     recentDeeds: encodeSimValue(recentDeeds),
     updatedAt: { stringValue: new Date().toISOString() },
   };

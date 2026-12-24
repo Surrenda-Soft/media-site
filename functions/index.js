@@ -12,6 +12,12 @@ import {
   syncDriveSlideshowImages,
 } from './driveSlideshowSync.js';
 import { escapeHtml, getAdminAreaUrl, sendEnquiryEmails } from './enquiryMailer.js';
+import {
+  buildSnapshotFields,
+  cloneCategoriesByLocality,
+  decrementLocalityCategory,
+  incrementLocalityCategory,
+} from './mapSnapshotHelpers.js';
 import { containsProfanity } from './profanityFilter.js';
 
 initializeApp();
@@ -33,25 +39,6 @@ function resolveCreatedAt(val) {
   if (typeof val === 'string' && val) return val;
   if (val && typeof val.toDate === 'function') return val.toDate().toISOString();
   return new Date().toISOString();
-}
-
-function buildSnapshotFields(existing, countsByLocality, stateBreakdown, categoryBreakdown, recentDeeds, campaignYear) {
-  const totalDeeds = Object.values(countsByLocality).reduce((sum, n) => sum + Number(n || 0), 0);
-  const communitiesIlluminated = Object.values(countsByLocality).filter((n) => Number(n) > 0).length;
-  const statesParticipating = Object.values(stateBreakdown).filter((n) => Number(n) > 0).length;
-
-  return {
-    ...existing,
-    campaignYear,
-    totalDeeds,
-    communitiesIlluminated,
-    statesParticipating,
-    stateBreakdown,
-    categoryBreakdown,
-    countsByLocality,
-    recentDeeds,
-    updatedAt: new Date().toISOString(),
-  };
 }
 
 export const onGoodDeedCreated = onDocumentCreated(
@@ -85,12 +72,14 @@ export const onGoodDeedCreated = onDocumentCreated(
       const existing = existingDoc.exists ? existingDoc.data() : {};
 
       const countsByLocality = { ...(existing.countsByLocality || {}) };
+      const categoriesByLocality = cloneCategoriesByLocality(existing.categoriesByLocality);
       const stateBreakdown = { ...(existing.stateBreakdown || {}) };
       const categoryBreakdown = { ...(existing.categoryBreakdown || {}) };
       const existingRecent = Array.isArray(existing.recentDeeds) ? existing.recentDeeds : [];
 
       if (localityId) {
         countsByLocality[localityId] = Number(countsByLocality[localityId] || 0) + 1;
+        incrementLocalityCategory(categoriesByLocality, localityId, category);
       }
       if (state) {
         stateBreakdown[state] = Number(stateBreakdown[state] || 0) + 1;
@@ -114,7 +103,15 @@ export const onGoodDeedCreated = onDocumentCreated(
 
       tx.set(
         snapshotRef,
-        buildSnapshotFields(existing, countsByLocality, stateBreakdown, categoryBreakdown, dedupedRecent, campaignYear)
+        buildSnapshotFields(
+          existing,
+          countsByLocality,
+          stateBreakdown,
+          categoryBreakdown,
+          dedupedRecent,
+          campaignYear,
+          categoriesByLocality
+        )
       );
     });
   }
@@ -152,6 +149,7 @@ export const onGoodDeedUpdated = onDocumentUpdated(
       const existing = existingDoc.exists ? existingDoc.data() : {};
 
       const countsByLocality = { ...(existing.countsByLocality || {}) };
+      const categoriesByLocality = cloneCategoriesByLocality(existing.categoriesByLocality);
       const stateBreakdown = { ...(existing.stateBreakdown || {}) };
       const categoryBreakdown = { ...(existing.categoryBreakdown || {}) };
       let recentDeeds = Array.isArray(existing.recentDeeds) ? [...existing.recentDeeds] : [];
@@ -159,6 +157,7 @@ export const onGoodDeedUpdated = onDocumentUpdated(
       if (!wasVisible && isVisible) {
         if (localityId) {
           countsByLocality[localityId] = Number(countsByLocality[localityId] || 0) + 1;
+          incrementLocalityCategory(categoriesByLocality, localityId, category);
         }
         if (state) {
           stateBreakdown[state] = Number(stateBreakdown[state] || 0) + 1;
@@ -175,6 +174,7 @@ export const onGoodDeedUpdated = onDocumentUpdated(
           } else {
             countsByLocality[localityId] = nextCount;
           }
+          decrementLocalityCategory(categoriesByLocality, localityId, category);
         }
         if (state) {
           stateBreakdown[state] = Math.max(0, Number(stateBreakdown[state] || 0) - 1);
@@ -191,7 +191,15 @@ export const onGoodDeedUpdated = onDocumentUpdated(
 
       tx.set(
         snapshotRef,
-        buildSnapshotFields(existing, countsByLocality, stateBreakdown, categoryBreakdown, recentDeeds, campaignYear)
+        buildSnapshotFields(
+          existing,
+          countsByLocality,
+          stateBreakdown,
+          categoryBreakdown,
+          recentDeeds,
+          campaignYear,
+          categoriesByLocality
+        )
       );
     });
   }
@@ -219,6 +227,7 @@ export const onGoodDeedDeleted = onDocumentDeleted(
 
       const existing = existingDoc.data() || {};
       const countsByLocality = { ...(existing.countsByLocality || {}) };
+      const categoriesByLocality = cloneCategoriesByLocality(existing.categoriesByLocality);
       const stateBreakdown = { ...(existing.stateBreakdown || {}) };
       const categoryBreakdown = { ...(existing.categoryBreakdown || {}) };
       const existingRecent = Array.isArray(existing.recentDeeds) ? existing.recentDeeds : [];
@@ -230,6 +239,7 @@ export const onGoodDeedDeleted = onDocumentDeleted(
         } else {
           countsByLocality[localityId] = nextCount;
         }
+        decrementLocalityCategory(categoriesByLocality, localityId, category);
       }
       if (state) {
         stateBreakdown[state] = Math.max(0, Number(stateBreakdown[state] || 0) - 1);
@@ -240,7 +250,15 @@ export const onGoodDeedDeleted = onDocumentDeleted(
 
       tx.set(
         snapshotRef,
-        buildSnapshotFields(existing, countsByLocality, stateBreakdown, categoryBreakdown, recentDeeds, campaignYear)
+        buildSnapshotFields(
+          existing,
+          countsByLocality,
+          stateBreakdown,
+          categoryBreakdown,
+          recentDeeds,
+          campaignYear,
+          categoriesByLocality
+        )
       );
     });
   }

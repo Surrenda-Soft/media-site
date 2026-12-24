@@ -53,6 +53,7 @@ export interface LocalityAggregate {
   lat: number;
   lng: number;
   count: number;
+  categories?: Partial<Record<GoodDeedCategory, number>>;
   lastUpdated: string;
   isDemo: boolean;
 }
