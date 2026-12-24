@@ -1,9 +1,13 @@
-**App version:** 1.0.4  
+**App version:** 1.0.5  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 1.0.5 notes
+
+- Persisted per-locality deed category counts (`categoriesByLocality`) in `publicSnapshots/map-{year}` across Cloud Functions, incremental/rebuild rollup, and local mode so clicking any lit-up region on the Light Up Australia map displays its deed type badge(s) even beyond the 25-item `recentDeeds` cap (`#65`).
 
 ### 1.0.4 notes
 
