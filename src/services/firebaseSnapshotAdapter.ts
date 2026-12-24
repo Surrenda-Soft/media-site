@@ -172,7 +172,7 @@ export function mapSnapshotToDashboard(snapshot: MapSnapshotDocument): {
   stats: NationalStats;
 } {
   const aggregates: LocalityAggregate[] = [];
-  const stateBreakdown: Record<AustralianState, number> = {
+  const computedStateBreakdown: Record<AustralianState, number> = {
     NSW: 0,
     VIC: 0,
     QLD: 0,
@@ -183,7 +183,7 @@ export function mapSnapshotToDashboard(snapshot: MapSnapshotDocument): {
     NT: 0,
   };
 
-  let totalDeeds = 0;
+  let computedTotalDeeds = 0;
 
   for (const [localityId, rawCount] of Object.entries(snapshot.countsByLocality ?? {})) {
     const count = Number(rawCount);
@@ -202,21 +202,46 @@ export function mapSnapshotToDashboard(snapshot: MapSnapshotDocument): {
       lastUpdated: snapshot.updatedAt || '',
       isDemo: false,
     });
-    totalDeeds += count;
-    stateBreakdown[loc.state] += count;
+    computedTotalDeeds += count;
+    computedStateBreakdown[loc.state] += count;
   }
 
   aggregates.sort((a, b) => b.count - a.count);
 
-  const statesParticipating = (Object.keys(stateBreakdown) as AustralianState[]).filter(
+  const stateBreakdown = { ...computedStateBreakdown };
+  for (const st of Object.keys(stateBreakdown) as AustralianState[]) {
+    const snapStateCount = Number(snapshot.stateBreakdown?.[st]);
+    if (Number.isFinite(snapStateCount) && snapStateCount > 0) {
+      stateBreakdown[st] = Math.max(computedStateBreakdown[st], snapStateCount);
+    }
+  }
+
+  const snapTotal = Number(snapshot.totalDeeds);
+  const totalDeeds = Math.max(
+    computedTotalDeeds,
+    Number.isFinite(snapTotal) && snapTotal > 0 ? snapTotal : 0
+  );
+
+  const snapCommunities = Number(snapshot.communitiesIlluminated);
+  const communitiesIlluminated = Math.max(
+    aggregates.length,
+    Number.isFinite(snapCommunities) && snapCommunities > 0 ? snapCommunities : 0
+  );
+
+  const computedStatesParticipating = (Object.keys(stateBreakdown) as AustralianState[]).filter(
     (st) => stateBreakdown[st] > 0
   ).length;
+  const snapStates = Number(snapshot.statesParticipating);
+  const statesParticipating = Math.max(
+    computedStatesParticipating,
+    Number.isFinite(snapStates) && snapStates > 0 ? snapStates : 0
+  );
 
   return {
     aggregates,
     stats: {
       totalDeeds,
-      communitiesIlluminated: aggregates.length,
+      communitiesIlluminated,
       statesParticipating,
       stateBreakdown,
     },

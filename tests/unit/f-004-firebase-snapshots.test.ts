@@ -78,7 +78,7 @@ test('mapSnapshotToDashboard joins countsByLocality with static AUSTRALIAN_LOCAT
   assert.equal(aggregates[1].suburb, 'Hobart');
   assert.equal(aggregates[1].count, 15);
   assert.equal(stats.totalDeeds, 65);
-  assert.equal(stats.communitiesIlluminated, 2);
+  assert.equal(stats.communitiesIlluminated, 3);
   assert.equal(stats.statesParticipating, 2);
   assert.equal(stats.stateBreakdown.NSW, 50);
   assert.equal(stats.stateBreakdown.TAS, 15);
@@ -287,4 +287,62 @@ test('fetchAdminDraftsSnapshot and saveAdminDraftsSnapshot read/patch campaignSe
   assert.equal(fetched.statements.length, 1);
   assert.equal(fetched.statements[0].status, 'draft');
   assert.equal(fetched.settings.showUnderConstructionBanner, false);
+});
+
+test('mapSnapshotToDashboard preserves authoritative snapshot totals before full locations load', () => {
+  const snapshot: MapSnapshotDocument = {
+    campaignYear: 2026,
+    totalDeeds: 135,
+    communitiesIlluminated: 87,
+    statesParticipating: 8,
+    stateBreakdown: {
+      NSW: 60,
+      VIC: 25,
+      QLD: 15,
+      WA: 10,
+      SA: 8,
+      TAS: 7,
+      ACT: 5,
+      NT: 5,
+    },
+    countsByLocality: {
+      'nsw-2026-bondi': 50,
+      'tas-7000-hobart': 4,
+      'qld-4810-unloaded-town': 15,
+      'nt-0801-unloaded-outback': 5,
+    },
+    updatedAt: '2026-12-22T00:00:00.000Z',
+  };
+
+  const { aggregates, stats } = mapSnapshotToDashboard(snapshot);
+  assert.equal(aggregates.length, 2);
+  assert.equal(stats.totalDeeds, 135);
+  assert.equal(stats.communitiesIlluminated, 87);
+  assert.equal(stats.statesParticipating, 8);
+  assert.equal(stats.stateBreakdown.NSW, 60);
+  assert.equal(stats.stateBreakdown.QLD, 15);
+  assert.equal(stats.stateBreakdown.NT, 5);
+});
+
+test('loadFullAustralianLocations retries transient fetch failures and registers locations', async () => {
+  const { loadFullAustralianLocations, getLocationById, getAllLoadedLocations } = await import(
+    '../../src/data/australianLocations.ts'
+  );
+  let attempts = 0;
+  globalThis.fetch = (async () => {
+    attempts += 1;
+    if (attempts === 1) {
+      return new Response('Service Unavailable', { status: 503 });
+    }
+    return new Response(
+      JSON.stringify([['qld-4810-unloaded-town', 'Unloaded Town', '4810', 'QLD', -19.25, 146.81]]),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+  }) as typeof fetch;
+
+  const count = await loadFullAustralianLocations({ maxAttempts: 3, retryDelayMs: 0 });
+  assert.equal(attempts, 2);
+  assert.ok(count > 82);
+  assert.equal(count, getAllLoadedLocations().length);
+  assert.equal(getLocationById('qld-4810-unloaded-town')?.suburb, 'Unloaded Town');
 });
