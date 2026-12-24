@@ -46,3 +46,4 @@ Store durable planning notes for product slices here as markdown files.
 | [20261217-0920-media-page-videos-grid.md](./20261217-0920-media-page-videos-grid.md) | `F-025` (Media Page 4x2 YouTube/Vimeo videos grid) | 2026-12-17 | Complete |
 | [20261211-0059-fix-f020-gate-test-isolation.md](./20261211-0059-fix-f020-gate-test-isolation.md) | `F-020` (Fix F-020 gate unit test isolation) | 2026-12-11 | Complete |
 | [20261222-1919-fix-light-up-map-snapshot-totals.md](./20261222-1919-fix-light-up-map-snapshot-totals.md) | `F-004` (Fix Light Up Australia reload drop & loader retry) | 2026-12-22 | Complete |
+| [20261224-1540-fix-map-tooltip-deed-types.md](./20261224-1540-fix-map-tooltip-deed-types.md) | `F-002` / `F-004` (Fix missing deed type badges on clicked map regions) | 2026-12-24 | Complete |

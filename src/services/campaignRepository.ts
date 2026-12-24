@@ -510,6 +510,10 @@ export function buildDashboardData(state: PrototypeStoreState): {
       map.set(sub.localityId, {
         ...existing,
         count: existing.count + 1,
+        categories: {
+          ...(existing.categories ?? {}),
+          [sub.category]: (existing.categories?.[sub.category] ?? 0) + 1,
+        },
         lastUpdated: sub.createdAt,
         isDemo: existing.isDemo && sub.isDemo,
       });
@@ -522,6 +526,7 @@ export function buildDashboardData(state: PrototypeStoreState): {
         lat: sub.lat,
         lng: sub.lng,
         count: 1,
+        categories: { [sub.category]: 1 },
         lastUpdated: sub.createdAt,
         isDemo: false,
       });

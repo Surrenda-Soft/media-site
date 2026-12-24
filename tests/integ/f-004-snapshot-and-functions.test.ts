@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import test, { beforeEach } from 'node:test';
+import {
+  buildSnapshotFields,
+  cloneCategoriesByLocality,
+  decrementLocalityCategory,
+  incrementLocalityCategory,
+} from '../../functions/mapSnapshotHelpers.js';
 import { containsProfanity as functionsContainsProfanity } from '../../functions/profanityFilter.js';
 import { loadStoreState, submitGoodDeedToStore } from '../../src/services/campaignRepository.ts';
 import {
@@ -213,4 +219,78 @@ test('scripts/detect-deploy-targets.mjs CLI maps stdin paths accurately', () => 
   });
   assert.equal(docsOnly.status, 0);
   assert.equal(docsOnly.stdout.trim(), '');
+});
+
+test('mapSnapshotHelpers maintain categoriesByLocality across create, >25 rollover, hide, and delete', () => {
+  const countsByLocality: Record<string, number> = {};
+  const stateBreakdown: Record<string, number> = {};
+  const categoryBreakdown: Record<string, number> = {};
+  let categoriesByLocality = cloneCategoriesByLocality(undefined);
+  let recentDeeds: Array<Record<string, unknown>> = [];
+
+  const applyCreate = (id: string, localityId: string, state: string, category: string) => {
+    countsByLocality[localityId] = (countsByLocality[localityId] ?? 0) + 1;
+    stateBreakdown[state] = (stateBreakdown[state] ?? 0) + 1;
+    categoryBreakdown[category] = (categoryBreakdown[category] ?? 0) + 1;
+    incrementLocalityCategory(categoriesByLocality, localityId, category);
+    recentDeeds = [{ id, localityId, state, category }, ...recentDeeds].slice(0, 25);
+  };
+
+  // Seed oldest locality (Fremantle WA 6160)
+  applyCreate('deed-0', 'wa-6160-fremantle', 'WA', 'Kindness');
+  // Add multi-category & duplicate-category deeds at Bondi
+  applyCreate('deed-1', 'nsw-2026-bondi', 'NSW', 'Generosity');
+  applyCreate('deed-2', 'nsw-2026-bondi', 'NSW', 'Generosity');
+  applyCreate('deed-3', 'nsw-2026-bondi', 'NSW', 'Compassion');
+  // Push >25 newer deeds so Fremantle leaves recentDeeds
+  for (let i = 4; i <= 28; i += 1) {
+    applyCreate(`deed-${i}`, 'vic-3000-melbourne', 'VIC', 'Helping someone');
+  }
+
+  assert.equal(recentDeeds.length, 25);
+  assert.equal(
+    recentDeeds.some((d) => d.localityId === 'wa-6160-fremantle'),
+    false,
+    'Oldest locality should have rolled out of recentDeeds'
+  );
+
+  let snap = buildSnapshotFields(
+    {},
+    countsByLocality,
+    stateBreakdown,
+    categoryBreakdown,
+    recentDeeds,
+    2026,
+    categoriesByLocality
+  );
+  assert.deepEqual(snap.categoriesByLocality['wa-6160-fremantle'], { Kindness: 1 });
+  assert.deepEqual(snap.categoriesByLocality['nsw-2026-bondi'], { Generosity: 2, Compassion: 1 });
+  assert.equal(snap.totalDeeds, 29);
+
+  // Hide one duplicate Generosity deed at Bondi -> decrements to 1
+  categoriesByLocality = cloneCategoriesByLocality(snap.categoriesByLocality);
+  decrementLocalityCategory(categoriesByLocality, 'nsw-2026-bondi', 'Generosity');
+  assert.deepEqual(categoriesByLocality['nsw-2026-bondi'], { Generosity: 1, Compassion: 1 });
+
+  // Delete remaining Fremantle deed -> removes category and empty locality key
+  decrementLocalityCategory(categoriesByLocality, 'wa-6160-fremantle', 'Kindness');
+  assert.equal('wa-6160-fremantle' in categoriesByLocality, false);
+
+  // Ensure cloning strips zero/invalid entries
+  const sanitized = cloneCategoriesByLocality({
+    'wa-6160-fremantle': { Kindness: 0, Compassion: -2 },
+    'nsw-2026-bondi': { Generosity: 1, Kindness: Number.NaN },
+  });
+  assert.deepEqual(sanitized, { 'nsw-2026-bondi': { Generosity: 1 } });
+
+  snap = buildSnapshotFields(
+    snap,
+    countsByLocality,
+    stateBreakdown,
+    categoryBreakdown,
+    recentDeeds,
+    2026,
+    sanitized
+  );
+  assert.deepEqual(snap.categoriesByLocality, { 'nsw-2026-bondi': { Generosity: 1 } });
 });
