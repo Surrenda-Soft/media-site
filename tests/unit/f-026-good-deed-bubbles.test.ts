@@ -74,5 +74,9 @@ test('HomePage and LightUpAustraliaPage place GoodDeedBubblesSection below Recen
   assert.ok(componentSource.includes('ChevronRightIcon'));
   assert.ok(componentSource.includes('prefers-reduced-motion'));
   assert.ok(componentSource.includes('gdd-thought-tail'));
+  assert.ok(componentSource.includes('gddBubbleDriftLeft'));
+  assert.ok(componentSource.includes('gddBubbleDriftRight'));
+  assert.ok(componentSource.includes('.gdd-bubbles-track:has(.gdd-thought-bubble:hover)'));
+  assert.ok(!componentSource.includes('.gdd-bubbles-stage:hover'));
   assert.ok(!componentSource.includes('role="status"'));
 });
