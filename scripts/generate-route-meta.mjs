@@ -134,6 +134,27 @@ export function renderRouteHtml(baseHtml, routeMeta) {
   return html;
 }
 
+export function writeVersionManifest(
+  distDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist'),
+  version,
+  publishedAt
+) {
+  let resolvedVersion = typeof version === 'string' ? version.trim() : '';
+  if (!resolvedVersion) {
+    const pkgPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json');
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+    resolvedVersion = String(pkg.version || '').trim();
+  }
+  const payload = {
+    version: resolvedVersion,
+    publishedAt: typeof publishedAt === 'string' && publishedAt.trim() ? publishedAt.trim() : new Date().toISOString(),
+  };
+  fs.mkdirSync(distDir, { recursive: true });
+  const outFile = path.join(distDir, 'version.json');
+  fs.writeFileSync(outFile, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  return payload;
+}
+
 export function generateRouteMetaFiles(distDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')) {
   const baseIndexPath = path.join(distDir, 'index.html');
   if (!fs.existsSync(baseIndexPath)) {
@@ -148,6 +169,7 @@ export function generateRouteMetaFiles(distDir = path.resolve(path.dirname(fileU
     const outFile = path.join(outDir, 'index.html');
     fs.writeFileSync(outFile, renderRouteHtml(baseHtml, routeMeta), 'utf8');
   }
+  writeVersionManifest(distDir);
   return ROUTE_META.length;
 }
 
