@@ -39,6 +39,7 @@ As a Good Deed Day visitor, I want to read inspiring real good deeds floating ac
 4. Given the 2-lane flying thought bubbles stage (`data-testid="good-deed-bubbles-stage"`), when displayed, then each bubble renders large readable text (no truncation, desktop width `>= 280px`, font-size `>= 15px`), classic 3-dot thought-bubble puff tail, pauses on hover/focus or toggle, honors `prefers-reduced-motion`, and selects into the spotlight when clicked.
 5. Given a mobile viewport (`390x844`), when rendered, then `document.documentElement.scrollWidth <= document.documentElement.clientWidth` (zero horizontal page overflow).
 6. Given `npm test`, `npm run test:integ`, `npm run lint`, `npm run build`, and `npm run test:uat` run, then all pass with 0 errors.
+7. Given the two drifting bubble lanes, when displayed, then Lane A drifts right-to-left (`gddBubbleDriftLeft`), Lane B drifts left-to-right (`gddBubbleDriftRight`), hovering empty space in the section does NOT pause either lane, and hovering or focusing directly over a thought bubble pauses only that lane's track while the other lane keeps flying (with the `Pause bubbles` toggle pausing both).
 
 ## Shared Contract
 
