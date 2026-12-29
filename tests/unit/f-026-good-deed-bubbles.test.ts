@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {
   CURATED_GOOD_DEEDS,
+  getBubbleMotionProfile,
   splitBubbleLanes,
   stepSpotlightIndex,
 } from '../../src/data/curatedGoodDeeds.ts';
@@ -74,9 +75,51 @@ test('HomePage and LightUpAustraliaPage place GoodDeedBubblesSection below Recen
   assert.ok(componentSource.includes('ChevronRightIcon'));
   assert.ok(componentSource.includes('prefers-reduced-motion'));
   assert.ok(componentSource.includes('gdd-thought-tail'));
+  assert.ok(componentSource.includes('gdd-thought-cloud-svg'));
+  assert.ok(componentSource.includes('gdd-thought-sparkle'));
+  assert.ok(componentSource.includes('#FFF0C6'));
+  assert.ok(componentSource.includes('non-scaling-stroke'));
   assert.ok(componentSource.includes('gddBubbleDriftLeft'));
   assert.ok(componentSource.includes('gddBubbleDriftRight'));
+  assert.ok(componentSource.includes('gddBubbleWave'));
+  assert.ok(componentSource.includes('--gdd-wave-amp'));
   assert.ok(componentSource.includes('.gdd-bubbles-track:has(.gdd-thought-bubble:hover)'));
   assert.ok(!componentSource.includes('.gdd-bubbles-stage:hover'));
   assert.ok(!componentSource.includes('role="status"'));
+});
+
+test('getBubbleMotionProfile stays bounded, deterministic, seed-sensitive, and varies across bubbles', () => {
+  const durations = new Set<number>();
+  const amps = new Set<number>();
+
+  CURATED_GOOD_DEEDS.forEach((item, idx) => {
+    const profile = getBubbleMotionProfile(item.id, idx, 42);
+    assert.ok(profile.waveAmpPx >= 14 && profile.waveAmpPx <= 26, `amp out of range: ${profile.waveAmpPx}`);
+    assert.ok(
+      profile.baselineOffsetPx >= -10 && profile.baselineOffsetPx <= 10,
+      `baseline out of range: ${profile.baselineOffsetPx}`
+    );
+    assert.ok(
+      Math.abs(profile.waveTiltDeg) >= 0.8 && Math.abs(profile.waveTiltDeg) <= 2.0,
+      `tilt out of range: ${profile.waveTiltDeg}`
+    );
+    assert.ok(
+      profile.waveDurationSec >= 4.6 && profile.waveDurationSec <= 7.4,
+      `duration out of range: ${profile.waveDurationSec}`
+    );
+    assert.ok(
+      profile.waveDelaySec >= -7.2 && profile.waveDelaySec <= -0.2,
+      `delay out of range: ${profile.waveDelaySec}`
+    );
+    durations.add(profile.waveDurationSec);
+    amps.add(profile.waveAmpPx);
+  });
+
+  assert.ok(durations.size > 10, 'Expected varied wave durations across 40 bubbles');
+  assert.ok(amps.size > 10, 'Expected varied wave amplitudes across 40 bubbles');
+
+  // Deterministic for identical inputs
+  assert.deepEqual(getBubbleMotionProfile('deed-01', 0, 123), getBubbleMotionProfile('deed-01', 0, 123));
+  // Varies when seed changes
+  assert.notDeepEqual(getBubbleMotionProfile('deed-01', 0, 123), getBubbleMotionProfile('deed-01', 0, 999));
 });
