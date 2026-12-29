@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { AustraliaMap } from '../components/AustraliaMap';
 import { FacebookPreviewCard } from '../components/FacebookPreviewCard';
+import { GoodDeedBubblesSection } from '../components/GoodDeedBubblesSection';
 import { MediaSlideshowSection } from '../components/MediaSlideshowSection';
 import {
   ArrowRightIcon,
@@ -596,6 +597,9 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* FLYING GOOD DEED THOUGHT BUBBLES (F-026) */}
+      <GoodDeedBubblesSection />
 
       {/* SECTION 08 — STATEMENTS OF SUPPORT */}
       {publishedStatements.length > 0 && (
