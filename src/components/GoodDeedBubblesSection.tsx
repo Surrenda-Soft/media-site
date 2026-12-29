@@ -41,16 +41,64 @@ export function GoodDeedBubblesSection() {
           tabIndex={isDuplicate ? -1 : 0}
           onClick={() => selectById(item.id)}
         >
-          <span className="gdd-bubble-category">{item.deedType}</span>
-          <span className="gdd-bubble-quote">&ldquo;{item.comment}&rdquo;</span>
-          <span className="gdd-bubble-location">
-            <MapPinIcon size={16} color="#0D7A83" />
-            <span>{item.location}</span>
+          <svg
+            className="gdd-thought-cloud-svg"
+            viewBox="0 0 420 220"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            {/* Offset soft sunlight fill */}
+            <path
+              d="M78,186 Q20,180 26,126 Q12,68 72,56 Q96,12 162,24 Q228,4 282,30 Q346,16 376,68 Q410,104 388,154 Q370,194 310,186 Q240,204 176,188 Q122,202 78,186 Z"
+              transform="translate(5, 6)"
+              fill="#FFF0C6"
+            />
+            {/* Primary crisp white sketch body */}
+            <path
+              className="gdd-thought-cloud-body"
+              d="M78,186 Q20,180 26,126 Q12,68 72,56 Q96,12 162,24 Q228,4 282,30 Q346,16 376,68 Q410,104 388,154 Q370,194 310,186 Q240,204 176,188 Q122,202 78,186 Z"
+              fill="#FFFFFF"
+              stroke="#073E48"
+              strokeWidth="2"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+            {/* Secondary loose ink echo line */}
+            <path
+              d="M84,180 Q28,175 33,124 Q20,74 76,62 Q100,19 164,30 Q226,11 279,36 Q340,22 368,72 Q401,106 380,150 Q364,187 306,180"
+              fill="none"
+              stroke="#073E48"
+              strokeOpacity="0.28"
+              strokeWidth="1.2"
+              strokeDasharray="6 4"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          <svg
+            className="gdd-thought-sparkle"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M12 2L14 9L21 11L14 13L12 20L10 13L3 11L10 9Z" fill="#F5AE13" />
+          </svg>
+          <span className="gdd-bubble-inner">
+            <span className="gdd-bubble-category">{item.deedType}</span>
+            <span className="gdd-bubble-quote">&ldquo;{item.comment}&rdquo;</span>
+            <span className="gdd-bubble-location">
+              <MapPinIcon size={16} color="#0D7A83" />
+              <span>{item.location}</span>
+            </span>
           </span>
           <span className="gdd-thought-tail" aria-hidden="true">
-            <span className="gdd-thought-dot gdd-thought-dot-lg" />
-            <span className="gdd-thought-dot gdd-thought-dot-md" />
-            <span className="gdd-thought-dot gdd-thought-dot-sm" />
+            <svg width="58" height="44" viewBox="0 0 58 44" fill="none">
+              <ellipse cx="38" cy="10" rx="10" ry="8.5" fill="#FFF0C6" transform="translate(2, 2)" />
+              <ellipse cx="38" cy="10" rx="10" ry="8.5" fill="#FFFFFF" stroke="#073E48" strokeWidth="1.8" />
+              <ellipse cx="22" cy="24" rx="7" ry="6" fill="#FFFFFF" stroke="#073E48" strokeWidth="1.6" />
+              <circle cx="10" cy="36" r="4" fill="#F5AE13" stroke="#073E48" strokeWidth="1.3" />
+            </svg>
           </span>
         </button>
       </div>
@@ -273,7 +321,7 @@ export function GoodDeedBubblesSection() {
         .gdd-bubbles-lane {
           width: 100%;
           overflow: hidden;
-          padding: 0.4rem 0 1.85rem;
+          padding: 0.9rem 0 2.6rem;
         }
 
         .gdd-bubbles-track {
@@ -301,7 +349,10 @@ export function GoodDeedBubblesSection() {
         .gdd-bubbles-paused .gdd-bubbles-track,
         .gdd-bubbles-track:has(.gdd-thought-bubble:hover) .gdd-bubble-slot,
         .gdd-bubbles-track:has(.gdd-thought-bubble:focus-visible) .gdd-bubble-slot,
-        .gdd-bubbles-paused .gdd-bubble-slot {
+        .gdd-bubbles-paused .gdd-bubble-slot,
+        .gdd-bubbles-track:has(.gdd-thought-bubble:hover) .gdd-thought-sparkle,
+        .gdd-bubbles-track:has(.gdd-thought-bubble:focus-visible) .gdd-thought-sparkle,
+        .gdd-bubbles-paused .gdd-thought-sparkle {
           animation-play-state: paused;
         }
 
@@ -312,30 +363,66 @@ export function GoodDeedBubblesSection() {
 
         .gdd-thought-bubble {
           position: relative;
-          width: clamp(320px, 34vw, 430px);
-          padding: 1.35rem 1.6rem;
-          border-radius: 28px;
-          background-color: #FFFFFF;
-          border: 1.5px solid rgba(13, 122, 131, 0.16);
-          box-shadow: 0 12px 30px rgba(7, 62, 72, 0.09);
+          width: clamp(340px, 35vw, 440px);
+          padding: 2rem 2.35rem 1.85rem;
+          background: transparent;
+          border: none;
+          box-shadow: none;
           display: flex;
           flex-direction: column;
           align-items: center;
           text-align: center;
-          gap: 0.65rem;
           cursor: pointer;
-          transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+          filter: drop-shadow(0 10px 22px rgba(7, 62, 72, 0.08));
+          transition: transform 0.2s ease, filter 0.2s ease;
         }
 
         .gdd-thought-bubble:hover {
           transform: translateY(-4px);
-          border-color: rgba(13, 122, 131, 0.42);
-          box-shadow: 0 16px 36px rgba(7, 62, 72, 0.14);
+          filter: drop-shadow(0 14px 28px rgba(7, 62, 72, 0.14));
+        }
+
+        .gdd-thought-bubble:focus-visible {
+          outline: 3px solid var(--golden-sunshine);
+          outline-offset: 6px;
+          border-radius: 28px;
         }
 
         .gdd-thought-bubble-active {
-          border-color: var(--golden-sunshine);
-          box-shadow: 0 0 0 3px rgba(245, 174, 19, 0.28), 0 16px 36px rgba(7, 62, 72, 0.14);
+          filter: drop-shadow(0 0 12px rgba(245, 174, 19, 0.5)) drop-shadow(0 14px 28px rgba(7, 62, 72, 0.14));
+        }
+
+        .gdd-thought-bubble-active .gdd-thought-cloud-body {
+          stroke: var(--golden-sunshine);
+          stroke-width: 2.5;
+        }
+
+        .gdd-thought-cloud-svg {
+          position: absolute;
+          inset: -4px -8px;
+          width: calc(100% + 16px);
+          height: calc(100% + 8px);
+          pointer-events: none;
+          z-index: 0;
+        }
+
+        .gdd-thought-sparkle {
+          position: absolute;
+          top: -6px;
+          right: 18px;
+          z-index: 2;
+          pointer-events: none;
+          animation: gddSparkleTwinkle 2.8s ease-in-out infinite;
+        }
+
+        .gdd-bubble-inner {
+          position: relative;
+          z-index: 1;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 0.55rem;
+          width: 100%;
         }
 
         .gdd-bubble-category {
@@ -369,38 +456,12 @@ export function GoodDeedBubblesSection() {
 
         .gdd-thought-tail {
           position: absolute;
-          bottom: -24px;
-          left: 34px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 3px;
-          pointer-events: none;
-        }
-
-        .gdd-thought-dot {
+          bottom: -30px;
+          left: 50px;
           display: block;
-          border-radius: 999px;
-          background-color: #FFFFFF;
-          border: 1.5px solid rgba(13, 122, 131, 0.18);
-          box-shadow: 0 4px 10px rgba(7, 62, 72, 0.08);
-        }
-
-        .gdd-thought-dot-lg {
-          width: 14px;
-          height: 14px;
-        }
-
-        .gdd-thought-dot-md {
-          width: 9px;
-          height: 9px;
-          margin-left: -14px;
-        }
-
-        .gdd-thought-dot-sm {
-          width: 5px;
-          height: 5px;
-          margin-left: -24px;
+          line-height: 0;
+          pointer-events: none;
+          z-index: 1;
         }
 
         @keyframes gddBubbleDriftLeft {
@@ -430,6 +491,17 @@ export function GoodDeedBubblesSection() {
           }
         }
 
+        @keyframes gddSparkleTwinkle {
+          0%, 100% {
+            opacity: 0.6;
+            transform: scale(1);
+          }
+          50% {
+            opacity: 1;
+            transform: scale(1.16);
+          }
+        }
+
         @media (max-width: 640px) {
           .gdd-spotlight-row {
             display: flex;
@@ -443,14 +515,15 @@ export function GoodDeedBubblesSection() {
             padding: 1.35rem 1.25rem;
           }
           .gdd-thought-bubble {
-            width: min(82vw, 340px);
-            padding: 1.15rem 1.25rem;
+            width: min(84vw, 350px);
+            padding: 1.65rem 1.85rem 1.5rem;
           }
         }
 
         @media (prefers-reduced-motion: reduce) {
           .gdd-bubbles-track,
-          .gdd-bubble-slot {
+          .gdd-bubble-slot,
+          .gdd-thought-sparkle {
             animation: none;
           }
           .gdd-bubbles-lane {
