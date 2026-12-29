@@ -70,8 +70,8 @@ export function GoodDeedBubblesSection() {
           </span>
           <h2 id="good-deed-bubbles-heading">Stories Behind the Lights</h2>
           <p className="section-lead">
-            Real acts of kindness shared by Australians across the nation. Hover to pause, or click any thought
-            bubble to spotlight it above.
+            Real acts of kindness shared by Australians across the nation. Hover over any thought bubble to pause it,
+            or click to spotlight it above.
           </p>
         </div>
 
@@ -126,16 +126,20 @@ export function GoodDeedBubblesSection() {
         data-testid="good-deed-bubbles-stage"
       >
         <div className="gdd-bubbles-lane gdd-bubbles-lane-a">
-          <div className="gdd-bubbles-track">
-            {laneA.map((item, idx) => renderBubble(item, idx, false))}
-            {laneA.map((item, idx) => renderBubble(item, idx, true))}
+          <div className="gdd-bubbles-track" data-testid="good-deed-track-a">
+            <div className="gdd-bubbles-group">{laneA.map((item, idx) => renderBubble(item, idx, false))}</div>
+            <div className="gdd-bubbles-group" aria-hidden="true">
+              {laneA.map((item, idx) => renderBubble(item, idx, true))}
+            </div>
           </div>
         </div>
 
         <div className="gdd-bubbles-lane gdd-bubbles-lane-b">
-          <div className="gdd-bubbles-track gdd-bubbles-track-slow">
-            {laneB.map((item, idx) => renderBubble(item, idx, false))}
-            {laneB.map((item, idx) => renderBubble(item, idx, true))}
+          <div className="gdd-bubbles-track gdd-bubbles-track-reverse" data-testid="good-deed-track-b">
+            <div className="gdd-bubbles-group">{laneB.map((item, idx) => renderBubble(item, idx, false))}</div>
+            <div className="gdd-bubbles-group" aria-hidden="true">
+              {laneB.map((item, idx) => renderBubble(item, idx, true))}
+            </div>
           </div>
         </div>
       </div>
@@ -275,22 +279,28 @@ export function GoodDeedBubblesSection() {
         .gdd-bubbles-track {
           display: flex;
           align-items: flex-start;
-          gap: 1.75rem;
           width: max-content;
           animation: gddBubbleDriftLeft 110s linear infinite;
           will-change: transform;
         }
 
-        .gdd-bubbles-track-slow {
-          animation-duration: 132s;
-          animation-delay: -24s;
+        .gdd-bubbles-group {
+          display: flex;
+          align-items: flex-start;
+          gap: 1.75rem;
+          padding-right: 1.75rem;
         }
 
-        .gdd-bubbles-stage:hover .gdd-bubbles-track,
-        .gdd-bubbles-stage:focus-within .gdd-bubbles-track,
+        .gdd-bubbles-track-reverse {
+          animation-name: gddBubbleDriftRight;
+          animation-duration: 124s;
+        }
+
+        .gdd-bubbles-track:has(.gdd-thought-bubble:hover),
+        .gdd-bubbles-track:has(.gdd-thought-bubble:focus-visible),
         .gdd-bubbles-paused .gdd-bubbles-track,
-        .gdd-bubbles-stage:hover .gdd-bubble-slot,
-        .gdd-bubbles-stage:focus-within .gdd-bubble-slot,
+        .gdd-bubbles-track:has(.gdd-thought-bubble:hover) .gdd-bubble-slot,
+        .gdd-bubbles-track:has(.gdd-thought-bubble:focus-visible) .gdd-bubble-slot,
         .gdd-bubbles-paused .gdd-bubble-slot {
           animation-play-state: paused;
         }
@@ -399,6 +409,15 @@ export function GoodDeedBubblesSection() {
           }
           100% {
             transform: translateX(-50%);
+          }
+        }
+
+        @keyframes gddBubbleDriftRight {
+          0% {
+            transform: translateX(-50%);
+          }
+          100% {
+            transform: translateX(0);
           }
         }
 

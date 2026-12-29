@@ -51,8 +51,26 @@ for (const route of ['/', '/light-up-australia'] as const) {
       'false'
     );
 
-    // Bubbles are large enough to read comfortably
+    // Opposite drift directions and bubble-only hover pause
+    const trackA = page.getByTestId('good-deed-track-a');
+    const trackB = page.getByTestId('good-deed-track-b');
+    const trackAAnim = await trackA.evaluate((el) => getComputedStyle(el).animationName);
+    const trackBAnim = await trackB.evaluate((el) => getComputedStyle(el).animationName);
+    expect(trackAAnim).toBe('gddBubbleDriftLeft');
+    expect(trackBAnim).toBe('gddBubbleDriftRight');
+
+    // Hovering empty space in the section does NOT pause the tracks
+    await bubblesSection.getByRole('heading', { name: 'Stories Behind the Lights' }).hover();
+    expect(await trackA.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe('running');
+    expect(await trackB.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe('running');
+
+    // Hovering directly over a bubble in lane A pauses only lane A (lane B keeps flying)
     const firstBubble = page.getByTestId('good-deed-bubble').first();
+    await firstBubble.hover({ force: true });
+    expect(await trackA.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe('paused');
+    expect(await trackB.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe('running');
+
+    // Bubbles are large enough to read comfortably
     const bubbleMetrics = await firstBubble.evaluate((el) => {
       const rect = el.getBoundingClientRect();
       const quoteEl = el.querySelector('.gdd-bubble-quote');
