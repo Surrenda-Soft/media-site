@@ -50,3 +50,4 @@ Store durable planning notes for product slices here as markdown files.
 | [20261229-1148-f026-good-deed-thought-bubbles.md](./20261229-1148-f026-good-deed-thought-bubbles.md) | `F-026` (Flying good deed thought bubbles section) | 2026-12-29 | Complete |
 | [20261229-1155-f027-auto-version-cache-flush.md](./20261229-1155-f027-auto-version-cache-flush.md) | `F-027` (Automatic first-load cache flush & version auto-reload) | 2026-12-29 | Complete |
 | [20261229-1216-f026-hand-drawn-ink-thought-bubbles.md](./20261229-1216-f026-hand-drawn-ink-thought-bubbles.md) | `F-026` (Option B hand-drawn organic ink cloud thought bubbles) | 2026-12-29 | Complete |
+| [20261229-1230-f026-bubble-text-clearance-and-wave.md](./20261229-1230-f026-bubble-text-clearance-and-wave.md) | `F-026` (Thought bubble text clearance & randomized wave motion) | 2026-12-29 | Complete |
