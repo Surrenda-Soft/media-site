@@ -285,3 +285,57 @@ export function stepSpotlightIndex(current: number, delta: 1 | -1, total: number
   const safeCurrent = Number.isFinite(current) ? Math.trunc(current) : 0;
   return (((safeCurrent + delta) % total) + total) % total;
 }
+
+export interface BubbleMotionProfile {
+  waveAmpPx: number;
+  baselineOffsetPx: number;
+  waveTiltDeg: number;
+  waveDurationSec: number;
+  waveDelaySec: number;
+}
+
+function mixHash(input: number): number {
+  let h = input >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  h = (h ^ (h >>> 16)) >>> 0;
+  return h / 0x100000000;
+}
+
+function hashId(id: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < id.length; i += 1) {
+    hash ^= id.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+/**
+ * Pure deterministic per-bubble wave parameters. Pass a per-mount seed so each
+ * visit feels organically randomized while keeping primary and duplicate marquee
+ * copies locked to identical motion curves.
+ */
+export function getBubbleMotionProfile(id: string, index: number, seed = 0): BubbleMotionProfile {
+  const base = (hashId(id) ^ Math.imul(index + 1, 2654435761) ^ Math.imul(seed + 17, 1597334677)) >>> 0;
+  const rAmp = mixHash(base + 11);
+  const rAlt = mixHash(base + 37);
+  const rTilt = mixHash(base + 73);
+  const rDur = mixHash(base + 131);
+  const rDelay = mixHash(base + 197);
+
+  const sign = index % 2 === 0 ? 1 : -1;
+  const waveAmpPx = Math.round((14 + rAmp * 12) * 10) / 10; // [14, 26]
+  const baselineOffsetPx = Math.round((-10 + rAlt * 20) * 10) / 10; // [-10, 10]
+  const waveTiltDeg = Math.round(sign * (0.8 + rTilt * 1.2) * 100) / 100; // |tilt| in [0.8, 2.0]
+  const waveDurationSec = Math.round((4.6 + rDur * 2.8) * 100) / 100; // [4.6, 7.4]
+  const waveDelaySec = -Math.round((0.2 + rDelay * 7.0) * 100) / 100; // [-7.2, -0.2]
+
+  return {
+    waveAmpPx,
+    baselineOffsetPx,
+    waveTiltDeg,
+    waveDurationSec,
+    waveDelaySec,
+  };
+}

@@ -80,11 +80,71 @@ for (const route of ['/', '/light-up-australia'] as const) {
     expect(bubbleMetrics.width).toBeGreaterThanOrEqual(280);
     expect(bubbleMetrics.fontSize).toBeGreaterThanOrEqual(15);
 
-    // Clicking a floating bubble selects it in the spotlight
+    // Wave motion runs with varied randomized durations/delays per bubble
+    const laneASlots = trackA.locator('.gdd-bubble-slot');
+    const slotMetrics = await laneASlots.evaluateAll((els) =>
+      els.slice(0, 5).map((el) => {
+        const cs = getComputedStyle(el);
+        return {
+          animationName: cs.animationName,
+          animationDuration: cs.animationDuration,
+          animationDelay: cs.animationDelay,
+        };
+      })
+    );
+    for (const m of slotMetrics) {
+      expect(m.animationName).toBe('gddBubbleWave');
+    }
+    expect(new Set(slotMetrics.map((m) => m.animationDuration)).size).toBeGreaterThan(1);
+
+    // Pause both tracks cleanly so geometric clearance measurements are rock-solid
+    await bubblesSection.getByRole('button', { name: 'Pause bubbles' }).click();
+    const measureClearance = async (locator: ReturnType<typeof page.locator>) =>
+      locator.evaluate((el) => {
+        const svg = el.querySelector('.gdd-thought-cloud-svg');
+        const inner = el.querySelector('.gdd-bubble-inner');
+        if (!svg || !inner) return null;
+        const s = svg.getBoundingClientRect();
+        const i = inner.getBoundingClientRect();
+        return {
+          left: i.left - s.left,
+          right: s.right - i.right,
+          top: i.top - s.top,
+          bottom: s.bottom - i.bottom,
+          svgLeft: s.left,
+          svgRight: s.right,
+        };
+      });
+
+    const firstClearance = await measureClearance(firstBubble);
+    expect(firstClearance).not.toBeNull();
+    expect(firstClearance!.left).toBeGreaterThanOrEqual(38);
+    expect(firstClearance!.right).toBeGreaterThanOrEqual(38);
+    expect(firstClearance!.top).toBeGreaterThanOrEqual(28);
+    expect(firstClearance!.bottom).toBeGreaterThanOrEqual(28);
+
+    // Adjacent clouds in Lane A must not overlap horizontally
+    const secondBubbleInLaneA = trackA.getByTestId('good-deed-bubble').nth(1);
+    const secondClearance = await measureClearance(secondBubbleInLaneA);
+    expect(secondClearance).not.toBeNull();
+    expect(firstClearance!.svgRight).toBeLessThanOrEqual(secondClearance!.svgLeft);
+
+    // Longest bubble (Blacktown, NSW Challah) also keeps full inner clearance
     const blacktownBubble = page.getByTestId('good-deed-bubble').filter({ hasText: 'Blacktown, NSW' });
+    const blacktownClearance = await measureClearance(blacktownBubble);
+    expect(blacktownClearance).not.toBeNull();
+    expect(blacktownClearance!.left).toBeGreaterThanOrEqual(38);
+    expect(blacktownClearance!.right).toBeGreaterThanOrEqual(38);
+    expect(blacktownClearance!.top).toBeGreaterThanOrEqual(28);
+    expect(blacktownClearance!.bottom).toBeGreaterThanOrEqual(28);
+
+    // Clicking a floating bubble selects it in the spotlight
     await blacktownBubble.click({ force: true });
     await expect(spotlight).toContainText('Blacktown, NSW');
     await expect(spotlight).toContainText('Challah we made at the Bondi Synagogue');
+
+    // Resume before mobile check
+    await bubblesSection.getByRole('button', { name: 'Play bubbles' }).click();
 
     // Mobile viewport has zero horizontal page overflow
     await page.setViewportSize({ width: 390, height: 844 });
