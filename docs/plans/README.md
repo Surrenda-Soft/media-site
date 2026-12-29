@@ -49,3 +49,4 @@ Store durable planning notes for product slices here as markdown files.
 | [20261224-1540-fix-map-tooltip-deed-types.md](./20261224-1540-fix-map-tooltip-deed-types.md) | `F-002` / `F-004` (Fix missing deed type badges on clicked map regions) | 2026-12-24 | Complete |
 | [20261229-1148-f026-good-deed-thought-bubbles.md](./20261229-1148-f026-good-deed-thought-bubbles.md) | `F-026` (Flying good deed thought bubbles section) | 2026-12-29 | Complete |
 | [20261229-1155-f027-auto-version-cache-flush.md](./20261229-1155-f027-auto-version-cache-flush.md) | `F-027` (Automatic first-load cache flush & version auto-reload) | 2026-12-29 | Complete |
+| [20261229-1216-f026-hand-drawn-ink-thought-bubbles.md](./20261229-1216-f026-hand-drawn-ink-thought-bubbles.md) | `F-026` (Option B hand-drawn organic ink cloud thought bubbles) | 2026-12-29 | Complete |
