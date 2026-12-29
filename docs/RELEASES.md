@@ -1,9 +1,14 @@
-**App version:** 1.0.5  
+**App version:** 1.1.0  
 **Label:** Good Deed Day
 
 See [VERSIONING.md](./VERSIONING.md) for `XX.MM.PP`. Chronological notes below. Major drop plans: [drops/](./drops/).
 
 Update this file whenever a version ships. Bump `package.json` (or language equivalent) to match **App version**.
+
+### 1.1.0 notes
+
+- Added the Flying Good Deed Thought Bubbles section (`F-026`) directly below Recent Good Deeds on the Home page and Light Up Australia page featuring all 40 curated deeds, a screenshot-inspired spotlight quote card with circular chevron controls, 2-lane calm drifting thought bubbles with 3-dot puff tails, hover/focus pause, click-to-spotlight, and `prefers-reduced-motion` support.
+- Added automatic first-load website cache flushing (`F-027`): top-level `**` `Cache-Control: no-cache, no-store, must-revalidate` rule in `firebase.json` and `firebase.staging.json` so extensionless HTML routes (`/`, `/light-up-australia/`, `/version.json`) always revalidate immediately (while keeping `/assets/**` immutable), build-time `dist/version.json` manifest, full-version snapshot cache flush, and loop-safe auto-reload on app boot and tab visibility change.
 
 ### 1.0.5 notes
 

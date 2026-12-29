@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { AustraliaMap } from '../components/AustraliaMap';
+import { GoodDeedBubblesSection } from '../components/GoodDeedBubblesSection';
 import { CheckCircleIcon, MapPinIcon, ShareIcon, SparklesIcon } from '../components/Icons';
 import { useCampaign } from '../context/CampaignContext';
 import {
@@ -223,6 +224,9 @@ export function LightUpAustraliaPage() {
           />
         </div>
       </section>
+
+      {/* Flying Good Deed Thought Bubbles (F-026) */}
+      <GoodDeedBubblesSection />
 
       {/* Good Deed Logging Modal */}
       {isLogModalOpen && (
